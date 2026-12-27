@@ -112,7 +112,7 @@ export const EN_ECONOMY_MESSAGES = {
     "• Record: {wins}W - {losses}L\n" +
     "• Win Rate: {winRate}%\n\n" +
     "🎒 *Collection:*\n" +
-    "• Owned: {owned} ({unique} unique)\n" +
+    "• Owned: {owned}/{max} ({unique} unique)\n" +
     "• Shinies: {shinies} ✨\n\n" +
     "{buddySection}",
   "profile.leaderboardGroupOnly":
@@ -338,7 +338,7 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
     "• Récord: {wins}V - {losses}D\n" +
     "• Porcentaje de victoria: {winRate}%\n\n" +
     "🎒 *Colección:*\n" +
-    "• Obtenidos: {owned} ({unique} únicos)\n" +
+    "• Obtenidos: {owned}/{max} ({unique} únicos)\n" +
     "• Shinies: {shinies} ✨\n\n" +
     "{buddySection}",
   "profile.leaderboardGroupOnly":

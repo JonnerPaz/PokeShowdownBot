@@ -27,7 +27,12 @@ import {
 import { UserEntity } from "../../src/domain/entities/users.entity.js";
 import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
 import { getBallUserField, type BallType } from "../../src/domain/items/ballTypes.js";
-import { GROUP_SCHEDULED_MAX_MISSED, MAX_PKMN_PARTY } from "../../src/domain/data/constants.js";
+import {
+  GROUP_SCHEDULED_MAX_MISSED,
+  MAX_PKMN_PARTY,
+  MAX_USER_POKEMONS,
+} from "../../src/domain/data/constants.js";
+import { PokemonStorageFullError } from "../../src/domain/errors/storageLimit.error.js";
 import { normalizeTelegramUsername } from "../../src/features/common/stringHelper.js";
 
 export class InMemoryUserDataSource implements UserDataSource {
@@ -399,6 +404,9 @@ export class InMemoryPokemonDataSource implements PokemonDataSource {
       user && user.id !== null && user.id !== undefined
         ? this.userDataSource.users.get(user.id)
         : undefined;
+    if (storedUser && storedUser.pokemons.length >= MAX_USER_POKEMONS) {
+      throw new PokemonStorageFullError(MAX_USER_POKEMONS);
+    }
     if (storedUser && effectiveIsInParty && storedUser.party.length >= MAX_PKMN_PARTY) {
       effectiveIsInParty = false;
     }

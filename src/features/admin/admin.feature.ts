@@ -2,6 +2,7 @@ import { Composer, InlineKeyboard } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
 
 import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
+import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
 import type { GroupChatDataSource } from "../../domain/datasource/groupChat.datasource.js";
 import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
@@ -212,7 +213,15 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       } else {
         const goesToParty = target.party.length < MAX_PKMN_PARTY;
         pokemon.isInParty = goesToParty;
-        await deps.pokemonDataSource.createPokemon(pokemon, target);
+        try {
+          await deps.pokemonDataSource.createPokemon(pokemon, target);
+        } catch (error) {
+          if (error instanceof PokemonStorageFullError) {
+            await ctx.reply(t(locale, "pokemon.storageFullAlert", { max: error.maxPokemons }));
+            return;
+          }
+          throw error;
+        }
         const dest = goesToParty ? t(locale, "admin.destParty") : t(locale, "admin.destBox");
         await ctx.reply(
           t(locale, "admin.giftedPokemonAdded", {

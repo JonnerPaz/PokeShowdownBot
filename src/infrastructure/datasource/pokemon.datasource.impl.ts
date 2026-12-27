@@ -1,7 +1,8 @@
 import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
+import { MAX_PKMN_PARTY, MAX_USER_POKEMONS } from "../../domain/data/constants.js";
+import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
 import { prisma } from "../../data/postgres/index.js";
 
 export class PokemonDataSourceImpl implements PokemonDataSource {
@@ -115,12 +116,20 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
     const createdPokemon = await prisma.$transaction(async (tx) => {
       let effectiveIsInParty = isInParty;
-      if (user?.id && effectiveIsInParty) {
-        const partyCount = await tx.pokemon.count({
-          where: { userId: user.id, isInParty: true },
+      if (user?.id) {
+        const totalCount = await tx.pokemon.count({
+          where: { userId: user.id },
         });
-        if (partyCount >= MAX_PKMN_PARTY) {
-          effectiveIsInParty = false;
+        if (totalCount >= MAX_USER_POKEMONS) {
+          throw new PokemonStorageFullError(MAX_USER_POKEMONS);
+        }
+        if (effectiveIsInParty) {
+          const partyCount = await tx.pokemon.count({
+            where: { userId: user.id, isInParty: true },
+          });
+          if (partyCount >= MAX_PKMN_PARTY) {
+            effectiveIsInParty = false;
+          }
         }
       }
 

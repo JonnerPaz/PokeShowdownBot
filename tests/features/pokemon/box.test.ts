@@ -562,4 +562,71 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
     expect(afterBatch?.greatballs).toBe(3); // 1 + 2
     expect(afterBatch?.ultraballs).toBe(2); // unchanged
   });
+
+  it("enforces the 100-Pokemon cap for new species while allowing duplicate stacking", async () => {
+    const { MAX_USER_POKEMONS } = await import("../../../src/domain/data/constants.js");
+    const { PokemonStorageFullError } =
+      await import("../../../src/domain/errors/storageLimit.error.js");
+    const { executeCatchAttempt } =
+      await import("../../../src/features/pokemon/pokemon.service.js");
+
+    const userId = 950;
+    const fullCollection = Array.from({ length: MAX_USER_POKEMONS }, (_, idx) =>
+      createMockPokemon(`mon_${idx}`, "normal", {
+        id: 1000 + idx,
+        isInParty: idx < 6,
+      }),
+    );
+    const fullUser = new UserEntity({
+      id: 50,
+      telegramId: BigInt(userId),
+      username: "collector_100",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      pokeballs: 5,
+      masterballs: 2,
+      pokemons: fullCollection,
+    });
+    bot.userDataSource.seedUser(fullUser);
+
+    // 1. New species blocked BEFORE deducting a ball
+    const newSpecies = createMockPokemon("brand_new_mon", "dragon", { id: null });
+    const blocked = await executeCatchAttempt({
+      user: fullUser,
+      userId,
+      pokemon: newSpecies,
+      captureRate: 255,
+      ballType: "masterball",
+      userDataSource: bot.userDataSource,
+      pokemonDataSource: bot.pokemonDataSource,
+    });
+    expect(blocked).toEqual({ status: "storage_full", maxPokemons: MAX_USER_POKEMONS });
+    const unchanged = await bot.userDataSource.findUserByTelegramId(userId);
+    expect(unchanged?.masterballs).toBe(2);
+    expect(unchanged?.pokemons).toHaveLength(MAX_USER_POKEMONS);
+
+    // 2. Duplicate species+variant succeeds and stacks timesCaught without exceeding 100
+    const duplicate = createMockPokemon("mon_0", "normal", { id: null });
+    const stacked = await executeCatchAttempt({
+      user: fullUser,
+      userId,
+      pokemon: duplicate,
+      captureRate: 255,
+      ballType: "masterball",
+      userDataSource: bot.userDataSource,
+      pokemonDataSource: bot.pokemonDataSource,
+    });
+    expect(stacked.status).toBe("caught");
+    if (stacked.status === "caught") {
+      expect(stacked.stacked).toBe(true);
+      expect(stacked.timesCaught).toBe(2);
+    }
+    const afterStack = await bot.userDataSource.findUserByTelegramId(userId);
+    expect(afterStack?.pokemons).toHaveLength(MAX_USER_POKEMONS);
+
+    // 3. Direct createPokemon at 100/100 throws PokemonStorageFullError
+    await expect(bot.pokemonDataSource.createPokemon(newSpecies, fullUser)).rejects.toThrow(
+      PokemonStorageFullError,
+    );
+  });
 });

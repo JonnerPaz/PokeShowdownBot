@@ -2,10 +2,17 @@ import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasour
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { EVOLVE_CAP, MAX_PKMN_PARTY, SHINY_CAP } from "../../domain/data/constants.js";
+import {
+  EVOLVE_CAP,
+  MAX_PKMN_PARTY,
+  MAX_USER_POKEMONS,
+  SHINY_CAP,
+} from "../../domain/data/constants.js";
+import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
 import {
   type BallType,
   DEFAULT_FLEE_RATE,
+  getBallUserField,
   getUserBallCount,
   rollCatchAttempt,
   rollFlee,
@@ -390,6 +397,7 @@ export function findTradePokemon(
 
 export type CatchAttemptResult =
   | { status: "rate_limited" }
+  | { status: "storage_full"; maxPokemons: number }
   | { status: "no_balls"; updatedUser: null }
   | { status: "resolved" }
   | {
@@ -447,6 +455,20 @@ export async function executeCatchAttempt(
     return { status: "no_balls", updatedUser: null };
   }
 
+  // Enforce collection storage cap BEFORE deducting any Pokéball for new species/variants.
+  // Duplicate catches (same species + shiny variant) stack in the existing row and are allowed.
+  let existingForStack: PokemonEntity | null = null;
+  if (user.id !== null && user.pokemons.length >= MAX_USER_POKEMONS) {
+    existingForStack = await pokemonDataSource.findUserPokemonByNameAndVariant(
+      user.id,
+      pokemon.name,
+      pokemon.isShiny,
+    );
+    if (!existingForStack) {
+      return { status: "storage_full", maxPokemons: MAX_USER_POKEMONS };
+    }
+  }
+
   if (rateLimiter) {
     rateLimiter.hit(userId, "catch");
   }
@@ -467,11 +489,13 @@ export async function executeCatchAttempt(
     params.onCaught?.();
     metrics?.recordEvent("catch.success");
 
-    const existing = await pokemonDataSource.findUserPokemonByNameAndVariant(
-      user.id!,
-      pokemon.name,
-      pokemon.isShiny,
-    );
+    const existing =
+      existingForStack ??
+      (await pokemonDataSource.findUserPokemonByNameAndVariant(
+        user.id!,
+        pokemon.name,
+        pokemon.isShiny,
+      ));
 
     if (existing) {
       const nextCount = existing.timesCaught + 1;
@@ -487,14 +511,23 @@ export async function executeCatchAttempt(
     const party = (user.pokemons ?? []).filter((p) => p.isInParty !== false);
     const goesToParty = party.length < MAX_PKMN_PARTY;
     pokemon.isInParty = goesToParty;
-    const created = await pokemonDataSource.createPokemon(pokemon, user);
-    return {
-      status: "caught",
-      stacked: false,
-      isInParty: created.isInParty,
-      partySize: Math.min(MAX_PKMN_PARTY, party.length + 1),
-      updatedUser,
-    };
+    try {
+      const created = await pokemonDataSource.createPokemon(pokemon, user);
+      return {
+        status: "caught",
+        stacked: false,
+        isInParty: created.isInParty,
+        partySize: Math.min(MAX_PKMN_PARTY, party.length + 1),
+        updatedUser,
+      };
+    } catch (error) {
+      if (error instanceof PokemonStorageFullError) {
+        const ballField = getBallUserField(ballType);
+        await userDataSource.addBalls(userId, { [ballField]: 1 }).catch(() => {});
+        return { status: "storage_full", maxPokemons: error.maxPokemons };
+      }
+      throw error;
+    }
   }
 
   const fled = rollFlee(params.fleeChance ?? DEFAULT_FLEE_RATE);

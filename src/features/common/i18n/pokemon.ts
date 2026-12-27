@@ -281,6 +281,8 @@ export const EN_POKEMON_MESSAGES = {
   "pokemon.noBallsLeftAlert": "You don't have any {ballName}s left!",
   "pokemon.catchRateLimitedAlert":
     "Slow down! You're throwing balls too quickly. Try again in a moment.",
+  "pokemon.storageFullAlert":
+    "📦 Your collection is full ({max}/{max})! Use /release to free space before catching new species.",
   "pokemon.shinyAdjective": "a shiny ",
   "pokemon.caughtStackedMsg":
     "🎉 Gotcha! @{username} caught {shinyPrefix}{name} using a {ballName}! (Catches: {timesCaught})",
@@ -629,6 +631,8 @@ export const ES_POKEMON_MESSAGES: Record<PokemonMessageKey, string> = {
   "pokemon.noBallsLeftAlert": "¡No te quedan {ballName}s!",
   "pokemon.catchRateLimitedAlert":
     "¡Más despacio! Estás lanzando Pokéballs muy rápido. Inténtalo en un momento.",
+  "pokemon.storageFullAlert":
+    "📦 ¡Tu colección está llena ({max}/{max})! Usa /liberar para hacer espacio antes de capturar nuevas especies.",
   "pokemon.shinyAdjective": "un shiny ",
   "pokemon.caughtStackedMsg":
     "🎉 ¡Atrapado! @{username} capturó a {shinyPrefix}{name} con una {ballName} (Capturas: {timesCaught})",

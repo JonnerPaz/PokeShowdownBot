@@ -290,6 +290,14 @@ export async function generatePokemonConversation(
       continue;
     }
 
+    if (result.status === "storage_full") {
+      await choice.answerCallbackQuery({
+        text: t(locale, "pokemon.storageFullAlert", { max: result.maxPokemons }),
+        show_alert: true,
+      });
+      continue;
+    }
+
     if (result.status === "no_balls") {
       user[field] = 0;
       await choice.answerCallbackQuery({

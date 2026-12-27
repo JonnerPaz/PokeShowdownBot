@@ -1,5 +1,6 @@
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import { MAX_USER_POKEMONS } from "../../domain/data/constants.js";
 import { t, type BotLocale } from "../common/i18n.js";
 import { escapeMarkdown } from "../common/stringHelper.js";
 
@@ -63,6 +64,7 @@ export function formatProfileCard(
     losses: user.losses,
     winRate,
     owned: user.pokemons.length,
+    max: MAX_USER_POKEMONS,
     unique: uniqueCount,
     shinies: shinyCount,
     buddySection,

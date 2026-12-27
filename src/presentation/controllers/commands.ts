@@ -95,11 +95,11 @@ export const userCommands = {
   TEAM: {
     [LanguageCodes.English]: {
       command: "team",
-      description: "Save, load, rename, or delete up to 3 battle team presets",
+      description: "Build and edit your battle teams in private chat",
     },
     [LanguageCodes.Spanish]: {
       command: "equipo",
-      description: "Guarda, carga, renombra o elimina hasta 3 presets de equipo",
+      description: "Crea y edita tus equipos de combate en chat privado",
     },
   },
   NICKNAME: {

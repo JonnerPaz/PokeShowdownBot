@@ -189,7 +189,7 @@ describe("Multi-Feature Spanish Localization Integration", () => {
 
     client.clear();
     await dispatchCommand("/equipo", { fromId: userId, username: "admin_es" });
-    expect(client.getSentMessages().at(-1)?.text).toContain("Presets de Equipo");
+    expect(client.getSentMessages().at(-1)?.text).toContain("Editor de Equipos");
 
     // 8. Inline query in Spanish
     client.clear();

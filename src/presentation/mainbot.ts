@@ -277,6 +277,7 @@ export class MainBot {
     this.bot.use(
       createAuthFeature({
         userDataSource: deps.userDataSource,
+        teamPresetDataSource: deps.teamPresetDataSource,
         pokeApi: deps.pokeApi,
         webAppUrl: deps.webAppUrl,
         donationConfig: deps.donationConfig,

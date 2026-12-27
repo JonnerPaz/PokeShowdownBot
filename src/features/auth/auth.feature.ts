@@ -2,6 +2,7 @@ import { Composer } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
 import { createConversation } from "@grammyjs/conversations";
 import type { AppContext } from "../../presentation/data/types.js";
+import type { TeamPresetDataSource } from "../../domain/datasource/teamPreset.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { getAllCommands } from "../../presentation/controllers/commands.js";
@@ -22,6 +23,7 @@ import {
   type DonationConfig,
 } from "../donate/donate.config.js";
 import { createDonateMainKeyboard, formatDonateMainMessage } from "../donate/donate.service.js";
+import { createTeamHubKeyboard, formatTeamHubMessage } from "../pokemon/teamBuilder.service.js";
 import { registerConversation, deleteAccountConversation } from "./auth.conversations.js";
 import {
   createGroupStartKeyboard,
@@ -33,6 +35,7 @@ import {
 
 export interface AuthFeatureDeps {
   userDataSource: UserDataSource;
+  teamPresetDataSource?: TeamPresetDataSource | undefined;
   pokeApi: PokeApiService;
   webAppUrl?: string | undefined;
   donationConfig?: DonationConfig | undefined;
@@ -74,6 +77,25 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
       await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
         parse_mode: "Markdown",
         reply_markup: createDonateMainKeyboard(locale, donationConfig),
+      });
+      return;
+    }
+
+    if (startArg === "team") {
+      const userId = ctx.from?.id;
+      const user = userId ? await deps.userDataSource.findUserByTelegramId(userId) : null;
+      if (!user || user.id === null) {
+        await ctx.reply(t(locale, "pokemon.notRegisteredJourney"));
+        return;
+      }
+      if (!deps.teamPresetDataSource) {
+        await ctx.reply(t(locale, "team.notConfigured"));
+        return;
+      }
+      const presets = await deps.teamPresetDataSource.findByUserId(user.id);
+      await ctx.reply(formatTeamHubMessage(user, presets, undefined, locale), {
+        parse_mode: "Markdown",
+        reply_markup: createTeamHubKeyboard(user, presets, locale),
       });
       return;
     }

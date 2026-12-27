@@ -1,46 +1,73 @@
 export const EN_POKEMON_MESSAGES = {
-  // Team Presets (/team)
-  "team.saveNeedName": "Please provide a preset name: `/team save <name> [3v3|6v6]`",
-  "team.nameTooLong": "Preset name must be {max} characters or fewer.",
-  "team.loadUsage": "Usage: `/team load <name|#>`",
-  "team.deleteUsage": "Usage: `/team delete <name|#>`",
+  // Team Builder (/team)
+  "team.nameTooLong": "Team name must be {max} characters or fewer.",
   "team.renameArrowUsage": "Usage: `/team rename <old_name|#> -> <new_name>`",
   "team.renameUsage": "Usage: `/team rename <old_name|#> <new_name>`",
-  "team.unknownSub":
-    "Unknown `/team` subcommand. Use `/team`, `/team save <name>`, `/team load <name|#>`, `/team rename <old|#> <new>`, or `/team delete <name|#>`. ",
   "team.noAvailablePokemon": "_No available Pokémon_",
-  "team.noSavedPresets": "_No saved presets yet (0/{max})._",
   "team.empty": "Empty",
-  "team.listMessage":
-    "⚔️ *Battle Team Presets ({count}/{maxPresets})*\n\n" +
-    "🎒 *Active Party ({partyCount}/{maxParty}):*\n{partyNames}\n\n" +
-    "📋 *Saved Presets:*\n{presetsSection}\n\n" +
-    "*Commands:*\n" +
-    "• `/team save <name> [3v3|6v6]`\n" +
-    "• `/team load <name|#>`\n" +
-    "• `/team rename <name|#> <new_name>`\n" +
-    "• `/team delete <name|#>`{footer}",
-  "team.btnLoad": "📥 Load {name}",
-  "team.notConfigured": "Team presets are not configured on this server.",
-  "team.needOneInParty": "You need at least 1 Pokémon in your active party to save a preset.",
-  "team.maxReached":
-    "🚫 You already have {max}/{max} presets. Delete or overwrite an existing one first.",
-  "team.savedStatus": "✅ Saved preset *{name}* [{format}]!",
-  "team.notFound": "❌ Preset not found. Use `/team` to view your saved presets.",
+  "team.emptySlot": "_Empty slot_",
+  "team.activePartyTitle": "Active Party",
+  "team.trainerFallback": "Trainer",
+  "team.groupDmSent":
+    "📩 {mention}, I sent the *Team Builder* to your private chat so you can edit your teams privately!",
+  "team.groupDmFailed":
+    "🔒 {mention}, I couldn't message you privately. Tap the button below to open our private chat and launch `/team`:",
+  "team.btnOpenDm": "💬 Open Private Chat",
+  "team.hubMessage":
+    "⚔️ *Team Builder* — @{username}\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "🎒 *Active Party* ({partyCount}/{maxParty}):\n" +
+    "{partyLines}\n\n" +
+    "📋 *Battle Teams* ({count}/{maxPresets}):\n" +
+    "{teamLines}\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "{statusBlock}" +
+    "_Select a team to edit its Pokémon, or edit your Active Party:_",
+  "team.editorEmptySelection": "_No Pokémon selected yet._",
+  "team.editorMessage":
+    "🛠️ *Editing: {title}* ({selected}/{max})\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "*Selected Lineup* _(order = battle lead first)_:\n" +
+    "{selectedLines}\n\n" +
+    "📦 *Collection* ({filterLabel} · Page {page}/{totalPages})\n" +
+    "_Tap any Pokémon below to add or remove it:_{renameNotice}{statusBlock}",
+  "team.renamePrompt":
+    "✏️ *Send a message with the new name for this team* (max {max} chars), or tap any button to cancel.",
+  "team.filterAll": "All",
+  "team.filterParty": "Party",
+  "team.filterBox": "Box",
+  "team.filterShiny": "Shiny",
+  "team.btnEditParty": "✏️ Edit Active Party ({count}/{max})",
+  "team.btnUse": "⚡ Use",
+  "team.btnNewTeam": "➕ New Team",
+  "team.btnRename": "✏️ Rename",
+  "team.btnClear": "🧹 Clear",
+  "team.btnSave": "💾 Save",
+  "team.btnBack": "⬅️ Back",
+  "team.btnClose": "❌ Close",
+  "team.notConfigured": "Team builder is not configured on this server.",
+  "team.needOnePokemon": "Select at least 1 Pokémon before saving!",
+  "team.maxReached": "🚫 You already have {max}/{max} Battle Teams. Edit or delete one first.",
+  "team.savedStatus": "✅ Saved team *{name}* ({count} Pokémon)!",
+  "team.partySavedStatus": "✅ Updated *Active Party* ({count} Pokémon)!",
+  "team.notFound": "❌ Team not found. Use `/team` to view your saved teams.",
   "team.noneInCollection":
-    "⚠️ None of the Pokémon in that preset are still in your collection! Update or delete it.",
-  "team.loadedStatus": "📥 Loaded preset *{name}* ({count} Pokémon active)!",
-  "team.nameConflict": "🚫 You already have another preset with that name.",
-  "team.renamedStatus": "✏️ Renamed preset to *{name}*!",
-  "team.renameFailed": "❌ Failed to rename preset.",
-  "team.deletedStatus": "🗑️ Deleted preset *{name}*.",
-  "team.notYoursAlert":
-    "🚫 These team presets belong to another trainer! Use /team to manage yours.",
-  "team.unavailableAlert": "Team presets unavailable.",
-  "team.notFoundAlert": "Preset not found.",
-  "team.noValidLeftAlert": "No valid Pokémon left in this preset!",
-  "team.loadedAlert": "Loaded {name}!",
+    "⚠️ None of the Pokémon in that team are still in your collection! Edit or delete it.",
+  "team.loadedStatus": "⚡ Activated *{name}* as your Active Party ({count} Pokémon)!",
+  "team.nameConflict": "🚫 You already have another team with that name.",
+  "team.renamedStatus": "✏️ Renamed team to *{name}*!",
+  "team.renameFailed": "❌ Failed to rename team.",
+  "team.deletedStatus": "🗑️ Deleted team *{name}*.",
+  "team.privateOnlyAlert": "🔒 Please edit teams in private chat with /team.",
+  "team.sessionExpiredAlert": "⌛ Team editor session expired. Reopening Team Builder…",
+  "team.fullTeamAlert": "🚫 Team is full ({max}/{max})! Tap a selected Pokémon to remove it first.",
+  "team.unavailableAlert": "Team builder unavailable.",
+  "team.notFoundAlert": "Team not found.",
+  "team.noValidLeftAlert": "No valid Pokémon left in this team!",
+  "team.loadedAlert": "Activated {name}!",
   "team.deletedAlert": "Deleted {name}!",
+  "team.closedAlert": "Team Builder closed.",
+  "team.closedMsg": "⚔️ *Team Builder closed.*",
 
   // Keyboards & Carousel
   "pokemon.btnRun": "🏃 Run",
@@ -315,48 +342,76 @@ export const EN_POKEMON_MESSAGES = {
 export type PokemonMessageKey = keyof typeof EN_POKEMON_MESSAGES;
 
 export const ES_POKEMON_MESSAGES: Record<PokemonMessageKey, string> = {
-  // Team Presets (/team)
-  "team.saveNeedName": "Indica un nombre para el preset: `/equipo guardar <nombre> [3v3|6v6]`",
-  "team.nameTooLong": "El nombre del preset debe tener {max} caracteres o menos.",
-  "team.loadUsage": "Uso: `/equipo cargar <nombre|#>`",
-  "team.deleteUsage": "Uso: `/equipo eliminar <nombre|#>`",
+  // Team Builder (/team)
+  "team.nameTooLong": "El nombre del equipo debe tener {max} caracteres o menos.",
   "team.renameArrowUsage": "Uso: `/equipo renombrar <nombre_actual|#> -> <nuevo_nombre>`",
   "team.renameUsage": "Uso: `/equipo renombrar <nombre_actual|#> <nuevo_nombre>`",
-  "team.unknownSub":
-    "Subcomando de `/equipo` desconocido. Usa `/equipo`, `/equipo guardar <nombre>`, `/equipo cargar <nombre|#>`, `/equipo renombrar <actual|#> <nuevo>` o `/equipo eliminar <nombre|#>`. ",
   "team.noAvailablePokemon": "_Sin Pokémon disponibles_",
-  "team.noSavedPresets": "_Aún no tienes presets guardados (0/{max})._",
   "team.empty": "Vacío",
-  "team.listMessage":
-    "⚔️ *Presets de Equipo ({count}/{maxPresets})*\n\n" +
-    "🎒 *Equipo activo ({partyCount}/{maxParty}):*\n{partyNames}\n\n" +
-    "📋 *Presets guardados:*\n{presetsSection}\n\n" +
-    "*Comandos:*\n" +
-    "• `/equipo guardar <nombre> [3v3|6v6]`\n" +
-    "• `/equipo cargar <nombre|#>`\n" +
-    "• `/equipo renombrar <nombre|#> <nuevo_nombre>`\n" +
-    "• `/equipo eliminar <nombre|#>`{footer}",
-  "team.btnLoad": "📥 Cargar {name}",
-  "team.notConfigured": "Los presets de equipo no están configurados en este servidor.",
-  "team.needOneInParty": "Necesitas al menos 1 Pokémon en tu equipo activo para guardar un preset.",
-  "team.maxReached":
-    "🚫 Ya tienes {max}/{max} presets. Elimina o sobrescribe uno existente primero.",
-  "team.savedStatus": "✅ ¡Preset *{name}* [{format}] guardado!",
-  "team.notFound": "❌ Preset no encontrado. Usa `/equipo` para ver tus presets guardados.",
+  "team.emptySlot": "_Espacio libre_",
+  "team.activePartyTitle": "Equipo Activo",
+  "team.trainerFallback": "Entrenador",
+  "team.groupDmSent":
+    "📩 {mention}, te envié el *Editor de Equipos* por mensaje privado para que edites tus equipos sin mostrarlos en el grupo.",
+  "team.groupDmFailed":
+    "🔒 {mention}, no pude escribirte por privado. Toca el botón de abajo para abrir nuestro chat privado y lanzar `/equipo`:",
+  "team.btnOpenDm": "💬 Abrir chat privado",
+  "team.hubMessage":
+    "⚔️ *Editor de Equipos* — @{username}\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "🎒 *Equipo Activo* ({partyCount}/{maxParty}):\n" +
+    "{partyLines}\n\n" +
+    "📋 *Equipos de Combate* ({count}/{maxPresets}):\n" +
+    "{teamLines}\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "{statusBlock}" +
+    "_Elige un equipo para editar sus Pokémon o edita tu Equipo Activo:_",
+  "team.editorEmptySelection": "_Aún no hay Pokémon seleccionados._",
+  "team.editorMessage":
+    "🛠️ *Editando: {title}* ({selected}/{max})\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "*Alineación seleccionada* _(el orden define el líder)_:\n" +
+    "{selectedLines}\n\n" +
+    "📦 *Colección* ({filterLabel} · Pág. {page}/{totalPages})\n" +
+    "_Toca cualquier Pokémon abajo para añadirlo o quitarlo:_{renameNotice}{statusBlock}",
+  "team.renamePrompt":
+    "✏️ *Envía un mensaje con el nuevo nombre para este equipo* (máx. {max} caracteres), o toca cualquier botón para cancelar.",
+  "team.filterAll": "Todos",
+  "team.filterParty": "Equipo",
+  "team.filterBox": "Caja",
+  "team.filterShiny": "Shiny",
+  "team.btnEditParty": "✏️ Editar Equipo Activo ({count}/{max})",
+  "team.btnUse": "⚡ Usar",
+  "team.btnNewTeam": "➕ Nuevo Equipo",
+  "team.btnRename": "✏️ Renombrar",
+  "team.btnClear": "🧹 Limpiar",
+  "team.btnSave": "💾 Guardar",
+  "team.btnBack": "⬅️ Volver",
+  "team.btnClose": "❌ Cerrar",
+  "team.notConfigured": "El editor de equipos no está configurado en este servidor.",
+  "team.needOnePokemon": "¡Selecciona al menos 1 Pokémon antes de guardar!",
+  "team.maxReached": "🚫 Ya tienes {max}/{max} Equipos de Combate. Edita o elimina uno primero.",
+  "team.savedStatus": "✅ ¡Equipo *{name}* guardado ({count} Pokémon)!",
+  "team.partySavedStatus": "✅ ¡*Equipo Activo* actualizado ({count} Pokémon)!",
+  "team.notFound": "❌ Equipo no encontrado. Usa `/equipo` para ver tus equipos guardados.",
   "team.noneInCollection":
-    "⚠️ Ninguno de los Pokémon de ese preset sigue en tu colección. Actualízalo o elimínalo.",
-  "team.loadedStatus": "📥 ¡Preset *{name}* cargado ({count} Pokémon activos)!",
-  "team.nameConflict": "🚫 Ya tienes otro preset con ese nombre.",
-  "team.renamedStatus": "✏️ ¡Preset renombrado a *{name}*!",
-  "team.renameFailed": "❌ No se pudo renombrar el preset.",
-  "team.deletedStatus": "🗑️ Preset *{name}* eliminado.",
-  "team.notYoursAlert":
-    "🚫 ¡Estos presets pertenecen a otro entrenador! Usa /equipo para gestionar los tuyos.",
-  "team.unavailableAlert": "Presets de equipo no disponibles.",
-  "team.notFoundAlert": "Preset no encontrado.",
-  "team.noValidLeftAlert": "¡No quedan Pokémon válidos en este preset!",
-  "team.loadedAlert": "¡{name} cargado!",
+    "⚠️ Ninguno de los Pokémon de ese equipo sigue en tu colección. Edítalo o elimínalo.",
+  "team.loadedStatus": "⚡ ¡*{name}* activado como tu Equipo Activo ({count} Pokémon)!",
+  "team.nameConflict": "🚫 Ya tienes otro equipo con ese nombre.",
+  "team.renamedStatus": "✏️ ¡Equipo renombrado a *{name}*!",
+  "team.renameFailed": "❌ No se pudo renombrar el equipo.",
+  "team.deletedStatus": "🗑️ Equipo *{name}* eliminado.",
+  "team.privateOnlyAlert": "🔒 Edita tus equipos en el chat privado usando /equipo.",
+  "team.sessionExpiredAlert": "⌛ La sesión del editor expiró. Reabriendo Editor de Equipos…",
+  "team.fullTeamAlert":
+    "🚫 ¡El equipo está lleno ({max}/{max})! Toca un Pokémon seleccionado para quitarlo primero.",
+  "team.unavailableAlert": "Editor de equipos no disponible.",
+  "team.notFoundAlert": "Equipo no encontrado.",
+  "team.noValidLeftAlert": "¡No quedan Pokémon válidos en este equipo!",
+  "team.loadedAlert": "¡{name} activado!",
   "team.deletedAlert": "¡{name} eliminado!",
+  "team.closedAlert": "Editor de equipos cerrado.",
+  "team.closedMsg": "⚔️ *Editor de equipos cerrado.*",
 
   // Keyboards & Carousel
   "pokemon.btnRun": "🏃 Huir",

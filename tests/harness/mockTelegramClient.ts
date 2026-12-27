@@ -208,6 +208,12 @@ export class MockTelegramClient {
           },
         };
 
+      case "getChatMemberCount":
+        return {
+          ok: true,
+          result: 5,
+        };
+
       case "getChatMember": {
         const userId = Number(payload.user_id) || 0;
         const status = this.chatMemberStatuses.get(`${chatId}:${userId}`) ?? "member";

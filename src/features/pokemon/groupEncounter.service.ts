@@ -11,9 +11,12 @@ import {
   GROUP_CATCH_FLEE_CHANCE,
   GROUP_CHAT_ACTIVITY_TTL_MS,
   GROUP_ENCOUNTER_TIMEOUT_MS,
+  GROUP_SENDER_GLOBAL_COOLDOWN_MS,
   GROUP_SPAWN_COOLDOWN_MS,
   GROUP_SPAWN_MESSAGE_MAX,
   GROUP_SPAWN_MESSAGE_MIN,
+  GROUP_SPAWN_MIN_MESSAGE_LENGTH,
+  GROUP_SPAWN_MIN_UNIQUE_SENDERS,
   MAX_PKMN_PARTY,
   MEMORY_PRUNE_INTERVAL,
 } from "../../domain/data/constants.js";
@@ -58,6 +61,15 @@ export interface GroupEncounterServiceOptions {
   spawnCooldownMs?: number;
   encounterTimeoutMs?: number;
   fleeChance?: number;
+  minUniqueSenders?: number;
+  senderGlobalCooldownMs?: number;
+  minMessageLength?: number;
+}
+
+export interface TrackMessageOptions {
+  text?: string | undefined;
+  isBot?: boolean | undefined;
+  hasActiveEncounter?: boolean | undefined;
 }
 
 interface ChatActivity {
@@ -65,8 +77,8 @@ interface ChatActivity {
   threshold: number;
   lastSpawnTime: number;
   lastSeenAt: number;
-  lastSenderId?: string | undefined;
-  lastSenderTime?: number | undefined;
+  uniqueSenders: Set<string>;
+  lastTextBySender: Map<string, string>;
 }
 
 export class GroupEncounterService {
@@ -75,8 +87,12 @@ export class GroupEncounterService {
   private readonly spawnCooldownMs: number;
   private readonly encounterTimeoutMs: number;
   private readonly fleeChance: number;
+  private readonly minUniqueSenders: number;
+  private readonly senderGlobalCooldownMs: number;
+  private readonly minMessageLength: number;
 
   private readonly chatActivity = new Map<string, ChatActivity>();
+  private readonly senderLastCountedAt = new Map<string, number>();
   private readonly activeEncounters = new Map<string, GroupEncounter>();
   private readonly encounterTimers = new Map<string, NodeJS.Timeout>();
   private readonly pendingSpawns = new Map<number, Promise<GroupEncounter>>();
@@ -99,6 +115,9 @@ export class GroupEncounterService {
     this.spawnCooldownMs = options.spawnCooldownMs ?? GROUP_SPAWN_COOLDOWN_MS;
     this.encounterTimeoutMs = options.encounterTimeoutMs ?? GROUP_ENCOUNTER_TIMEOUT_MS;
     this.fleeChance = options.fleeChance ?? GROUP_CATCH_FLEE_CHANCE;
+    this.minUniqueSenders = options.minUniqueSenders ?? GROUP_SPAWN_MIN_UNIQUE_SENDERS;
+    this.senderGlobalCooldownMs = options.senderGlobalCooldownMs ?? GROUP_SENDER_GLOBAL_COOLDOWN_MS;
+    this.minMessageLength = options.minMessageLength ?? GROUP_SPAWN_MIN_MESSAGE_LENGTH;
   }
 
   private randomThreshold(min = this.spawnMessageMin, max = this.spawnMessageMax): number {
@@ -115,12 +134,18 @@ export class GroupEncounterService {
         this.chatActivity.delete(key);
       }
     }
+    for (const [senderKey, lastAt] of this.senderLastCountedAt) {
+      if (now - lastAt > GROUP_CHAT_ACTIVITY_TTL_MS) {
+        this.senderLastCountedAt.delete(senderKey);
+      }
+    }
   }
 
   public trackMessage(
     chatId: number | bigint,
     senderId?: number | bigint,
     range?: { min: number; max: number },
+    options?: TrackMessageOptions,
   ): boolean {
     const key = String(chatId);
     let activity = this.chatActivity.get(key);
@@ -134,6 +159,8 @@ export class GroupEncounterService {
         threshold: this.randomThreshold(min, max),
         lastSpawnTime: 0,
         lastSeenAt: now,
+        uniqueSenders: new Set(),
+        lastTextBySender: new Map(),
       };
       this.chatActivity.set(key, activity);
     } else if (activity.threshold < min || activity.threshold > max) {
@@ -148,23 +175,47 @@ export class GroupEncounterService {
       this.pruneChatActivity(now);
     }
 
-    // Anti-spam guard: rapid consecutive messages from the same sender within 2s don't increment
-    const sId = senderId !== undefined ? String(senderId) : undefined;
-    if (sId && activity.lastSenderId === sId && now - (activity.lastSenderTime ?? 0) < 2000) {
+    // Ignore bots and messages sent while a wild encounter is already active
+    if (options?.isBot || options?.hasActiveEncounter) {
       return false;
     }
 
-    activity.lastSenderId = sId;
-    activity.lastSenderTime = now;
+    const sId = senderId !== undefined ? String(senderId) : undefined;
+    if (options?.text !== undefined) {
+      const normalized = options.text.trim().toLowerCase().replace(/\s+/g, " ");
+      if (!normalized || normalized.startsWith("/") || normalized.length < this.minMessageLength) {
+        return false;
+      }
+      if (sId && activity.lastTextBySender.get(sId) === normalized) {
+        return false;
+      }
+      if (sId) {
+        activity.lastTextBySender.set(sId, normalized);
+      }
+    }
+
+    // Global per-sender cooldown across all groups (prevents multi-group farming)
+    if (sId) {
+      const lastGlobal = this.senderLastCountedAt.get(sId) ?? 0;
+      if (now - lastGlobal < this.senderGlobalCooldownMs) {
+        return false;
+      }
+      this.senderLastCountedAt.set(sId, now);
+      activity.uniqueSenders.add(sId);
+    }
+
     activity.count += 1;
 
     if (
       activity.count >= activity.threshold &&
+      activity.uniqueSenders.size >= this.minUniqueSenders &&
       now - activity.lastSpawnTime >= this.spawnCooldownMs
     ) {
       activity.count = 0;
       activity.threshold = this.randomThreshold(min, max);
       activity.lastSpawnTime = now;
+      activity.uniqueSenders.clear();
+      activity.lastTextBySender.clear();
       return true;
     }
 
@@ -429,6 +480,14 @@ export class GroupEncounterService {
       if (result.status === "rate_limited") {
         await ctx.answerCallbackQuery({
           text: t(locale, "pokemon.catchRateLimitedAlert"),
+          show_alert: true,
+        });
+        return;
+      }
+
+      if (result.status === "storage_full") {
+        await ctx.answerCallbackQuery({
+          text: t(locale, "pokemon.storageFullAlert", { max: result.maxPokemons }),
           show_alert: true,
         });
         return;

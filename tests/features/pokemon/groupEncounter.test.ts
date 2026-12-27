@@ -74,6 +74,52 @@ describe("GroupEncounterService Unit Tests", () => {
     expect(service.trackMessage(chatId, 2)).toBe(false); // Cooldown blocks spawn
   });
 
+  it("requires at least 2 unique human senders, filters spam, and enforces 5s global sender cooldown", () => {
+    let now = 1_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const service = new GroupEncounterService({
+      spawnMessageMin: 2,
+      spawnMessageMax: 2,
+      spawnCooldownMs: 0,
+      minUniqueSenders: 2,
+      senderGlobalCooldownMs: 5_000,
+      minMessageLength: 4,
+    });
+
+    const groupA = -100111;
+    const groupB = -100222;
+
+    // Single user spamming valid messages spaced >5s apart NEVER triggers spawn
+    expect(service.trackMessage(groupA, 1, undefined, { text: "hello there" })).toBe(false);
+    now += 6_000;
+    expect(service.trackMessage(groupA, 1, undefined, { text: "second valid message" })).toBe(
+      false,
+    );
+    now += 6_000;
+    // Duplicate message, command, short message, bot, and active encounter are ignored
+    expect(service.trackMessage(groupA, 2, undefined, { text: "/help" })).toBe(false);
+    expect(service.trackMessage(groupA, 2, undefined, { text: "ok" })).toBe(false);
+    expect(service.trackMessage(groupA, 2, undefined, { text: "hi bot", isBot: true })).toBe(false);
+    expect(
+      service.trackMessage(groupA, 2, undefined, {
+        text: "valid text",
+        hasActiveEncounter: true,
+      }),
+    ).toBe(false);
+
+    // Second real human user sends valid text -> spawn triggers!
+    expect(service.trackMessage(groupA, 2, undefined, { text: "real reply here" })).toBe(true);
+
+    // Global 5s cooldown blocks the same sender (2) from incrementing another group immediately
+    now += 2_000;
+    expect(service.trackMessage(groupB, 2, undefined, { text: "cross group spam" })).toBe(false);
+    expect(service.trackMessage(groupB, 3, undefined, { text: "another user here" })).toBe(false);
+    now += 4_000; // now 6s after sender 2's previous counted msg
+    expect(service.trackMessage(groupB, 2, undefined, { text: "now allowed again" })).toBe(true);
+
+    nowSpy.mockRestore();
+  });
+
   it("builds multiplayer keyboard with 4 pokeball types and NO Run button", () => {
     const kb = createGroupCatchKeyboard("enc123");
     const buttons = kb.inline_keyboard.flat();

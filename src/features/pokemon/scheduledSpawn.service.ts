@@ -2,6 +2,8 @@ import type { Api } from "grammy";
 
 import type { GroupChatDataSource } from "../../domain/datasource/groupChat.datasource.js";
 import {
+  GROUP_MEMBER_COUNT_CACHE_TTL_MS,
+  GROUP_MIN_MEMBERS_FOR_SPAWNS,
   GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
   GROUP_SCHEDULED_MAX_MISSED,
   GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
@@ -24,6 +26,7 @@ export interface ScheduledGroupSpawnServiceOptions {
   encounterTimeoutMs?: number | undefined;
   sweepIntervalMs?: number | undefined;
   maxConsecutiveMissed?: number | undefined;
+  minGroupMembers?: number | undefined;
   staggerMs?: number | undefined;
   now?: (() => number) | undefined;
 }
@@ -74,8 +77,10 @@ export class ScheduledGroupSpawnService {
   private readonly encounterTimeoutMs: number;
   private readonly sweepIntervalMs: number;
   private readonly maxConsecutiveMissed: number;
+  private readonly minGroupMembers: number;
   private readonly staggerMs: number;
   private readonly now: () => number;
+  private readonly memberCountCache = new Map<string, { count: number; checkedAt: number }>();
 
   private timer: NodeJS.Timeout | null = null;
   private isRunning = false;
@@ -90,8 +95,30 @@ export class ScheduledGroupSpawnService {
     this.encounterTimeoutMs = options.encounterTimeoutMs ?? GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS;
     this.sweepIntervalMs = options.sweepIntervalMs ?? GROUP_SCHEDULED_SWEEP_INTERVAL_MS;
     this.maxConsecutiveMissed = options.maxConsecutiveMissed ?? GROUP_SCHEDULED_MAX_MISSED;
+    this.minGroupMembers = options.minGroupMembers ?? GROUP_MIN_MEMBERS_FOR_SPAWNS;
     this.staggerMs = options.staggerMs ?? 500;
     this.now = options.now ?? (() => Date.now());
+  }
+
+  private async hasEnoughMembers(chatId: bigint, currentNow: number): Promise<boolean> {
+    if (this.minGroupMembers <= 0 || typeof this.api.getChatMemberCount !== "function") {
+      return true;
+    }
+
+    const key = chatId.toString();
+    const cached = this.memberCountCache.get(key);
+    if (cached && currentNow - cached.checkedAt < GROUP_MEMBER_COUNT_CACHE_TTL_MS) {
+      return cached.count >= this.minGroupMembers;
+    }
+
+    try {
+      const count = await this.api.getChatMemberCount(Number(chatId));
+      if (typeof count !== "number") return true;
+      this.memberCountCache.set(key, { count, checkedAt: currentNow });
+      return count >= this.minGroupMembers;
+    } catch {
+      return true;
+    }
   }
 
   public start(): void {
@@ -155,6 +182,10 @@ export class ScheduledGroupSpawnService {
         }
 
         if (this.groupEncounterService.hasActiveEncounter(group.chatId)) {
+          continue;
+        }
+
+        if (!(await this.hasEnoughMembers(group.chatId, currentNow))) {
           continue;
         }
 

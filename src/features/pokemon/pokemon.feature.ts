@@ -253,7 +253,11 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
         groupSettings && groupSettings.messageSpawnRate !== "normal"
           ? GROUP_MESSAGE_SPAWN_RANGES[groupSettings.messageSpawnRate]
           : undefined;
-      const shouldSpawn = groupEncounterService.trackMessage(chatIdNum, ctx.from?.id, range);
+      const shouldSpawn = groupEncounterService.trackMessage(chatIdNum, ctx.from?.id, range, {
+        text: ctx.message?.text,
+        isBot: ctx.from?.is_bot,
+        hasActiveEncounter: groupEncounterService.hasActiveEncounter(chatIdNum),
+      });
       if (shouldSpawn) {
         const spawnLocale = groupSettings?.language === "es" ? "es" : "en";
         const timeoutMs = groupSettings

@@ -351,4 +351,58 @@ describe("Scheduled group wild spawns", () => {
 
     expect(await harness.groupChatDataSource.findGroupByChatId(BigInt(chatId))).toBeNull();
   });
+
+  it("skips scheduled spawns in groups with fewer than 3 members (1-person farm groups)", async () => {
+    const nowMs = new Date("2026-12-03T12:00:00Z").getTime();
+    const groupChatDataSource = new InMemoryGroupChatDataSource();
+    const encounterService = new GroupEncounterService({ encounterTimeoutMs: 2_000 });
+
+    const soloFarmGroup = BigInt(-1003001);
+    const realGroup = BigInt(-1003002);
+    await groupChatDataSource.upsertGroup(soloFarmGroup, {
+      title: "Solo Farm",
+      now: new Date(nowMs - SIX_HOURS_MS - 1_000),
+    });
+    await groupChatDataSource.upsertGroup(realGroup, {
+      title: "Real Community",
+      now: new Date(nowMs - SIX_HOURS_MS - 1_000),
+    });
+
+    const sentChats: number[] = [];
+    const getChatMemberCount = vi.fn(async (chatId: number) =>
+      chatId === Number(soloFarmGroup) ? 2 : 5,
+    );
+    const fakeApi = {
+      getChatMemberCount,
+      sendPhoto: vi.fn(async (chatId: number) => {
+        sentChats.push(chatId);
+        return { message_id: 900 + sentChats.length };
+      }),
+      sendMessage: vi.fn(),
+      editMessageCaption: vi.fn(async () => true),
+      editMessageText: vi.fn(async () => true),
+    } as unknown as Api;
+
+    const fakePokeApi = {
+      createPokemon: vi.fn(async () => createMockPokemon("eevee", "normal", { id: null })),
+      getPokemonCaptureRate: vi.fn(async () => 255),
+    };
+
+    const scheduler = new ScheduledGroupSpawnService({
+      api: fakeApi,
+      groupChatDataSource,
+      groupEncounterService: encounterService,
+      pokeApi: fakePokeApi as never,
+      intervalMs: SIX_HOURS_MS,
+      staggerMs: 0,
+      now: () => nowMs,
+    });
+
+    const spawned = await scheduler.runTick();
+    expect(spawned).toBe(1);
+    expect(sentChats).toEqual([Number(realGroup)]);
+    expect(getChatMemberCount).toHaveBeenCalledTimes(2);
+
+    encounterService.clearActiveEncounters();
+  });
 });

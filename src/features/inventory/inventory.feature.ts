@@ -4,8 +4,9 @@ import type { AppContext } from "../../presentation/data/types.js";
 import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { EVOLVE_CAP } from "../../domain/data/constants.js";
-import { BALL_CONFIGS, getBallUserField, getUserBallCount } from "../../domain/items/ballTypes.js";
+import { BALL_CONFIGS } from "../../domain/items/ballTypes.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
@@ -17,16 +18,25 @@ import {
   buildBagKeyboard,
   buildCandyPokemonKeyboard,
   buildShopKeyboard,
+  computeShopPaymentPlan,
   DAILY_COOLDOWN_MS,
   formatBagMessage,
+  formatPaymentSummary,
   formatShopMessage,
   formatShopPurchaseReceipt,
   formatShortDuration,
+  getShopPurchasingPower,
   getShopRewardField,
   parseShopPurchaseArgs,
   processDailyClaim,
+  type ShopPaymentPlan,
 } from "./inventory.service.js";
-import { findShopItemById, MAX_SHOP_QUANTITY, SHOP_MENU_TIMEOUT_MS } from "./shop.config.js";
+import {
+  findShopItemById,
+  MAX_SHOP_QUANTITY,
+  SHOP_MENU_TIMEOUT_MS,
+  type ShopItem,
+} from "./shop.config.js";
 
 export interface InventoryFeatureDeps {
   userDataSource: UserDataSource;
@@ -67,6 +77,42 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     timer.unref?.();
     shopTimers.set(key, timer);
   };
+
+  async function executeShopPurchase(
+    userId: number,
+    initialUser: UserEntity,
+    item: ShopItem,
+    quantity: number,
+  ): Promise<
+    { ok: true; user: UserEntity; plan: ShopPaymentPlan } | { ok: false; user: UserEntity }
+  > {
+    const rewardField = getShopRewardField(item);
+    const rewardAmount = item.reward.amount * quantity;
+    let candidate = initialUser;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const plan = computeShopPaymentPlan(candidate, item, quantity);
+      if (!plan) {
+        return { ok: false, user: candidate };
+      }
+      const updated = await deps.userDataSource.purchaseShopItem(userId, {
+        spend: plan.spend,
+        change: plan.change,
+        rewardField,
+        rewardAmount,
+      });
+      if (updated) {
+        return { ok: true, user: updated, plan };
+      }
+      const latest = await deps.userDataSource.findUserByTelegramId(userId);
+      if (!latest) {
+        return { ok: false, user: candidate };
+      }
+      candidate = latest;
+    }
+
+    return { ok: false, user: candidate };
+  }
 
   registerFeatureCommand(commandGroup, "BAG", async (ctx) => {
     if (!ctx.from) return;
@@ -182,30 +228,33 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
     const { item, quantity } = parsed;
     const costAmount = item.cost.amount * quantity;
-    const rewardAmount = item.reward.amount * quantity;
     const costConfig = BALL_CONFIGS[item.cost.ballType];
+    const purchase = await executeShopPurchase(ctx.from.id, user, item, quantity);
 
-    const updated = await deps.userDataSource.exchangeBalls(ctx.from.id, {
-      costField: getBallUserField(item.cost.ballType),
-      costAmount,
-      rewardField: getShopRewardField(item),
-      rewardAmount,
-    });
-
-    if (!updated) {
-      const current = getUserBallCount(user, item.cost.ballType);
-      await ctx.reply(
-        t(locale, "inventory.shopNotEnoughCmd", {
-          emoji: costConfig.emoji,
-          name: costConfig.name,
-          costAmount,
-          current,
-        }),
-      );
+    if (!purchase.ok) {
+      const current = getShopPurchasingPower(purchase.user, item);
+      if (item.allowHigherTierBalls && item.cost.ballType === "pokeball") {
+        await ctx.reply(
+          t(locale, "inventory.shopNotEnoughEquivCmd", {
+            costAmount,
+            current,
+          }),
+        );
+      } else {
+        await ctx.reply(
+          t(locale, "inventory.shopNotEnoughCmd", {
+            emoji: costConfig.emoji,
+            name: costConfig.name,
+            costAmount,
+            current,
+          }),
+        );
+      }
       return;
     }
 
-    await ctx.reply(formatShopPurchaseReceipt(updated, item, quantity, locale), {
+    const paymentText = formatPaymentSummary(purchase.plan, locale);
+    await ctx.reply(formatShopPurchaseReceipt(purchase.user, item, quantity, locale, paymentText), {
       parse_mode: "Markdown",
     });
   });
@@ -242,27 +291,44 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       return;
     }
 
-    const costAmount = item.cost.amount * quantityRaw;
-    const rewardAmount = item.reward.amount * quantityRaw;
-    const costConfig = BALL_CONFIGS[item.cost.ballType];
-    const updated = await deps.userDataSource.exchangeBalls(ctx.from.id, {
-      costField: getBallUserField(item.cost.ballType),
-      costAmount,
-      rewardField: getShopRewardField(item),
-      rewardAmount,
-    });
-
-    if (!updated) {
+    const user = await deps.userDataSource.findUserByTelegramId(ctx.from.id);
+    if (!user) {
       await ctx.answerCallbackQuery({
-        text: t(locale, "inventory.shopNotEnoughAlert", {
-          name: costConfig.name,
-          costAmount,
-          emoji: costConfig.emoji,
-        }),
+        text: t(locale, "common.notRegistered"),
         show_alert: true,
       });
       return;
     }
+
+    const costAmount = item.cost.amount * quantityRaw;
+    const rewardAmount = item.reward.amount * quantityRaw;
+    const costConfig = BALL_CONFIGS[item.cost.ballType];
+    const purchase = await executeShopPurchase(ctx.from.id, user, item, quantityRaw);
+
+    if (!purchase.ok) {
+      if (item.allowHigherTierBalls && item.cost.ballType === "pokeball") {
+        await ctx.answerCallbackQuery({
+          text: t(locale, "inventory.shopNotEnoughEquivAlert", {
+            costAmount,
+            current: getShopPurchasingPower(purchase.user, item),
+          }),
+          show_alert: true,
+        });
+      } else {
+        await ctx.answerCallbackQuery({
+          text: t(locale, "inventory.shopNotEnoughAlert", {
+            name: costConfig.name,
+            costAmount,
+            emoji: costConfig.emoji,
+          }),
+          show_alert: true,
+        });
+      }
+      return;
+    }
+
+    const updated = purchase.user;
+    const paymentText = formatPaymentSummary(purchase.plan, locale);
 
     await ctx.answerCallbackQuery({
       text: t(locale, "inventory.shopPurchasedAlert", {
@@ -284,8 +350,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
         formatShopMessage(
           updated,
           t(locale, "inventory.shopExchangedStatus", {
-            costAmount,
-            costEmoji: costConfig.emoji,
+            paymentText,
             rewardAmount,
             rewardEmoji: item.emoji,
             itemLabel,

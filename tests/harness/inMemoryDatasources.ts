@@ -7,6 +7,7 @@ import type {
 import type {
   DailyClaimParams,
   ExchangeBallsParams,
+  PurchaseShopItemParams,
   UserDataSource,
   UserItemField,
 } from "../../src/domain/datasource/user.datasource.js";
@@ -213,6 +214,21 @@ export class InMemoryUserDataSource implements UserDataSource {
       return null;
     }
 
+    return this.purchaseShopItem(telegramId, {
+      spend: { [params.costField]: params.costAmount },
+      rewardField: params.rewardField,
+      rewardAmount: params.rewardAmount,
+    });
+  }
+
+  public async purchaseShopItem(
+    telegramId: number | bigint,
+    params: PurchaseShopItemParams,
+  ): Promise<UserEntity | null> {
+    if (params.rewardAmount <= 0) {
+      return null;
+    }
+
     const targetBigInt = BigInt(telegramId);
     let existing: UserEntity | undefined;
     for (const user of this.users.values()) {
@@ -224,7 +240,21 @@ export class InMemoryUserDataSource implements UserDataSource {
     if (!existing || existing.id === null) {
       return null;
     }
-    if (existing[params.costField] < params.costAmount) {
+
+    const ballFields = ["pokeballs", "greatballs", "ultraballs", "masterballs"] as const;
+    let hasSpend = false;
+    for (const field of ballFields) {
+      const spendAmt = params.spend[field] ?? 0;
+      const changeAmt = params.change?.[field] ?? 0;
+      if (spendAmt < 0 || changeAmt < 0) return null;
+      if (spendAmt > 0) {
+        hasSpend = true;
+        if (existing[field] < spendAmt) {
+          return null;
+        }
+      }
+    }
+    if (!hasSpend) {
       return null;
     }
 
@@ -236,7 +266,11 @@ export class InMemoryUserDataSource implements UserDataSource {
       rareCandies: existing.rareCandies,
       incenses: existing.incenses,
     };
-    nextCounts[params.costField] -= params.costAmount;
+
+    for (const field of ballFields) {
+      nextCounts[field] -= params.spend[field] ?? 0;
+      nextCounts[field] += params.change?.[field] ?? 0;
+    }
     nextCounts[params.rewardField] += params.rewardAmount;
 
     const updated = new UserEntity({

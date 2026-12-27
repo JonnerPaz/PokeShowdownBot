@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestBot, type TestBotContext } from "../../harness/testHarness.js";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
+  computeShopPaymentPlan,
+  formatPaymentSummary,
   formatShopMessage,
   formatShopPurchaseReceipt,
   parseShopPurchaseArgs,
 } from "../../../src/features/inventory/inventory.service.js";
 import {
+  findShopItemById,
   resolveShopItem,
   SHOP_BALL_RATES,
   SHOP_ITEMS,
@@ -374,5 +377,129 @@ describe("Shop Bot Commands & Callbacks Integration", () => {
     expect(deleteCalls).toHaveLength(1);
     expect(deleteCalls[0]?.payload.chat_id).toBe(106);
     expect(deleteCalls[0]?.payload.message_id).toBe(sentMsgId);
+  });
+
+  it("computes multi-tier shop payment plans with netting, exact change, and Master Ball protection", () => {
+    const candy = findShopItemById("rare_candy")!;
+    const incense = findShopItemById("incense")!;
+    const greatBall = findShopItemById("great_ball")!;
+
+    const makeUser = (balls: {
+      pokeballs?: number;
+      greatballs?: number;
+      ultraballs?: number;
+      masterballs?: number;
+    }) =>
+      new UserEntity({
+        id: 1,
+        telegramId: 500,
+        username: "planner",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        pokemons: [],
+        pokeballs: balls.pokeballs ?? 0,
+        greatballs: balls.greatballs ?? 0,
+        ultraballs: balls.ultraballs ?? 0,
+        masterballs: balls.masterballs ?? 0,
+      });
+
+    // Exact higher-tier payment: 2 Great Balls for 1 Rare Candy (10 🔴)
+    const exactGreat = computeShopPaymentPlan(makeUser({ greatballs: 2 }), candy, 1);
+    expect(exactGreat).toEqual({ spend: { greatballs: 2 }, change: {}, totalCost: 10 });
+    expect(formatPaymentSummary(exactGreat!, "en")).toBe("2 🔵");
+
+    // Mixed-tier payment: 5 Pokéballs + 1 Great Ball = 10 🔴
+    const mixed = computeShopPaymentPlan(makeUser({ pokeballs: 5, greatballs: 1 }), candy, 1);
+    expect(mixed).toEqual({ spend: { pokeballs: 5, greatballs: 1 }, change: {}, totalCost: 10 });
+    expect(formatPaymentSummary(mixed!, "en")).toBe("5 🔴 + 1 🔵");
+
+    // Netting preserves lower-tier balls: 2 🔴 + 2 🔵 -> spends only 2 🔵
+    const netted = computeShopPaymentPlan(makeUser({ pokeballs: 2, greatballs: 2 }), candy, 1);
+    expect(netted).toEqual({ spend: { greatballs: 2 }, change: {}, totalCost: 10 });
+
+    // Breaking Ultra Ball for Rare Candy (10 🔴): -1 🟡, +3 🔵 change
+    const breakUltraCandy = computeShopPaymentPlan(makeUser({ ultraballs: 1 }), candy, 1);
+    expect(breakUltraCandy).toEqual({
+      spend: { ultraballs: 1 },
+      change: { greatballs: 3 },
+      totalCost: 10,
+    });
+    expect(formatPaymentSummary(breakUltraCandy!, "en")).toBe("1 🟡 (change: +3 🔵)");
+    expect(formatPaymentSummary(breakUltraCandy!, "es")).toBe("1 🟡 (cambio: +3 🔵)");
+
+    // Breaking Ultra Ball for Incense (15 🔴): -1 🟡, +2 🔵 change
+    const breakUltraIncense = computeShopPaymentPlan(makeUser({ ultraballs: 1 }), incense, 1);
+    expect(breakUltraIncense).toEqual({
+      spend: { ultraballs: 1 },
+      change: { greatballs: 2 },
+      totalCost: 15,
+    });
+
+    // Master Balls are NEVER auto-spent for shop items
+    expect(computeShopPaymentPlan(makeUser({ masterballs: 5 }), candy, 1)).toBeNull();
+
+    // Higher-tier equivalence does NOT apply to ball upgrades (cannot break Ultra to buy Great)
+    expect(computeShopPaymentPlan(makeUser({ ultraballs: 2 }), greatBall, 1)).toBeNull();
+  });
+
+  it("allows buying Rare Candy and Incense with Great/Ultra Balls via /shop and inline buttons", async () => {
+    botCtx.userDataSource.seedUser(
+      new UserEntity({
+        id: 1,
+        telegramId: 108,
+        username: "rich_balls",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        pokemons: [],
+        pokeballs: 0,
+        greatballs: 2,
+        ultraballs: 1,
+        masterballs: 1,
+      }),
+    );
+
+    // /shop menu unlocks Rare Candy (can buy 3: 2*5 + 25 = 35 -> 3 candies) and Incense (can buy 2)
+    await botCtx.dispatchCommand("/shop", { fromId: 108, username: "rich_balls" });
+    const menuMsg = botCtx.client.getSentMessages()[0];
+    expect(menuMsg?.text).toContain("🍬 *Rare Candy*");
+    expect(menuMsg?.text).not.toContain("🔒 🍬");
+    expect(menuMsg?.text).toContain("(can buy 3)");
+    const buttons = getInlineButtons(menuMsg?.reply_markup);
+    expect(buttons.some((b) => b.callback_data === "shop:buy:rare_candy:3:108")).toBe(true);
+
+    // Direct buy Rare Candy with 0 🔴 and 2 🔵 -> spends 2 🔵
+    await botCtx.dispatchCommand("/shop candy", { fromId: 108, username: "rich_balls" });
+    const candyReceipt = botCtx.client.getSentMessages()[1];
+    expect(candyReceipt?.text).toContain("Exchanged *2 🔵 → 1 🍬 Rare Candy*");
+
+    let updated = await botCtx.userDataSource.findUserByTelegramId(108);
+    expect(updated?.pokeballs).toBe(0);
+    expect(updated?.greatballs).toBe(0);
+    expect(updated?.ultraballs).toBe(1);
+    expect(updated?.rareCandies).toBe(1);
+
+    // Inline buy Incense (15 🔴) with 0 🔴, 0 🔵, 1 🟡 -> spends 1 🟡 and returns +2 🔵 change!
+    await botCtx.dispatchCallback("shop:buy:incense:1:108", {
+      fromId: 108,
+      username: "rich_balls",
+      messageId: 1,
+    });
+    const edited = botCtx.client.getEditedMessages().at(-1);
+    expect(edited?.text).toContain("Exchanged *1 🟡 (change: +2 🔵) → 1 🌿 Incense*!");
+
+    updated = await botCtx.userDataSource.findUserByTelegramId(108);
+    expect(updated?.pokeballs).toBe(0);
+    expect(updated?.greatballs).toBe(2);
+    expect(updated?.ultraballs).toBe(0);
+    expect(updated?.masterballs).toBe(1); // untouched!
+    expect(updated?.incenses).toBe(1);
+
+    // Trying to buy Incense again with only 2 🔵 (10 🔴 equiv) + 1 🟣 fails without touching Master Ball
+    await botCtx.dispatchCommand("/shop incense", { fromId: 108, username: "rich_balls" });
+    expect(botCtx.client.getSentMessages().at(-1)?.text).toContain("need 15 🔴 equiv.");
+    expect(botCtx.client.getSentMessages().at(-1)?.text).toContain("have 10 🔴 equiv.");
+    const finalUser = await botCtx.userDataSource.findUserByTelegramId(108);
+    expect(finalUser?.masterballs).toBe(1);
+    expect(finalUser?.incenses).toBe(1);
   });
 });

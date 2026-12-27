@@ -47,11 +47,13 @@ export const EN_ECONOMY_MESSAGES = {
     "{catalogLines}\n" +
     "━━━━━━━━━━━━━━━━━━" +
     "{statusBlock}\n" +
+    "_Higher-tier balls (🔵=5🔴, 🟡=25🔴) can also pay for items._\n" +
     "💡 Quick buy: `/shop <great|ultra|master|candy|incense> [qty]`",
   "inventory.shopReceipt":
     "✅ *Purchase Complete!* — @{username}\n" +
-    "Exchanged *{costAmount} {costEmoji} → {rewardAmount} {rewardEmoji} {itemLabel}*\n\n" +
+    "Exchanged *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*\n\n" +
     "🎒 *Balance:* 🔴 *{pokeballs}*  |  🔵 *{greatballs}*  |  🟡 *{ultraballs}*  |  🟣 *{masterballs}*  |  🍬 *{rareCandies}*  |  🌿 *{incenses}*",
+  "inventory.shopChangeSuffix": " (change: {change})",
   "inventory.shopCloseBtn": "❌ Cancel / Close",
   "inventory.bagBtnUseCandy": "🍬 Use Rare Candy ({count})",
   "inventory.bagBtnUseIncense": "🌿 Use Incense ({count})",
@@ -78,14 +80,18 @@ export const EN_ECONOMY_MESSAGES = {
   "inventory.useCandyCancelled": "🍬 Rare Candy use cancelled.",
   "inventory.shopNotEnoughCmd":
     "❌ Not enough {emoji} {name}s! You need {costAmount}, but you have {current}.",
+  "inventory.shopNotEnoughEquivCmd":
+    "❌ Not enough Pokéball value! You need {costAmount} 🔴 equiv., but you have {current} 🔴 equiv. (🔵=5🔴, 🟡=25🔴).",
   "inventory.shopNotYoursAlert":
     "This shop menu belongs to another trainer! Use /shop to open your own.",
   "inventory.shopUnknownItemAlert": "Unknown shop item.",
   "inventory.shopInvalidQtyAlert": "Invalid quantity.",
   "inventory.shopNotEnoughAlert": "Not enough {name}s! You need {costAmount} {emoji}.",
+  "inventory.shopNotEnoughEquivAlert":
+    "Not enough Pokéball value! Need {costAmount} 🔴 equiv. (have {current}).",
   "inventory.shopPurchasedAlert": "Purchased {rewardAmount} {itemName}!",
   "inventory.shopExchangedStatus":
-    "✅ Exchanged *{costAmount} {costEmoji} → {rewardAmount} {rewardEmoji} {itemLabel}*!",
+    "✅ Exchanged *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*!",
   "inventory.shopClosedAlert": "Shop closed.",
   "inventory.shopClosedMsg": "🏪 *Poké Mart closed.*",
 
@@ -264,11 +270,13 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
     "{catalogLines}\n" +
     "━━━━━━━━━━━━━━━━━━" +
     "{statusBlock}\n" +
+    "_Las balls superiores (🔵=5🔴, 🟡=25🔴) también sirven para pagar objetos._\n" +
     "💡 Compra rápida: `/tienda <great|ultra|master|candy|incense> [cant]`",
   "inventory.shopReceipt":
     "✅ *¡Compra completada!* — @{username}\n" +
-    "Canjeaste *{costAmount} {costEmoji} → {rewardAmount} {rewardEmoji} {itemLabel}*\n\n" +
+    "Canjeaste *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*\n\n" +
     "🎒 *Saldo:* 🔴 *{pokeballs}*  |  🔵 *{greatballs}*  |  🟡 *{ultraballs}*  |  🟣 *{masterballs}*  |  🍬 *{rareCandies}*  |  🌿 *{incenses}*",
+  "inventory.shopChangeSuffix": " (cambio: {change})",
   "inventory.shopCloseBtn": "❌ Cancelar / Cerrar",
   "inventory.bagBtnUseCandy": "🍬 Usar Caramelo Raro ({count})",
   "inventory.bagBtnUseIncense": "🌿 Usar Incienso ({count})",
@@ -297,14 +305,18 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   "inventory.useCandyCancelled": "🍬 Uso de Caramelo Raro cancelado.",
   "inventory.shopNotEnoughCmd":
     "❌ ¡No tienes suficientes {emoji} {name}s! Necesitas {costAmount}, pero tienes {current}.",
+  "inventory.shopNotEnoughEquivCmd":
+    "❌ ¡No tienes suficiente saldo equivalente! Necesitas {costAmount} 🔴 equiv., pero tienes {current} 🔴 equiv. (🔵=5🔴, 🟡=25🔴).",
   "inventory.shopNotYoursAlert":
     "¡Este menú de tienda pertenece a otro entrenador! Usa /tienda para abrir el tuyo.",
   "inventory.shopUnknownItemAlert": "Artículo de tienda desconocido.",
   "inventory.shopInvalidQtyAlert": "Cantidad inválida.",
   "inventory.shopNotEnoughAlert": "¡No tienes suficientes {name}s! Necesitas {costAmount} {emoji}.",
+  "inventory.shopNotEnoughEquivAlert":
+    "¡Saldo equivalente insuficiente! Necesitas {costAmount} 🔴 equiv. (tienes {current}).",
   "inventory.shopPurchasedAlert": "¡Compraste {rewardAmount} {itemName}!",
   "inventory.shopExchangedStatus":
-    "✅ ¡Canjeaste *{costAmount} {costEmoji} → {rewardAmount} {rewardEmoji} {itemLabel}*!",
+    "✅ ¡Canjeaste *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*!",
   "inventory.shopClosedAlert": "Tienda cerrada.",
   "inventory.shopClosedMsg": "🏪 *Tienda Poké cerrada.*",
 

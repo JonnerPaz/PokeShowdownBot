@@ -2,12 +2,18 @@ import { prisma } from "../../data/postgres/index.js";
 import {
   type DailyClaimParams,
   type ExchangeBallsParams,
+  type PurchaseShopItemParams,
+  type ShopRewardField,
   UserDataSource,
   type UserItemField,
 } from "../../domain/datasource/user.datasource.js";
 import { UserEntity } from "../../domain/entities/users.entity.js";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import { getBallUserField, type BallType } from "../../domain/items/ballTypes.js";
+import {
+  getBallUserField,
+  type BallType,
+  type BallUserField,
+} from "../../domain/items/ballTypes.js";
 import { normalizeTelegramUsername } from "../../features/common/stringHelper.js";
 
 export class UserDataSourceImpl implements UserDataSource {
@@ -263,18 +269,53 @@ export class UserDataSourceImpl implements UserDataSource {
       return null;
     }
 
-    const result = await prisma.user.updateMany({
-      where: {
-        telegramId: BigInt(telegramId),
-        [params.costField]: { gte: params.costAmount },
-      },
-      data: {
-        [params.costField]: { decrement: params.costAmount },
-        [params.rewardField]: { increment: params.rewardAmount },
-        updatedAt: new Date(),
-      },
+    return this.purchaseShopItem(telegramId, {
+      spend: { [params.costField]: params.costAmount },
+      rewardField: params.rewardField,
+      rewardAmount: params.rewardAmount,
     });
+  }
 
+  public async purchaseShopItem(
+    telegramId: number | bigint,
+    params: PurchaseShopItemParams,
+  ): Promise<UserEntity | null> {
+    if (params.rewardAmount <= 0) {
+      return null;
+    }
+
+    const ballFields: BallUserField[] = ["pokeballs", "greatballs", "ultraballs", "masterballs"];
+    const where: Record<string, unknown> = { telegramId: BigInt(telegramId) };
+    const netDeltas: Partial<Record<ShopRewardField, number>> = {
+      [params.rewardField]: params.rewardAmount,
+    };
+
+    let hasSpend = false;
+    for (const field of ballFields) {
+      const spendAmt = params.spend[field] ?? 0;
+      const changeAmt = params.change?.[field] ?? 0;
+      if (spendAmt < 0 || changeAmt < 0) return null;
+      if (spendAmt > 0) {
+        hasSpend = true;
+        where[field] = { gte: spendAmt };
+      }
+      const delta = changeAmt - spendAmt;
+      if (delta !== 0) {
+        netDeltas[field] = (netDeltas[field] ?? 0) + delta;
+      }
+    }
+
+    if (!hasSpend) {
+      return null;
+    }
+
+    const data: Record<string, unknown> = { updatedAt: new Date() };
+    for (const [field, delta] of Object.entries(netDeltas)) {
+      if (!delta) continue;
+      data[field] = delta > 0 ? { increment: delta } : { decrement: -delta };
+    }
+
+    const result = await prisma.user.updateMany({ where, data });
     if (result.count === 0) {
       return null;
     }

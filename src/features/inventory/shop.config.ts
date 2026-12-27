@@ -11,6 +11,12 @@ export const SHOP_BALL_RATES = {
   MASTER_BALL_COST_ULTRABALLS: 20,
 } as const;
 
+export const BALL_POKEBALL_VALUE = {
+  pokeball: 1,
+  greatball: SHOP_BALL_RATES.GREAT_BALL_COST_POKEBALLS,
+  ultraball: SHOP_BALL_RATES.GREAT_BALL_COST_POKEBALLS * SHOP_BALL_RATES.ULTRA_BALL_COST_GREATBALLS,
+} as const;
+
 export const SHOP_ITEM_RATES = {
   RARE_CANDY_COST_POKEBALLS: 10,
   INCENSE_COST_POKEBALLS: 15,
@@ -45,6 +51,7 @@ export interface ShopItem {
   aliases: readonly string[];
   cost: BallCurrencyAmount;
   reward: ShopRewardSpec;
+  allowHigherTierBalls?: boolean;
 }
 
 export function getShopRewardField(item: ShopItem): ShopRewardField {
@@ -126,6 +133,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
       emoji: "🍬",
       amount: 1,
     },
+    allowHigherTierBalls: true,
   },
   {
     id: "incense",
@@ -145,6 +153,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
       emoji: "🌿",
       amount: 1,
     },
+    allowHigherTierBalls: true,
   },
 ];
 

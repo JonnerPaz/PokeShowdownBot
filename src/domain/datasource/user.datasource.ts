@@ -11,6 +11,13 @@ export interface ExchangeBallsParams {
   rewardAmount: number;
 }
 
+export interface PurchaseShopItemParams {
+  spend: Partial<Record<BallUserField, number>>;
+  change?: Partial<Record<BallUserField, number>>;
+  rewardField: ShopRewardField;
+  rewardAmount: number;
+}
+
 export interface DailyClaimParams {
   now: Date;
   cooldownMs: number;
@@ -61,6 +68,15 @@ export abstract class UserDataSource {
   abstract exchangeBalls(
     telegramId: number | bigint,
     params: ExchangeBallsParams,
+  ): Promise<UserEntity | null>;
+  /**
+   * Atomically deducts one or more ball currencies (`spend`), optionally credits
+   * lower-tier `change`, and increments `rewardField` by `rewardAmount` in a
+   * single conditional update. Returns `null` if any required balance is insufficient.
+   */
+  abstract purchaseShopItem(
+    telegramId: number | bigint,
+    params: PurchaseShopItemParams,
   ): Promise<UserEntity | null>;
   /**
    * Atomically decrements one consumable item (`rareCandies` or `incenses`) when

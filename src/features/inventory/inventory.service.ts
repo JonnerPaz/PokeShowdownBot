@@ -1,10 +1,16 @@
 import { InlineKeyboard } from "grammy";
 
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { BALL_CONFIGS, getUserBallCount } from "../../domain/items/ballTypes.js";
+import {
+  BALL_CONFIGS,
+  getBallUserField,
+  getUserBallCount,
+  type BallUserField,
+} from "../../domain/items/ballTypes.js";
 import { t, type BotLocale } from "../common/i18n.js";
 import { escapeMarkdown } from "../common/stringHelper.js";
 import {
+  BALL_POKEBALL_VALUE,
   getShopRewardField,
   MAX_SHOP_QUANTITY,
   resolveShopItem,
@@ -248,6 +254,124 @@ export function parseShopPurchaseArgs(rawText: string, locale: BotLocale = "en")
 
 export { getShopRewardField };
 
+export interface ShopPaymentPlan {
+  spend: Partial<Record<BallUserField, number>>;
+  change: Partial<Record<BallUserField, number>>;
+  totalCost: number;
+}
+
+const BALL_FIELD_EMOJIS: ReadonlyArray<{ field: BallUserField; emoji: string }> = [
+  { field: "pokeballs", emoji: BALL_CONFIGS.pokeball.emoji },
+  { field: "greatballs", emoji: BALL_CONFIGS.greatball.emoji },
+  { field: "ultraballs", emoji: BALL_CONFIGS.ultraball.emoji },
+  { field: "masterballs", emoji: BALL_CONFIGS.masterball.emoji },
+];
+
+export function getShopPurchasingPower(user: UserEntity, item: ShopItem): number {
+  if (item.allowHigherTierBalls && item.cost.ballType === "pokeball") {
+    return (
+      user.pokeballs * BALL_POKEBALL_VALUE.pokeball +
+      user.greatballs * BALL_POKEBALL_VALUE.greatball +
+      user.ultraballs * BALL_POKEBALL_VALUE.ultraball
+    );
+  }
+  return getUserBallCount(user, item.cost.ballType);
+}
+
+export function computeShopPaymentPlan(
+  user: UserEntity,
+  item: ShopItem,
+  quantity: number,
+): ShopPaymentPlan | null {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return null;
+  }
+
+  const totalCost = item.cost.amount * quantity;
+  if (!item.allowHigherTierBalls || item.cost.ballType !== "pokeball") {
+    const costField = getBallUserField(item.cost.ballType);
+    if (user[costField] < totalCost) {
+      return null;
+    }
+    return {
+      spend: { [costField]: totalCost },
+      change: {},
+      totalCost,
+    };
+  }
+
+  const greatVal = BALL_POKEBALL_VALUE.greatball;
+  const ultraVal = BALL_POKEBALL_VALUE.ultraball;
+  const totalAvailable = getShopPurchasingPower(user, item);
+  if (totalAvailable < totalCost) {
+    return null;
+  }
+
+  let remaining = totalCost;
+  let spendPoke = Math.min(user.pokeballs, remaining);
+  remaining -= spendPoke;
+
+  let spendGreat = 0;
+  if (remaining > 0) {
+    spendGreat = Math.min(user.greatballs, Math.ceil(remaining / greatVal));
+    remaining -= spendGreat * greatVal;
+  }
+
+  let spendUltra = 0;
+  if (remaining > 0) {
+    spendUltra = Math.min(user.ultraballs, Math.ceil(remaining / ultraVal));
+    remaining -= spendUltra * ultraVal;
+  }
+
+  let excess = remaining < 0 ? -remaining : 0;
+  if (excess > 0 && spendPoke > 0) {
+    const refundPoke = Math.min(spendPoke, excess);
+    spendPoke -= refundPoke;
+    excess -= refundPoke;
+  }
+  if (excess >= greatVal && spendGreat > 0) {
+    const refundGreat = Math.min(spendGreat, Math.floor(excess / greatVal));
+    spendGreat -= refundGreat;
+    excess -= refundGreat * greatVal;
+  }
+
+  const changeGreat = Math.floor(excess / greatVal);
+  const changePoke = excess % greatVal;
+
+  const spend: Partial<Record<BallUserField, number>> = {};
+  if (spendPoke > 0) spend.pokeballs = spendPoke;
+  if (spendGreat > 0) spend.greatballs = spendGreat;
+  if (spendUltra > 0) spend.ultraballs = spendUltra;
+
+  const change: Partial<Record<BallUserField, number>> = {};
+  if (changePoke > 0) change.pokeballs = changePoke;
+  if (changeGreat > 0) change.greatballs = changeGreat;
+
+  return { spend, change, totalCost };
+}
+
+export function formatPaymentSummary(plan: ShopPaymentPlan, locale: BotLocale = "en"): string {
+  const spendParts: string[] = [];
+  const changeParts: string[] = [];
+
+  for (const { field, emoji } of BALL_FIELD_EMOJIS) {
+    const spent = plan.spend[field] ?? 0;
+    if (spent > 0) {
+      spendParts.push(`${spent} ${emoji}`);
+    }
+    const returned = plan.change[field] ?? 0;
+    if (returned > 0) {
+      changeParts.push(`+${returned} ${emoji}`);
+    }
+  }
+
+  const spendText = spendParts.join(" + ");
+  if (changeParts.length === 0) {
+    return spendText;
+  }
+  return `${spendText}${t(locale, "inventory.shopChangeSuffix", { change: changeParts.join(" ") })}`;
+}
+
 export function formatShopMessage(
   user: UserEntity,
   statusLine?: string,
@@ -258,7 +382,7 @@ export function formatShopMessage(
     const costConfig = BALL_CONFIGS[item.cost.ballType];
     const rewardEmoji =
       item.reward.kind === "ball" ? BALL_CONFIGS[item.reward.ballType].emoji : item.reward.emoji;
-    const available = getUserBallCount(user, item.cost.ballType);
+    const available = getShopPurchasingPower(user, item);
     const maxAffordable = Math.floor(available / item.cost.amount);
     const statusBadge =
       maxAffordable > 0
@@ -291,18 +415,19 @@ export function formatShopPurchaseReceipt(
   item: ShopItem,
   quantity: number,
   locale: BotLocale = "en",
+  paymentText?: string,
 ): string {
   const username = escapeMarkdown(user.username);
   const costAmount = item.cost.amount * quantity;
   const rewardAmount = item.reward.amount * quantity;
   const costConfig = BALL_CONFIGS[item.cost.ballType];
+  const resolvedPaymentText = paymentText ?? `${costAmount} ${costConfig.emoji}`;
   const itemLabel =
     rewardAmount === 1 ? item.name : item.id === "rare_candy" ? "Rare Candies" : `${item.name}s`;
 
   return t(locale, "inventory.shopReceipt", {
     username,
-    costAmount,
-    costEmoji: costConfig.emoji,
+    paymentText: resolvedPaymentText,
     rewardAmount,
     rewardEmoji: item.emoji,
     itemLabel,
@@ -327,7 +452,7 @@ export function buildShopKeyboard(
     keyboard.text(singleLabel, `shop:buy:${item.id}:1:${callerId}`);
 
     if (user) {
-      const available = getUserBallCount(user, item.cost.ballType);
+      const available = getShopPurchasingPower(user, item);
       const maxAffordable = Math.floor(available / item.cost.amount);
       if (maxAffordable >= 2) {
         const bulkQty = Math.min(maxAffordable, 5);

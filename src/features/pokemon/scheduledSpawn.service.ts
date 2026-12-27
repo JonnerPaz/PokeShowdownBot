@@ -15,6 +15,7 @@ import {
   MIN_GROUP_SPAWN_INTERVAL_HOURS,
 } from "../../domain/entities/groupSettings.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
+import { logWarn } from "../common/logger.js";
 import type { GroupEncounterService } from "./groupEncounter.service.js";
 
 export interface ScheduledGroupSpawnServiceOptions {
@@ -113,11 +114,12 @@ export class ScheduledGroupSpawnService {
 
     try {
       const count = await this.api.getChatMemberCount(Number(chatId));
-      if (typeof count !== "number") return true;
+      if (typeof count !== "number") return false;
       this.memberCountCache.set(key, { count, checkedAt: currentNow });
       return count >= this.minGroupMembers;
-    } catch {
-      return true;
+    } catch (error) {
+      logWarn("scheduled_spawn.member_count_failed", { chatId, error });
+      return false;
     }
   }
 

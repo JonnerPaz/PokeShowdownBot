@@ -405,4 +405,54 @@ describe("Scheduled group wild spawns", () => {
 
     encounterService.clearActiveEncounters();
   });
+
+  it("fails closed and skips scheduled spawns when getChatMemberCount throws", async () => {
+    const nowMs = new Date("2026-12-03T12:00:00Z").getTime();
+    const groupChatDataSource = new InMemoryGroupChatDataSource();
+    const encounterService = new GroupEncounterService({ encounterTimeoutMs: 2_000 });
+
+    const errorGroup = BigInt(-1003009);
+    await groupChatDataSource.upsertGroup(errorGroup, {
+      title: "Unverifiable Group",
+      now: new Date(nowMs - SIX_HOURS_MS - 1_000),
+    });
+
+    const getChatMemberCount = vi.fn(async () => {
+      throw new Error("Telegram timeout");
+    });
+    const sendPhoto = vi.fn();
+    const fakeApi = {
+      getChatMemberCount,
+      sendPhoto,
+      sendMessage: vi.fn(),
+      editMessageCaption: vi.fn(async () => true),
+      editMessageText: vi.fn(async () => true),
+    } as unknown as Api;
+
+    const fakePokeApi = {
+      createPokemon: vi.fn(async () => createMockPokemon("eevee", "normal", { id: null })),
+      getPokemonCaptureRate: vi.fn(async () => 255),
+    };
+
+    const scheduler = new ScheduledGroupSpawnService({
+      api: fakeApi,
+      groupChatDataSource,
+      groupEncounterService: encounterService,
+      pokeApi: fakePokeApi as never,
+      intervalMs: SIX_HOURS_MS,
+      staggerMs: 0,
+      now: () => nowMs,
+    });
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const spawned = await scheduler.runTick();
+      expect(spawned).toBe(0);
+      expect(sendPhoto).not.toHaveBeenCalled();
+      expect(getChatMemberCount).toHaveBeenCalledTimes(1);
+    } finally {
+      warnSpy.mockRestore();
+      encounterService.clearActiveEncounters();
+    }
+  });
 });

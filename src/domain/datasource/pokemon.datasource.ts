@@ -1,6 +1,12 @@
 import type { PokemonEntity } from "../entities/pokemon.entity.js";
 import type { UserEntity } from "../entities/users.entity.js";
 
+export interface GiftPokemonResult {
+  stacked: boolean;
+  timesCaught: number;
+  isInParty: boolean;
+}
+
 export abstract class PokemonDataSource {
   abstract findUserPokemonByNameAndVariant(
     userId: number,
@@ -20,6 +26,11 @@ export abstract class PokemonDataSource {
     userB: UserEntity,
     pokemonB: PokemonEntity,
   ): Promise<void>;
+  abstract giftPokemon(
+    fromUser: UserEntity,
+    pokemon: PokemonEntity,
+    toUser: UserEntity,
+  ): Promise<GiftPokemonResult>;
   abstract setPokemonPartyStatus(
     pokemonId: number,
     isInParty: boolean,

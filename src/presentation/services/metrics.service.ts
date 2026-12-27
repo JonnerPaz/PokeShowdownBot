@@ -4,6 +4,7 @@ export type BotMetricEvent =
   | "catch.flee"
   | "group_spawn"
   | "trade.completed"
+  | "gift.completed"
   | "battle.finished"
   | "inline.query"
   | "donation.completed"
@@ -30,6 +31,7 @@ const ALL_EVENTS: readonly BotMetricEvent[] = [
   "catch.flee",
   "group_spawn",
   "trade.completed",
+  "gift.completed",
   "battle.finished",
   "inline.query",
   "donation.completed",

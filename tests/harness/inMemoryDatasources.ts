@@ -15,7 +15,10 @@ import type {
   SaveTeamPresetParams,
   TeamPresetDataSource,
 } from "../../src/domain/datasource/teamPreset.datasource.js";
-import type { PokemonDataSource } from "../../src/domain/datasource/pokemon.datasource.js";
+import type {
+  GiftPokemonResult,
+  PokemonDataSource,
+} from "../../src/domain/datasource/pokemon.datasource.js";
 import { BattleMatchEntity } from "../../src/domain/entities/battleMatch.entity.js";
 import { MAX_TEAM_PRESETS, TeamPresetEntity } from "../../src/domain/entities/teamPreset.entity.js";
 import { GroupChatEntity } from "../../src/domain/entities/groupChat.entity.js";
@@ -590,6 +593,68 @@ export class InMemoryPokemonDataSource implements PokemonDataSource {
 
     reconcile(targetA, entityB);
     reconcile(targetB, entityA);
+  }
+
+  public async giftPokemon(
+    fromUser: UserEntity,
+    pokemon: PokemonEntity,
+    toUser: UserEntity,
+  ): Promise<GiftPokemonResult> {
+    if (fromUser.id === null || toUser.id === null) {
+      throw new Error("Both trainers must have valid database IDs");
+    }
+    if (fromUser.id === toUser.id) {
+      throw new Error("Cannot gift a pokemon to yourself");
+    }
+
+    const donor = this.userDataSource.users.get(fromUser.id) ?? fromUser;
+    const receiver = this.userDataSource.users.get(toUser.id) ?? toUser;
+
+    const live = donor.pokemons.find((p) => p.id === pokemon.id);
+    if (!live) {
+      throw new Error("The gifted Pokémon is no longer owned by the donor");
+    }
+    if (donor.pokemons.length <= 1) {
+      throw new Error("Cannot gift your only Pokémon");
+    }
+
+    const duplicate = receiver.pokemons.find(
+      (p) => p.name.toLowerCase() === live.name.toLowerCase() && p.isShiny === live.isShiny,
+    );
+
+    if (!duplicate && receiver.pokemons.length >= MAX_USER_POKEMONS) {
+      throw new PokemonStorageFullError(MAX_USER_POKEMONS);
+    }
+
+    const entity = PokemonEntity.fromObject(live);
+    donor.pokemons = donor.pokemons.filter((p) => p.id !== entity.id);
+    if (donor.buddyPokemonId === entity.id) {
+      donor.buddyPokemonId = null;
+    }
+
+    let result: GiftPokemonResult;
+    if (duplicate) {
+      duplicate.timesCaught += entity.timesCaught;
+      if (entity.id !== null) this.pokemons.delete(entity.id);
+      result = { stacked: true, timesCaught: duplicate.timesCaught, isInParty: false };
+    } else {
+      entity.isInParty = receiver.party.length < MAX_PKMN_PARTY;
+      receiver.pokemons.push(entity);
+      if (entity.id !== null && receiver.id !== null) {
+        this.pokemons.set(entity.id, { pokemon: entity, userId: receiver.id });
+      }
+      result = {
+        stacked: false,
+        timesCaught: entity.timesCaught,
+        isInParty: entity.isInParty,
+      };
+    }
+
+    if (donor.party.length === 0 && donor.box.length > 0) {
+      donor.box[0]!.isInParty = true;
+    }
+
+    return result;
   }
 
   public async setPokemonPartyStatus(

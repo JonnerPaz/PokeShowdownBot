@@ -1,4 +1,7 @@
-import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
+import type {
+  GiftPokemonResult,
+  PokemonDataSource,
+} from "../../domain/datasource/pokemon.datasource.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { MAX_PKMN_PARTY, MAX_USER_POKEMONS } from "../../domain/data/constants.js";
@@ -377,6 +380,96 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
       await reconcileReceiver(userAId, liveB);
       await reconcileReceiver(userBId, liveA);
+    });
+  }
+
+  async giftPokemon(
+    fromUser: UserEntity,
+    pokemon: PokemonEntity,
+    toUser: UserEntity,
+  ): Promise<GiftPokemonResult> {
+    if (!fromUser.id || !toUser.id) {
+      throw new Error("Both trainers must have valid database IDs");
+    }
+    if (!pokemon.id) {
+      throw new Error("Pokemon ID is required to gift a pokemon");
+    }
+    if (fromUser.id === toUser.id) {
+      throw new Error("Cannot gift a pokemon to yourself");
+    }
+
+    const fromId = fromUser.id;
+    const toId = toUser.id;
+    const pokemonId = pokemon.id;
+
+    return prisma.$transaction(async (tx) => {
+      const live = await tx.pokemon.findFirst({
+        where: { id: pokemonId, userId: fromId },
+        select: { id: true, name: true, isShiny: true, isInParty: true, timesCaught: true },
+      });
+      if (!live) {
+        throw new Error("The gifted Pokémon is no longer owned by the donor");
+      }
+
+      const donorTotal = await tx.pokemon.count({ where: { userId: fromId } });
+      if (donorTotal <= 1) {
+        throw new Error("Cannot gift your only Pokémon");
+      }
+
+      await tx.user.updateMany({
+        where: { id: fromId, buddyPokemonId: pokemonId },
+        data: { buddyPokemonId: null },
+      });
+
+      const duplicate = await tx.pokemon.findFirst({
+        where: {
+          userId: toId,
+          name: { equals: live.name, mode: "insensitive" },
+          isShiny: live.isShiny,
+        },
+        select: { id: true, timesCaught: true },
+      });
+
+      let result: GiftPokemonResult;
+      if (duplicate) {
+        const nextCaught = duplicate.timesCaught + live.timesCaught;
+        await tx.pokemon.update({
+          where: { id: duplicate.id },
+          data: { timesCaught: nextCaught },
+        });
+        await tx.pokemon.delete({ where: { id: pokemonId } });
+        result = { stacked: true, timesCaught: nextCaught, isInParty: false };
+      } else {
+        const recipientTotal = await tx.pokemon.count({ where: { userId: toId } });
+        if (recipientTotal >= MAX_USER_POKEMONS) {
+          throw new PokemonStorageFullError(MAX_USER_POKEMONS);
+        }
+        const recipientPartyCount = await tx.pokemon.count({
+          where: { userId: toId, isInParty: true },
+        });
+        const goesToParty = recipientPartyCount < MAX_PKMN_PARTY;
+        await tx.pokemon.update({
+          where: { id: pokemonId },
+          data: { userId: toId, isInParty: goesToParty },
+        });
+        result = { stacked: false, timesCaught: live.timesCaught, isInParty: goesToParty };
+      }
+
+      const donorPartyCount = await tx.pokemon.count({
+        where: { userId: fromId, isInParty: true },
+      });
+      if (donorPartyCount === 0) {
+        const promote = await tx.pokemon.findFirst({
+          where: { userId: fromId, isInParty: false },
+          orderBy: { id: "asc" },
+          select: { id: true },
+        });
+        if (promote) {
+          await tx.pokemon.update({ where: { id: promote.id }, data: { isInParty: true } });
+        }
+      }
+
+      return result;
     });
   }
 

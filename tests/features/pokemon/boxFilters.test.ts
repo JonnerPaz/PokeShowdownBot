@@ -10,6 +10,8 @@ import {
   decodeBoxFilter,
   encodeBoxFilter,
   filterBoxPokemons,
+  formatBatchReleasePreview,
+  getReleaseReward,
   parseBoxFilterArgs,
 } from "../../../src/features/pokemon/pokemon.service.js";
 
@@ -82,11 +84,102 @@ describe("PC Box Filters & Batch Release Unit Tests", () => {
     expect(safePlan.releasable.map((p) => p.id)).toEqual([3]);
     expect(safePlan.skippedBuddy).toBe(true);
     expect(safePlan.skippedShinies.map((p) => p.id)).toEqual([4]);
-    expect(safePlan.totalReward).toEqual({ pokeballs: 3, greatballs: 0 });
+    expect(safePlan.totalReward).toEqual({ pokeballs: 3, greatballs: 0, ultraballs: 0 });
 
     const allPlan = buildBatchReleasePlan(user, {}, true);
     expect(allPlan.releasable.map((p) => p.id)).toEqual([3, 4]);
-    expect(allPlan.totalReward).toEqual({ pokeballs: 8, greatballs: 1 });
+    expect(allPlan.totalReward).toEqual({ pokeballs: 8, greatballs: 1, ultraballs: 0 });
+  });
+
+  it("scales release rewards by evolution stage, legendary/mythical rarity, and shiny bonus", () => {
+    const rattata = createMockPokemon("rattata", "normal", { id: 1 });
+    const shinyRattata = createMockPokemon("rattata", "normal", { id: 2, isShiny: true });
+    const charmeleon = createMockPokemon("charmeleon", "fire", { id: 3 });
+    const charizard = createMockPokemon("charizard", "fire", { id: 4 });
+    const shinyCharizard = createMockPokemon("charizard", "fire", { id: 5, isShiny: true });
+    const mewtwo = createMockPokemon("mewtwo", "psychic", { id: 6 });
+    const shinyMew = createMockPokemon("mew", "psychic", { id: 7, isShiny: true });
+
+    const baseReward = getReleaseReward(rattata, "en", {
+      evolutionStage: 0,
+      isLegendary: false,
+      isMythical: false,
+    });
+    expect(baseReward).toMatchObject({ pokeballs: 3, greatballs: 0, ultraballs: 0 });
+    expect(baseReward.text).toBe("+3 🔴 Pokéballs");
+
+    const baseShinyReward = getReleaseReward(shinyRattata, "en", {
+      evolutionStage: 0,
+      isLegendary: false,
+      isMythical: false,
+    });
+    expect(baseShinyReward).toMatchObject({ pokeballs: 5, greatballs: 1, ultraballs: 0 });
+    expect(baseShinyReward.text).toBe("+5 🔴 Pokéballs & +1 🔵 Great Ball ✨");
+
+    const stage1 = getReleaseReward(charmeleon, "en", {
+      evolutionStage: 1,
+      isLegendary: false,
+      isMythical: false,
+    });
+    expect(stage1).toMatchObject({ pokeballs: 7, greatballs: 0, ultraballs: 0 });
+    expect(stage1.text).toContain("+7 🔴 Pokéballs");
+    expect(stage1.text).toContain("Stage 1");
+
+    const stage2 = getReleaseReward(charizard, "en", {
+      evolutionStage: 2,
+      isLegendary: false,
+      isMythical: false,
+    });
+    expect(stage2).toMatchObject({ pokeballs: 0, greatballs: 2, ultraballs: 0 });
+    expect(stage2.text).toContain("+2 🔵 Great Balls");
+    expect(stage2.text).not.toContain("+0 🔴");
+
+    const stage2Shiny = getReleaseReward(shinyCharizard, "en", {
+      evolutionStage: 2,
+      isLegendary: false,
+      isMythical: false,
+    });
+    expect(stage2Shiny).toMatchObject({ pokeballs: 2, greatballs: 3, ultraballs: 0 });
+
+    const legendary = getReleaseReward(mewtwo, "en", {
+      evolutionStage: 0,
+      isLegendary: true,
+      isMythical: false,
+    });
+    expect(legendary).toMatchObject({ pokeballs: 0, greatballs: 1, ultraballs: 2 });
+    expect(legendary.text).toContain("+1 🔵 Great Ball & +2 🟡 Ultra Balls");
+    expect(legendary.text).toContain("Legendary");
+
+    const mythicalShiny = getReleaseReward(shinyMew, "es", {
+      evolutionStage: 0,
+      isLegendary: false,
+      isMythical: true,
+    });
+    expect(mythicalShiny).toMatchObject({ pokeballs: 2, greatballs: 2, ultraballs: 2 });
+    expect(mythicalShiny.text).toContain("Mítico");
+
+    // Batch plan with metadata sums pokeballs, greatballs, and ultraballs accurately
+    const user = new UserEntity({
+      id: 1,
+      telegramId: 201,
+      username: "oak_helper",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      pokemons: [
+        createMockPokemon("pikachu", "electric", { id: 10, isInParty: true }),
+        createMockPokemon("charizard", "fire", { id: 11, isInParty: false }),
+        createMockPokemon("mewtwo", "psychic", { id: 12, isInParty: false }),
+      ],
+    });
+    const metadataMap = new Map([
+      ["charizard", { evolutionStage: 2 as const, isLegendary: false, isMythical: false }],
+      ["mewtwo", { evolutionStage: 0 as const, isLegendary: true, isMythical: false }],
+    ]);
+    const plan = buildBatchReleasePlan(user, {}, false, metadataMap);
+    expect(plan.totalReward).toEqual({ pokeballs: 0, greatballs: 3, ultraballs: 2 });
+    const preview = formatBatchReleasePreview(plan, {}, false, "en");
+    expect(preview).toContain("+3 🔵 Great Balls & +2 🟡 Ultra Balls");
+    expect(preview).not.toContain("+0 🔴");
   });
 });
 

@@ -171,6 +171,25 @@ export async function createTestBot(options?: {
       };
     },
     getPokemonCaptureRate: async () => 255,
+    getPokemonReleaseMetadata: async () => ({
+      evolutionStage: 0 as const,
+      isLegendary: false,
+      isMythical: false,
+    }),
+    getReleaseMetadataMap: async (names: string[]) => {
+      const map = new Map<
+        string,
+        { evolutionStage: 0 | 1 | 2; isLegendary: boolean; isMythical: boolean }
+      >();
+      for (const name of names) {
+        map.set(name.trim().toLowerCase(), {
+          evolutionStage: 0,
+          isLegendary: false,
+          isMythical: false,
+        });
+      }
+      return map;
+    },
   };
 
   const mockPokeApi = {

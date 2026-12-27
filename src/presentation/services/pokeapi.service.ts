@@ -32,6 +32,18 @@ export interface PokedexEntryData {
   isMythical: boolean;
 }
 
+export interface PokemonReleaseMetadata {
+  evolutionStage: 0 | 1 | 2;
+  isLegendary: boolean;
+  isMythical: boolean;
+}
+
+export const DEFAULT_POKEMON_RELEASE_METADATA: PokemonReleaseMetadata = {
+  evolutionStage: 0,
+  isLegendary: false,
+  isMythical: false,
+};
+
 export interface PokeApiServiceOptions {
   requestTimeoutMs?: number | undefined;
 }
@@ -43,6 +55,8 @@ export class PokeApiService {
   private evolution: EvolutionClient;
   private encounterConfig: EncounterConfig;
   private readonly requestTimeoutMs: number;
+  private readonly releaseMetadataCache = new Map<string, PokemonReleaseMetadata>();
+  private readonly evolutionStageCache = new Map<string, 0 | 1 | 2>();
   constructor(options: PokeApiServiceOptions = {}) {
     const cache = new MemoryCache({ ttl: PokeApiService.CACHE_TTL_MS });
     this.api = new PokemonClient({ cache });
@@ -297,6 +311,86 @@ export class PokeApiService {
       return species.capture_rate ?? 120;
     } catch {
       return 120;
+    }
+  }
+
+  public async getPokemonReleaseMetadata(name: string): Promise<PokemonReleaseMetadata> {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) {
+      return { ...DEFAULT_POKEMON_RELEASE_METADATA };
+    }
+
+    const cached = this.releaseMetadataCache.get(normalized);
+    if (cached) {
+      return cached;
+    }
+
+    try {
+      const species = await this.resolveSpecies(normalized);
+      const isLegendary = Boolean(species.is_legendary);
+      const isMythical = Boolean(species.is_mythical);
+      let evolutionStage: 0 | 1 | 2 = 0;
+
+      if (species.evolves_from_species !== null) {
+        const cachedStage =
+          this.evolutionStageCache.get(species.name) ?? this.evolutionStageCache.get(normalized);
+        if (cachedStage !== undefined) {
+          evolutionStage = cachedStage;
+        } else if (species.evolution_chain?.url) {
+          const evoQuery = Number(species.evolution_chain.url.split("/").at(-2));
+          if (Number.isInteger(evoQuery) && evoQuery > 0) {
+            const { chain } = await this.withTimeout(
+              this.evolution.getEvolutionChainById(evoQuery),
+              `getEvolutionChainById:${evoQuery}`,
+            );
+            this.indexEvolutionChainStages(chain, 0);
+          }
+          evolutionStage =
+            this.evolutionStageCache.get(species.name) ??
+            this.evolutionStageCache.get(normalized) ??
+            1;
+        } else {
+          evolutionStage = 1;
+        }
+      }
+
+      const metadata: PokemonReleaseMetadata = { evolutionStage, isLegendary, isMythical };
+      this.releaseMetadataCache.set(normalized, metadata);
+      this.releaseMetadataCache.set(species.name, metadata);
+      return metadata;
+    } catch {
+      return { ...DEFAULT_POKEMON_RELEASE_METADATA };
+    }
+  }
+
+  public async getReleaseMetadataMap(
+    names: string[],
+  ): Promise<Map<string, PokemonReleaseMetadata>> {
+    const result = new Map<string, PokemonReleaseMetadata>();
+    const unique = [...new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean))];
+    const CHUNK_SIZE = 5;
+
+    for (let i = 0; i < unique.length; i += CHUNK_SIZE) {
+      const chunk = unique.slice(i, i + CHUNK_SIZE);
+      const entries = await Promise.all(
+        chunk.map(async (name) => [name, await this.getPokemonReleaseMetadata(name)] as const),
+      );
+      for (const [name, meta] of entries) {
+        result.set(name, meta);
+      }
+    }
+
+    return result;
+  }
+
+  private indexEvolutionChainStages(
+    node: { species: { name: string }; evolves_to: Array<typeof node> },
+    depth: number,
+  ): void {
+    const clamped: 0 | 1 | 2 = depth <= 0 ? 0 : depth === 1 ? 1 : 2;
+    this.evolutionStageCache.set(node.species.name, clamped);
+    for (const child of node.evolves_to) {
+      this.indexEvolutionChainStages(child, depth + 1);
     }
   }
 

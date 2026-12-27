@@ -484,4 +484,82 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
       ),
     ).rejects.toThrow("no longer owned");
   });
+
+  it("credits dynamic release rewards for Stage 1, Stage 2, and Legendary Pokémon in single and batch releases", async () => {
+    const metaByName = new Map([
+      ["charmeleon", { evolutionStage: 1 as const, isLegendary: false, isMythical: false }],
+      ["charizard", { evolutionStage: 2 as const, isLegendary: false, isMythical: false }],
+      ["mewtwo", { evolutionStage: 0 as const, isLegendary: true, isMythical: false }],
+    ]);
+
+    const dynamicBot = await createTestBot({
+      pokeApiService: {
+        getPokemonReleaseMetadata: async (name: string) =>
+          metaByName.get(name.toLowerCase()) ?? {
+            evolutionStage: 0 as const,
+            isLegendary: false,
+            isMythical: false,
+          },
+        getReleaseMetadataMap: async (names: string[]) => {
+          const map = new Map<
+            string,
+            { evolutionStage: 0 | 1 | 2; isLegendary: boolean; isMythical: boolean }
+          >();
+          for (const n of names) {
+            const key = n.toLowerCase();
+            map.set(
+              key,
+              metaByName.get(key) ?? {
+                evolutionStage: 0,
+                isLegendary: false,
+                isMythical: false,
+              },
+            );
+          }
+          return map;
+        },
+      },
+    });
+
+    const userId = 930;
+    dynamicBot.userDataSource.seedUser(
+      new UserEntity({
+        id: 30,
+        telegramId: BigInt(userId),
+        username: "dyn_releaser",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        pokeballs: 0,
+        greatballs: 0,
+        ultraballs: 0,
+        pokemons: [
+          createMockPokemon("pikachu", "electric", { id: 401, isInParty: true }),
+          createMockPokemon("mewtwo", "psychic", { id: 402, isInParty: true }),
+          createMockPokemon("charmeleon", "fire", { id: 403, isInParty: false }),
+          createMockPokemon("charizard", "fire", { id: 404, isInParty: false }),
+        ],
+      }),
+    );
+
+    // Direct release prompt for Mewtwo shows Legendary reward (+1 Great, +2 Ultra)
+    await dynamicBot.dispatchCommand("/release mewtwo", { fromId: userId });
+    expect(dynamicBot.client.getSentMessages().at(-1)?.text).toContain(
+      "+1 🔵 Great Ball & +2 🟡 Ultra Balls (👑 Legendary)",
+    );
+
+    // Confirm Mewtwo release -> credits 0🔴, +1🔵, +2🟡
+    await dynamicBot.dispatchCallback(`pkmn:rel:do:402:0:direct:${userId}`, { fromId: userId });
+    const afterMewtwo = await dynamicBot.userDataSource.findUserByTelegramId(userId);
+    expect(afterMewtwo?.pokeballs).toBe(0);
+    expect(afterMewtwo?.greatballs).toBe(1);
+    expect(afterMewtwo?.ultraballs).toBe(2);
+
+    // Batch release boxed Charmeleon (Stage 1: +7🔴) + Charizard (Stage 2: +2🔵)
+    await dynamicBot.dispatchCallback(`pkmn:b:reldo:safe:~~:${userId}`, { fromId: userId });
+    const afterBatch = await dynamicBot.userDataSource.findUserByTelegramId(userId);
+    expect(afterBatch?.pokemons.map((p) => p.id)).toEqual([401]);
+    expect(afterBatch?.pokeballs).toBe(7); // 0 + 7
+    expect(afterBatch?.greatballs).toBe(3); // 1 + 2
+    expect(afterBatch?.ultraballs).toBe(2); // unchanged
+  });
 });

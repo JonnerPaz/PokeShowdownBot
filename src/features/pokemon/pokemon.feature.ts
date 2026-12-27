@@ -20,6 +20,7 @@ import {
   findEvolveCandidate,
   findReleaseCandidate,
   findShinyCandidate,
+  formatBallRewardParts,
   formatBatchReleasePreview,
   formatBoxFilterSummary,
   formatEvolveMenuMessage,
@@ -132,6 +133,25 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
     return effectiveDeps.groupChatDataSource
       .findGroupByChatId(BigInt(ctx.chat.id))
       .catch(() => null);
+  }
+
+  async function resolveReleaseMetadata(name: string) {
+    if (typeof effectiveDeps.pokeApi.getPokemonReleaseMetadata !== "function") {
+      return undefined;
+    }
+    return effectiveDeps.pokeApi.getPokemonReleaseMetadata(name).catch(() => undefined);
+  }
+
+  async function resolveReleaseMetadataMap(pokemons: PokemonEntity[]) {
+    if (
+      pokemons.length === 0 ||
+      typeof effectiveDeps.pokeApi.getReleaseMetadataMap !== "function"
+    ) {
+      return undefined;
+    }
+    return effectiveDeps.pokeApi
+      .getReleaseMetadataMap(pokemons.map((p) => p.name))
+      .catch(() => undefined);
   }
 
   async function executeEvolution(
@@ -499,7 +519,9 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
     const user = await effectiveDeps.userDataSource.findUserByTelegramId(ctx.from!.id);
     if (!user) return;
 
-    const plan = buildBatchReleasePlan(user, filter, includeShinies);
+    const matchedBox = filterBoxPokemons(user.box, filter);
+    const metadataMap = await resolveReleaseMetadataMap(matchedBox);
+    const plan = buildBatchReleasePlan(user, filter, includeShinies, metadataMap);
     if (plan.releasable.length === 0 && plan.skippedShinies.length === 0) {
       await ctx.answerCallbackQuery({
         text: t(locale, "pokemon.batchNoneEligibleAlert"),
@@ -546,7 +568,9 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
     const user = await effectiveDeps.userDataSource.findUserByTelegramId(ctx.from!.id);
     if (!user || user.id === null) return;
 
-    const plan = buildBatchReleasePlan(user, filter, includeShinies);
+    const matchedBox = filterBoxPokemons(user.box, filter);
+    const metadataMap = await resolveReleaseMetadataMap(matchedBox);
+    const plan = buildBatchReleasePlan(user, filter, includeShinies, metadataMap);
     if (plan.releasable.length === 0) {
       await ctx.answerCallbackQuery({
         text: t(locale, "pokemon.batchNoneLeftAlert"),
@@ -568,22 +592,24 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
     const rewardedPokemon = plan.releasable.slice(0, deletedCount);
     let pokeballs = 0;
     let greatballs = 0;
+    let ultraballs = 0;
     for (const p of rewardedPokemon) {
-      const reward = getReleaseReward(p, locale);
+      const metadata = metadataMap?.get(p.name.trim().toLowerCase());
+      const reward = getReleaseReward(p, locale, metadata);
       pokeballs += reward.pokeballs;
       greatballs += reward.greatballs;
+      ultraballs += reward.ultraballs;
     }
 
-    await effectiveDeps.userDataSource.addBalls(ctx.from!.id, { pokeballs, greatballs });
-
-    const rewardParts = [`+${pokeballs} 🔴 Pokéballs`];
-    if (greatballs > 0) {
-      rewardParts.push(`+${greatballs} 🔵 Great Balls`);
-    }
+    await effectiveDeps.userDataSource.addBalls(ctx.from!.id, {
+      pokeballs,
+      greatballs,
+      ultraballs,
+    });
 
     const resultText = t(locale, "pokemon.batchCompleteText", {
       count: deletedCount,
-      rewards: rewardParts.join(locale === "es" ? " y " : " & "),
+      rewards: formatBallRewardParts({ pokeballs, greatballs, ultraballs }, locale),
     });
 
     await ctx.answerCallbackQuery({
@@ -1190,7 +1216,8 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
       return;
     }
 
-    const caption = formatReleaseConfirmationPrompt(targetPokemon, locale);
+    const metadata = await resolveReleaseMetadata(targetPokemon.name);
+    const caption = formatReleaseConfirmationPrompt(targetPokemon, locale, metadata);
     const reply_markup = createReleaseConfirmKeyboard(
       pokemonId,
       currentIndex,
@@ -1265,10 +1292,12 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
       return;
     }
 
-    const reward = getReleaseReward(targetPokemon, locale);
+    const metadata = await resolveReleaseMetadata(targetPokemon.name);
+    const reward = getReleaseReward(targetPokemon, locale, metadata);
     await effectiveDeps.userDataSource.addBalls(ctx.from!.id, {
       pokeballs: reward.pokeballs,
       greatballs: reward.greatballs,
+      ultraballs: reward.ultraballs,
     });
 
     const pName =
@@ -1570,7 +1599,9 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
       }
 
       const filter = parseBoxFilterTokens(tokens.slice(1));
-      const plan = buildBatchReleasePlan(user, filter, false);
+      const matchedBox = filterBoxPokemons(user.box, filter);
+      const metadataMap = await resolveReleaseMetadataMap(matchedBox);
+      const plan = buildBatchReleasePlan(user, filter, false, metadataMap);
       if (plan.releasable.length === 0 && plan.skippedShinies.length === 0) {
         await ctx.reply(t(locale, "pokemon.batchNoMatchMsg"), { parse_mode: "Markdown" });
         return;
@@ -1593,7 +1624,8 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
         return;
       }
 
-      const caption = formatReleaseConfirmationPrompt(targetPokemon, locale);
+      const metadata = await resolveReleaseMetadata(targetPokemon.name);
+      const caption = formatReleaseConfirmationPrompt(targetPokemon, locale, metadata);
       const reply_markup = createReleaseConfirmKeyboard(
         targetPokemon.id,
         0,

@@ -14,6 +14,7 @@ import type { MetricsService } from "../../presentation/services/metrics.service
 import type {
   BasePokemonStats,
   PokeApiService,
+  PokemonReleaseMetadata,
 } from "../../presentation/services/pokeapi.service.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import { t, type BotLocale } from "../common/i18n.js";
@@ -250,36 +251,98 @@ export async function evolvePokemonOperation(
   });
 }
 
+export interface ReleaseReward {
+  pokeballs: number;
+  greatballs: number;
+  ultraballs: number;
+  tierLabel: string | null;
+  text: string;
+}
+
+export function formatBallRewardParts(
+  reward: { pokeballs: number; greatballs: number; ultraballs?: number },
+  locale: BotLocale = "en",
+): string {
+  const parts: string[] = [];
+  if (reward.pokeballs > 0) {
+    parts.push(`+${reward.pokeballs} 🔴 ${reward.pokeballs === 1 ? "Pokéball" : "Pokéballs"}`);
+  }
+  if (reward.greatballs > 0) {
+    parts.push(
+      `+${reward.greatballs} 🔵 ${reward.greatballs === 1 ? "Great Ball" : "Great Balls"}`,
+    );
+  }
+  const ultraballs = reward.ultraballs ?? 0;
+  if (ultraballs > 0) {
+    parts.push(`+${ultraballs} 🟡 ${ultraballs === 1 ? "Ultra Ball" : "Ultra Balls"}`);
+  }
+
+  if (parts.length <= 1) {
+    return parts[0] ?? "+0 🔴 Pokéballs";
+  }
+  const joiner = locale === "es" ? " y " : " & ";
+  if (parts.length === 2) {
+    return `${parts[0]}${joiner}${parts[1]}`;
+  }
+  return `${parts.slice(0, -1).join(", ")}${joiner}${parts[parts.length - 1]}`;
+}
+
 export function getReleaseReward(
   pokemon: PokemonEntity,
   locale: BotLocale = "en",
-): {
-  pokeballs: number;
-  greatballs: number;
-  text: string;
-} {
-  if (pokemon.isShiny) {
-    return {
-      pokeballs: 5,
-      greatballs: 1,
-      text: t(locale, "pokemon.releaseRewardShiny"),
-    };
+  metadata?: PokemonReleaseMetadata,
+): ReleaseReward {
+  let pokeballs = 3;
+  let greatballs = 0;
+  let ultraballs = 0;
+  let tierLabel: string | null = null;
+
+  if (metadata?.isMythical) {
+    pokeballs = 0;
+    greatballs = 1;
+    ultraballs = 2;
+    tierLabel = t(locale, "pokemon.releaseTierMythical");
+  } else if (metadata?.isLegendary) {
+    pokeballs = 0;
+    greatballs = 1;
+    ultraballs = 2;
+    tierLabel = t(locale, "pokemon.releaseTierLegendary");
+  } else if (metadata?.evolutionStage === 2) {
+    pokeballs = 0;
+    greatballs = 2;
+    tierLabel = t(locale, "pokemon.releaseTierStage2");
+  } else if (metadata?.evolutionStage === 1) {
+    pokeballs = 7;
+    tierLabel = t(locale, "pokemon.releaseTierStage1");
   }
+
+  if (pokemon.isShiny) {
+    pokeballs += 2;
+    greatballs += 1;
+  }
+
+  const baseText = formatBallRewardParts({ pokeballs, greatballs, ultraballs }, locale);
+  const shinySuffix = pokemon.isShiny ? " ✨" : "";
+  const tierSuffix = tierLabel ? ` (${tierLabel})` : "";
+
   return {
-    pokeballs: 3,
-    greatballs: 0,
-    text: t(locale, "pokemon.releaseRewardNormal"),
+    pokeballs,
+    greatballs,
+    ultraballs,
+    tierLabel,
+    text: `${baseText}${shinySuffix}${tierSuffix}`,
   };
 }
 
 export function formatReleaseConfirmationPrompt(
   pokemon: PokemonEntity,
   locale: BotLocale = "en",
+  metadata?: PokemonReleaseMetadata,
 ): string {
   const pName = pokemon.nickname
     ? `${pokemon.nickname} (${pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1)})`
     : pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1);
-  const reward = getReleaseReward(pokemon, locale);
+  const reward = getReleaseReward(pokemon, locale, metadata);
   const level = getPokemonLevel(pokemon.timesCaught);
   const shinyMark = pokemon.isShiny ? " ✨" : "";
 
@@ -587,13 +650,14 @@ export interface BatchReleasePlan {
   skippedShinies: PokemonEntity[];
   skippedBuddy: boolean;
   skippedLastGuard: boolean;
-  totalReward: { pokeballs: number; greatballs: number };
+  totalReward: { pokeballs: number; greatballs: number; ultraballs: number };
 }
 
 export function buildBatchReleasePlan(
   user: UserEntity,
   filter: BoxFilter,
   includeShinies: boolean = false,
+  metadataMap?: ReadonlyMap<string, PokemonReleaseMetadata>,
 ): BatchReleasePlan {
   const matched = filterBoxPokemons(user.box, filter);
   const skippedShinies: PokemonEntity[] = [];
@@ -622,10 +686,13 @@ export function buildBatchReleasePlan(
 
   let pokeballs = 0;
   let greatballs = 0;
+  let ultraballs = 0;
   for (const pokemon of releasable) {
-    const reward = getReleaseReward(pokemon);
+    const metadata = metadataMap?.get(pokemon.name.trim().toLowerCase());
+    const reward = getReleaseReward(pokemon, "en", metadata);
     pokeballs += reward.pokeballs;
     greatballs += reward.greatballs;
+    ultraballs += reward.ultraballs;
   }
 
   return {
@@ -633,7 +700,7 @@ export function buildBatchReleasePlan(
     skippedShinies,
     skippedBuddy,
     skippedLastGuard,
-    totalReward: { pokeballs, greatballs },
+    totalReward: { pokeballs, greatballs, ultraballs },
   };
 }
 
@@ -666,10 +733,7 @@ export function formatBatchReleasePreview(
   }
   if (plan.skippedLastGuard) protectedNotes.push(t(locale, "pokemon.batchProtectedLast"));
 
-  const rewardParts = [`+${plan.totalReward.pokeballs} 🔴 Pokéballs`];
-  if (plan.totalReward.greatballs > 0) {
-    rewardParts.push(`+${plan.totalReward.greatballs} 🔵 Great Balls`);
-  }
+  const rewardsText = formatBallRewardParts(plan.totalReward, locale);
 
   const shinyWarning = includeShinies ? t(locale, "pokemon.batchShinyWarning") : "";
   const protectedLine =
@@ -682,7 +746,7 @@ export function formatBatchReleasePreview(
     filterLine,
     previewNames: previewNames.join("\n"),
     protectedLine,
-    rewards: rewardParts.join(locale === "es" ? " y " : " & "),
+    rewards: rewardsText,
     shinyWarning,
   });
 }

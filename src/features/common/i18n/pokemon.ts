@@ -116,6 +116,10 @@ export const EN_POKEMON_MESSAGES = {
   "pokemon.summaryTotal": "*Total:* {total}",
   "pokemon.releaseRewardShiny": "+5 🔴 Pokéballs & +1 🔵 Great Ball ✨",
   "pokemon.releaseRewardNormal": "+3 🔴 Pokéballs",
+  "pokemon.releaseTierStage1": "🧬 Stage 1",
+  "pokemon.releaseTierStage2": "🧬 Stage 2",
+  "pokemon.releaseTierLegendary": "👑 Legendary",
+  "pokemon.releaseTierMythical": "🌟 Mythical",
   "pokemon.releaseConfirmPrompt":
     "👋 *Release Pokémon Confirmation*\n────────────────────────\n" +
     "Are you sure you want to release *{name}*{shinyMark} ({lvLabel} {level}) back into the wild?\n\n" +
@@ -124,7 +128,7 @@ export const EN_POKEMON_MESSAGES = {
   "pokemon.releasePickPrompt":
     "👋 *Release Pokémon into the Wild*\n────────────────────────\n" +
     "Select which Pokémon you want to transfer to Professor Oak for research data.\n\n" +
-    "🎁 *Rewards:* Freeing a Pokémon rewards you with Pokéballs (+3 for normal, +5 & Great Ball for shiny)!",
+    "🎁 *Rewards:* Scale by evolution stage, Legendary/Mythical rarity, and Shiny bonus ✨!",
   "pokemon.filterType": "Type: {type}",
   "pokemon.filterShiny": "✨ Shiny",
   "pokemon.filterNonShiny": "Non-Shiny",
@@ -427,6 +431,10 @@ export const ES_POKEMON_MESSAGES: Record<PokemonMessageKey, string> = {
   "pokemon.summaryTotal": "*Total:* {total}",
   "pokemon.releaseRewardShiny": "+5 🔴 Pokéballs y +1 🔵 Great Ball ✨",
   "pokemon.releaseRewardNormal": "+3 🔴 Pokéballs",
+  "pokemon.releaseTierStage1": "🧬 Etapa 1",
+  "pokemon.releaseTierStage2": "🧬 Etapa 2",
+  "pokemon.releaseTierLegendary": "👑 Legendario",
+  "pokemon.releaseTierMythical": "🌟 Mítico",
   "pokemon.releaseConfirmPrompt":
     "👋 *Confirmación de Liberación*\n────────────────────────\n" +
     "¿Seguro que quieres liberar a *{name}*{shinyMark} ({lvLabel} {level}) de vuelta a la naturaleza?\n\n" +
@@ -435,7 +443,7 @@ export const ES_POKEMON_MESSAGES: Record<PokemonMessageKey, string> = {
   "pokemon.releasePickPrompt":
     "👋 *Liberar Pokémon a la Naturaleza*\n────────────────────────\n" +
     "Elige qué Pokémon deseas transferir al Profesor Oak para investigación.\n\n" +
-    "🎁 *Recompensas:* Liberar un Pokémon otorga Pokéballs (+3 por normal, +5 y Great Ball por shiny).",
+    "🎁 *Recompensas:* Escalan según etapa evolutiva, rareza Legendaria/Mítica y bono Shiny ✨.",
   "pokemon.filterType": "Tipo: {type}",
   "pokemon.filterShiny": "✨ Shiny",
   "pokemon.filterNonShiny": "No Shiny",

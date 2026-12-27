@@ -92,6 +92,16 @@ export const userCommands = {
       description: "Intercambia pokemons con tus amigos",
     },
   },
+  GIFT: {
+    [LanguageCodes.English]: {
+      command: "gift",
+      description: "Gift a Pokémon to another trainer in the group",
+    },
+    [LanguageCodes.Spanish]: {
+      command: "regalar",
+      description: "Regala un Pokémon a otro entrenador del grupo",
+    },
+  },
   TEAM: {
     [LanguageCodes.English]: {
       command: "team",

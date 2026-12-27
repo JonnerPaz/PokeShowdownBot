@@ -39,23 +39,6 @@ export function createGroupCatchKeyboard(encounterId: string): InlineKeyboard {
     .text("🟣 Master Ball", `gcatch:${encounterId}:masterball`);
 }
 
-export function createTradeInviteKeyboard(
-  tradeId: string,
-  locale: BotLocale = "en",
-): InlineKeyboard {
-  return new InlineKeyboard().text(t(locale, "pokemon.btnAccept"), `trade-accept:${tradeId}`);
-}
-
-export function createTradeConfirmKeyboard(
-  tradeId: string,
-  trainerId: number,
-  locale: BotLocale = "en",
-): InlineKeyboard {
-  return new InlineKeyboard()
-    .text(t(locale, "pokemon.btnAccept"), `trade-confirm:${tradeId}:${trainerId}`)
-    .text(t(locale, "pokemon.btnReject"), `trade-reject:${tradeId}:${trainerId}`);
-}
-
 export function createPokemonCarouselKeyboard(
   user: UserEntity,
   currentIndex: number,

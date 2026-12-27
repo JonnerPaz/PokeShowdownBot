@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { InputMediaBuilder } from "grammy";
 import type { InputMediaPhoto } from "grammy/types";
 import type { AppContext, AppConversation } from "../../presentation/data/types.js";
@@ -9,26 +8,18 @@ import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasour
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
-import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { CONVERSATION_TIMEOUT_MS, MAX_PKMN_PARTY } from "../../domain/data/constants.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
 import { escapeMarkdown, isAllowedDeveloperUsername } from "../common/stringHelper.js";
-import { isGroupChat } from "../common/chatHelper.js";
 import {
   buildPokemonSummaryCaption,
   executeCatchAttempt,
-  findTradePokemon,
-  formatTradePokemonLabel,
   getPokemonFrontSprite,
 } from "./pokemon.service.js";
 import type { GroupEncounterService } from "./groupEncounter.service.js";
 import type { GroupSettingsService } from "../settings/groupSettings.service.js";
-import {
-  createCatchKeyboard,
-  createTradeConfirmKeyboard,
-  createTradeInviteKeyboard,
-} from "./pokemon.keyboards.js";
+import { createCatchKeyboard } from "./pokemon.keyboards.js";
 import {
   BALL_CONFIGS,
   type BallType,
@@ -390,235 +381,6 @@ export async function generatePokemonConversation(
       )
       .catch(() => {});
   }
-}
-
-async function prepareUserTrade(
-  userId: number,
-  conv: AppConversation,
-  ctx: AppContext,
-  userDataSource: UserDataSource,
-  locale: BotLocale,
-  initialQuery?: string,
-): Promise<[UserEntity, PokemonEntity] | [null, null]> {
-  const user = await checkUserExists(userId, conv, ctx, userDataSource, locale);
-
-  if (!user) {
-    return [null, null];
-  }
-
-  if (user.pokemons.length === 0) {
-    await ctx.reply(t(locale, "pokemon.noPokemonsYet"));
-    return [null, null];
-  }
-
-  const trimmedQuery = initialQuery?.trim() ?? "";
-  if (trimmedQuery.length > 0) {
-    const matched = findTradePokemon(user.pokemons, trimmedQuery);
-    if (!matched) {
-      await ctx.reply(t(locale, "pokemon.dontHavePokemon"));
-      return [null, null];
-    }
-    return [user, matched];
-  }
-
-  const promptMsg = await ctx.reply(t(locale, "pokemon.tradeAsk", { username: user.username }));
-
-  const userInput = await conv
-    .waitFrom(userId, { maxMilliseconds: CONVERSATION_TIMEOUT_MS })
-    .andFor(":text")
-    .unless((c) => Boolean(c.message?.text?.startsWith("/")), { next: true });
-  await ctx.api.deleteMessage(ctx.chat!.id, promptMsg.message_id).catch(() => {});
-
-  const inputText = userInput.message?.text?.trim() ?? "";
-  const userPkmn = findTradePokemon(user.pokemons, inputText);
-
-  if (!userPkmn) {
-    await ctx.reply(t(locale, "pokemon.dontHavePokemon"));
-    return [null, null];
-  }
-
-  return [user, userPkmn];
-}
-
-async function confirmSelection(
-  conv: AppConversation,
-  ctx: AppContext,
-  user: UserEntity,
-  userId: number,
-  pokemon: PokemonEntity,
-  partner: UserEntity,
-  partnerPokemon: PokemonEntity,
-  tradeId: string,
-  locale: BotLocale,
-): Promise<boolean> {
-  const myLabel = formatTradePokemonLabel(pokemon);
-  const partnerLabel = formatTradePokemonLabel(partnerPokemon);
-  const msg = await ctx.reply(
-    t(locale, "pokemon.tradeConfirmPrompt", {
-      username: user.username,
-      myLabel,
-      partner: partner.username,
-      partnerLabel,
-    }),
-    {
-      reply_markup: createTradeConfirmKeyboard(tradeId, userId, locale),
-    },
-  );
-
-  const tradeResult = await conv
-    .waitForCallbackQuery(new RegExp(`^trade-(confirm|reject):${tradeId}:${userId}$`), {
-      maxMilliseconds: CONVERSATION_TIMEOUT_MS,
-    })
-    .andFrom(userId);
-
-  await tradeResult.answerCallbackQuery();
-
-  if (tradeResult.callbackQuery.data.startsWith("trade-reject:")) {
-    await ctx.reply(t(locale, "pokemon.tradeCancelled"));
-    await ctx.api.deleteMessage(ctx.chat!.id, msg.message_id).catch(() => {});
-    return false;
-  }
-
-  await ctx.api.deleteMessage(ctx.chat!.id, msg.message_id).catch(() => {});
-  return true;
-}
-
-export async function tradeConversation(
-  conv: AppConversation,
-  ctx: AppContext,
-  deps: Pick<PokemonConversationDeps, "userDataSource" | "pokemonDataSource" | "metrics">,
-) {
-  const locale = resolveLocale(ctx);
-
-  if (!isGroupChat(ctx)) {
-    await ctx.reply(t(locale, "pokemon.tradeGroupOnly"));
-    return;
-  }
-
-  if (ctx.groupSettings?.tradesEnabled === false) {
-    await ctx.reply(t(locale, "settings.disabled.trades"), { parse_mode: "Markdown" });
-    return;
-  }
-
-  const tradeId = await conv.external(() => randomUUID());
-  const initialQuery = (ctx.message?.text ?? "").split(/\s+/).slice(1).join(" ").trim();
-
-  const [userReq, userReqPkmn] = await prepareUserTrade(
-    ctx.from!.id,
-    conv,
-    ctx,
-    deps.userDataSource,
-    locale,
-    initialQuery,
-  );
-
-  // No valid trade data
-  if (!userReq || !userReqPkmn) return;
-
-  const reqLabel = formatTradePokemonLabel(userReqPkmn);
-  const reqMsg = await ctx.reply(
-    t(locale, "pokemon.tradeOffer", { username: userReq.username, label: reqLabel }),
-    {
-      reply_markup: createTradeInviteKeyboard(tradeId, locale),
-    },
-  );
-
-  const userCallback = await conv.waitForCallbackQuery(new RegExp(`^trade-accept:${tradeId}$`), {
-    maxMilliseconds: CONVERSATION_TIMEOUT_MS,
-  });
-
-  if (BigInt(userCallback.callbackQuery.from.id) === BigInt(userReq.telegramId ?? ctx.from!.id)) {
-    await userCallback.answerCallbackQuery({
-      text: t(locale, "pokemon.tradeSelfError"),
-      show_alert: true,
-    });
-    await ctx.api.deleteMessage(ctx.chat!.id, reqMsg.message_id).catch(() => {});
-    await ctx.reply(t(locale, "pokemon.tradeSelfError"));
-    return;
-  }
-
-  await userCallback.answerCallbackQuery();
-  await ctx.api.deleteMessage(ctx.chat!.id, reqMsg.message_id).catch(() => {});
-
-  const [userRes, userResPkmn] = await prepareUserTrade(
-    userCallback.callbackQuery.from.id,
-    conv,
-    ctx,
-    deps.userDataSource,
-    locale,
-  );
-  if (!userRes || !userResPkmn) return;
-
-  const resLabel = formatTradePokemonLabel(userResPkmn);
-  const previewCaption = t(locale, "pokemon.tradePreview", {
-    reqUser: escapeMarkdown(userReq.username),
-    reqLabel: escapeMarkdown(reqLabel),
-    resUser: escapeMarkdown(userRes.username),
-    resLabel: escapeMarkdown(resLabel),
-  });
-
-  const previewMsgs = await ctx.api
-    .sendMediaGroup(ctx.chat!.id, [
-      InputMediaBuilder.photo(getPokemonFrontSprite(userReqPkmn), {
-        caption: previewCaption,
-        parse_mode: "Markdown",
-      }),
-      InputMediaBuilder.photo(getPokemonFrontSprite(userResPkmn)),
-    ])
-    .catch(() => []);
-
-  const cleanupPreview = async () => {
-    for (const msg of previewMsgs) {
-      await ctx.api.deleteMessage(ctx.chat!.id, msg.message_id).catch(() => {});
-    }
-  };
-
-  const trainers = [
-    {
-      user: userReq,
-      pokemon: userReqPkmn,
-      partner: userRes,
-      partnerPokemon: userResPkmn,
-      trainerId: ctx.from!.id,
-    },
-    {
-      user: userRes,
-      pokemon: userResPkmn,
-      partner: userReq,
-      partnerPokemon: userReqPkmn,
-      trainerId: userCallback.callbackQuery.from.id,
-    },
-  ];
-
-  for (const { user, pokemon, partner, partnerPokemon, trainerId } of trainers) {
-    if (
-      !(await confirmSelection(
-        conv,
-        ctx,
-        user,
-        trainerId,
-        pokemon,
-        partner,
-        partnerPokemon,
-        tradeId,
-        locale,
-      ))
-    ) {
-      await cleanupPreview();
-      return;
-    }
-  }
-
-  await cleanupPreview();
-
-  await conv.external(() =>
-    deps.pokemonDataSource.tradePokemon(userReq, userReqPkmn, userRes, userResPkmn),
-  );
-  await conv.external(() => {
-    deps.metrics?.recordEvent("trade.completed");
-  });
-
-  await ctx.reply(t(locale, "pokemon.tradeSuccess"));
 }
 
 export async function nicknameConversation(

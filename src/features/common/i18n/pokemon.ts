@@ -339,6 +339,75 @@ export const EN_POKEMON_MESSAGES = {
   "pokemon.groupCaughtAlert": "🎉 Gotcha! You caught {name}!{destination}",
   "pokemon.groupFledAlert": "💥 It broke free and fled into the wild! 💨",
   "pokemon.groupMissedAlert": "💥 Oh no! {name} broke free from the {ballName}! Throw again!",
+
+  // Stateless /trade & /gift (tradeGift.service.ts)
+  "trade.pickInitiatorHeader":
+    "🔄 *New Pokémon Trade* — @{username}\nPick the Pokémon you want to offer:",
+  "trade.pickPartnerHeader":
+    "🔄 *Accept Trade* — @{username}\n@{initiator} offered *{initiatorPokemon}*.\nPick the Pokémon you want to offer in return:",
+  "trade.pageIndicator": "📦 _Page {page}/{totalPages}_",
+  "trade.offerTargetLine": "\n🎯 Reserved for: *@{target}*",
+  "trade.offerMessage":
+    "🔄 *Trade Offer* — @{username}\n" +
+    "Offers: *{label}* ({lvLabel} {level}){targetLine}\n\n" +
+    "_Tap Accept below to pick your Pokémon!_",
+  "trade.btnAcceptOffer": "🤝 Accept Trade",
+  "trade.statusReady": "✅ Ready",
+  "trade.statusWaiting": "⏳ Waiting",
+  "trade.confirmMessage":
+    "🔄 *Confirm Pokémon Trade*\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "• @{reqUser} gives: *{reqLabel}* ({lvLabel} {reqLevel}) — {reqStatus}\n" +
+    "• @{resUser} gives: *{resLabel}* ({lvLabel} {resLevel}) — {resStatus}\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "_Both trainers must confirm to complete the trade:_",
+  "trade.completedMsg":
+    "🎉 *Trade Complete!*\n" + "• @{reqUser} sent *{reqLabel}* ⇄ @{resUser} sent *{resLabel}*",
+  "trade.cancelledMsg": "❌ *Trade cancelled.*",
+  "trade.expiredAlert": "⌛ This trade has expired or already finished.",
+  "trade.notYoursAlert": "🚫 This button belongs to another trainer!",
+  "trade.reservedAlert": "🔒 This trade is reserved for @{target}.",
+  "trade.selfErrorAlert": "🚫 You cannot trade with yourself!",
+  "trade.failedMsg": "⚠️ Trade could not be completed because one Pokémon is no longer available.",
+  "trade.alreadyBusyAlert": "⏳ Processing trade, please wait…",
+  "trade.cancelledAlert": "Trade cancelled.",
+
+  "gift.groupOnly":
+    "🎁 Gifts need a group chat! Use `/gift @user` or reply to a friend with `/gift`.",
+  "gift.usage":
+    "🎁 *Gift a Pokémon*\nReply to a trainer's message with `/gift [pokemon]`, or use `/gift @username [pokemon]`.",
+  "gift.cannotSelf": "🚫 You cannot gift a Pokémon to yourself!",
+  "gift.cannotBot": "🚫 You cannot gift a Pokémon to a bot!",
+  "gift.recipientNotRegistered":
+    "❌ *@{username}* is not registered yet! They need to use /register first.",
+  "gift.lonePokemonGuard":
+    "🚫 You cannot gift your only Pokémon! You must keep at least 1 companion.",
+  "gift.dailyLimitReached":
+    "⏳ You've reached the daily gift limit ({limit}/24h). Try again tomorrow!",
+  "gift.pickMessage":
+    "🎁 *Gift a Pokémon* — @{donor} → @{recipient}\n" +
+    "Select which Pokémon you want to give away _({remaining}/{limit} daily gifts left)_:\n" +
+    "📦 _Page {page}/{totalPages}_",
+  "gift.confirmMessage":
+    "🎁 *Confirm Pokémon Gift*\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "• From: *@{donor}*\n" +
+    "• To: *@{recipient}*\n" +
+    "• Pokémon: *{label}* ({lvLabel} {level})\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "• Donor: {donorStatus}\n" +
+    "• Recipient: {recipientStatus}\n\n" +
+    "⚠️ _Both must confirm. This action is irreversible!_",
+  "gift.btnSend": "Send",
+  "gift.btnAccept": "Accept",
+  "gift.completedMsg": "🎁 *Gift Complete!*\n@{donor} gifted *{label}* to @{recipient}!{note}",
+  "gift.stackedNote": "\n_Stacked into existing Pokémon ({count}x)!_",
+  "gift.cancelledMsg": "❌ *Gift cancelled.*",
+  "gift.expiredAlert": "⌛ This gift has expired or already finished.",
+  "gift.notYoursAlert": "🚫 This button is not meant for you!",
+  "gift.failedMsg": "⚠️ Gift could not be completed. Please try again.",
+  "gift.alreadyBusyAlert": "⏳ Processing gift, please wait…",
+  "gift.cancelledAlert": "Gift cancelled.",
 } as const;
 
 export type PokemonMessageKey = keyof typeof EN_POKEMON_MESSAGES;
@@ -691,4 +760,75 @@ export const ES_POKEMON_MESSAGES: Record<PokemonMessageKey, string> = {
   "pokemon.groupCaughtAlert": "🎉 ¡Atrapado! ¡Capturaste a {name}!{destination}",
   "pokemon.groupFledAlert": "💥 ¡Escapó y huyó a la naturaleza! 💨",
   "pokemon.groupMissedAlert": "💥 ¡Oh no! ¡{name} escapó de la {ballName}! ¡Lanza de nuevo!",
+
+  // Stateless /trade & /gift (tradeGift.service.ts)
+  "trade.pickInitiatorHeader":
+    "🔄 *Nuevo Intercambio Pokémon* — @{username}\nElige el Pokémon que quieres ofrecer:",
+  "trade.pickPartnerHeader":
+    "🔄 *Aceptar Intercambio* — @{username}\n@{initiator} ofreció *{initiatorPokemon}*.\nElige el Pokémon que quieres ofrecer a cambio:",
+  "trade.pageIndicator": "📦 _Página {page}/{totalPages}_",
+  "trade.offerTargetLine": "\n🎯 Reservado para: *@{target}*",
+  "trade.offerMessage":
+    "🔄 *Oferta de Intercambio* — @{username}\n" +
+    "Ofrece: *{label}* ({lvLabel} {level}){targetLine}\n\n" +
+    "_¡Toca Aceptar abajo para elegir tu Pokémon!_",
+  "trade.btnAcceptOffer": "🤝 Aceptar Intercambio",
+  "trade.statusReady": "✅ Listo",
+  "trade.statusWaiting": "⏳ Esperando",
+  "trade.confirmMessage":
+    "🔄 *Confirmar Intercambio Pokémon*\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "• @{reqUser} entrega: *{reqLabel}* ({lvLabel} {reqLevel}) — {reqStatus}\n" +
+    "• @{resUser} entrega: *{resLabel}* ({lvLabel} {resLevel}) — {resStatus}\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "_Ambos entrenadores deben confirmar para completar el intercambio:_",
+  "trade.completedMsg":
+    "🎉 *¡Intercambio completado!*\n" +
+    "• @{reqUser} envió *{reqLabel}* ⇄ @{resUser} envió *{resLabel}*",
+  "trade.cancelledMsg": "❌ *Intercambio cancelado.*",
+  "trade.expiredAlert": "⌛ Este intercambio expiró o ya finalizó.",
+  "trade.notYoursAlert": "🚫 ¡Este botón pertenece a otro entrenador!",
+  "trade.reservedAlert": "🔒 Este intercambio está reservado para @{target}.",
+  "trade.selfErrorAlert": "🚫 ¡No puedes intercambiar contigo mismo!",
+  "trade.failedMsg":
+    "⚠️ No se pudo completar el intercambio porque uno de los Pokémon ya no está disponible.",
+  "trade.alreadyBusyAlert": "⏳ Procesando intercambio, espera un momento…",
+  "trade.cancelledAlert": "Intercambio cancelado.",
+
+  "gift.groupOnly":
+    "🎁 ¡Los regalos requieren un grupo! Usa `/regalar @usuario` o responde a un amigo con `/regalar`.",
+  "gift.usage":
+    "🎁 *Regalar un Pokémon*\nResponde al mensaje de un entrenador con `/regalar [pokemon]`, o usa `/regalar @usuario [pokemon]`.",
+  "gift.cannotSelf": "🚫 ¡No puedes regalarte un Pokémon a ti mismo!",
+  "gift.cannotBot": "🚫 ¡No puedes regalar un Pokémon a un bot!",
+  "gift.recipientNotRegistered":
+    "❌ ¡*@{username}* aún no está registrado! Necesita usar /registrarse primero.",
+  "gift.lonePokemonGuard":
+    "🚫 ¡No puedes regalar tu único Pokémon! Debes conservar al menos 1 compañero.",
+  "gift.dailyLimitReached":
+    "⏳ Has alcanzado el límite diario de regalos ({limit}/24h). ¡Inténtalo mañana!",
+  "gift.pickMessage":
+    "🎁 *Regalar un Pokémon* — @{donor} → @{recipient}\n" +
+    "Elige qué Pokémon deseas regalar _({remaining}/{limit} regalos diarios restantes)_:\n" +
+    "📦 _Página {page}/{totalPages}_",
+  "gift.confirmMessage":
+    "🎁 *Confirmar Regalo Pokémon*\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "• De: *@{donor}*\n" +
+    "• Para: *@{recipient}*\n" +
+    "• Pokémon: *{label}* ({lvLabel} {level})\n" +
+    "━━━━━━━━━━━━━━━━━━\n" +
+    "• Donante: {donorStatus}\n" +
+    "• Receptor: {recipientStatus}\n\n" +
+    "⚠️ _Ambos deben confirmar. ¡Esta acción es irreversible!_",
+  "gift.btnSend": "Enviar",
+  "gift.btnAccept": "Aceptar",
+  "gift.completedMsg": "🎁 *¡Regalo completado!*\n@{donor} regaló *{label}* a @{recipient}!{note}",
+  "gift.stackedNote": "\n_¡Apilado en su Pokémon existente ({count}x)!_",
+  "gift.cancelledMsg": "❌ *Regalo cancelado.*",
+  "gift.expiredAlert": "⌛ Este regalo expiró o ya finalizó.",
+  "gift.notYoursAlert": "🚫 ¡Este botón no es para ti!",
+  "gift.failedMsg": "⚠️ No se pudo completar el regalo. Inténtalo de nuevo.",
+  "gift.alreadyBusyAlert": "⏳ Procesando regalo, espera un momento…",
+  "gift.cancelledAlert": "Regalo cancelado.",
 };

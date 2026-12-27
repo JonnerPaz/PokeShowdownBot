@@ -46,7 +46,8 @@ Commands are lowercase and start with `/`. All commands live in
 | :------------ | :-------------- | :----------------------------------------------------------------------------------------- |
 | `/battle`     | `/batalla`      | Create a Battle Arena room and open the Mini App.                                          |
 | `/tournament` | `/torneo`       | Host or view a 4/8-player group bracket tournament (`status`, `start`, `cancel` in group). |
-| `/trade`      | `/intercambiar` | Propose a trade in a group chat (supports `/trade <name>` shortcut).                       |
+| `/trade`      | `/intercambiar` | Propose a concurrent, photo-free trade in a group chat (supports `/trade [@user] [name]`). |
+| `/gift`       | `/regalar`      | Gift a Pokémon to a group member via reply or `@mention` (dual confirm, 5/day limit).      |
 
 ### `/battle` behavior
 

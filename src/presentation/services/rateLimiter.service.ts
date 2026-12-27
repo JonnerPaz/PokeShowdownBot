@@ -1,12 +1,21 @@
 import {
+  CALLBACK_RATE_LIMIT_MAX,
+  CALLBACK_RATE_LIMIT_WINDOW_MS,
   CATCH_RATE_LIMIT_MAX,
   CATCH_RATE_LIMIT_WINDOW_MS,
+  COMMAND_RATE_LIMIT_MAX,
+  COMMAND_RATE_LIMIT_WINDOW_MS,
+  HEAVY_COMMAND_RATE_LIMIT_MAX,
+  HEAVY_COMMAND_RATE_LIMIT_WINDOW_MS,
   MEMORY_PRUNE_INTERVAL,
+  RATE_LIMIT_NOTICE_MAX,
+  RATE_LIMIT_NOTICE_WINDOW_MS,
   SPAWN_RATE_LIMIT_MAX,
   SPAWN_RATE_LIMIT_WINDOW_MS,
 } from "../../domain/data/constants.js";
 
-export type RateLimitAction = "spawn" | "catch";
+export type RateLimitAction =
+  "spawn" | "catch" | "command" | "heavy_command" | "callback" | "rl_notice";
 
 interface RateLimitRule {
   windowMs: number;
@@ -16,7 +25,19 @@ interface RateLimitRule {
 const RULES: Record<RateLimitAction, RateLimitRule> = {
   spawn: { windowMs: SPAWN_RATE_LIMIT_WINDOW_MS, max: SPAWN_RATE_LIMIT_MAX },
   catch: { windowMs: CATCH_RATE_LIMIT_WINDOW_MS, max: CATCH_RATE_LIMIT_MAX },
+  command: { windowMs: COMMAND_RATE_LIMIT_WINDOW_MS, max: COMMAND_RATE_LIMIT_MAX },
+  heavy_command: {
+    windowMs: HEAVY_COMMAND_RATE_LIMIT_WINDOW_MS,
+    max: HEAVY_COMMAND_RATE_LIMIT_MAX,
+  },
+  callback: { windowMs: CALLBACK_RATE_LIMIT_WINDOW_MS, max: CALLBACK_RATE_LIMIT_MAX },
+  rl_notice: { windowMs: RATE_LIMIT_NOTICE_WINDOW_MS, max: RATE_LIMIT_NOTICE_MAX },
 };
+
+export interface RateLimitConsumeResult {
+  allowed: boolean;
+  retryAfterSec: number;
+}
 
 export class RateLimiterService {
   private readonly hits = new Map<number, Map<RateLimitAction, number[]>>();
@@ -46,6 +67,30 @@ export class RateLimiterService {
       this.operationsSincePrune = 0;
       this.prune(now);
     }
+  }
+
+  public consume(userId: number, action: RateLimitAction): RateLimitConsumeResult {
+    const now = Date.now();
+    const rule = RULES[action];
+    const fresh = this.getTimestamps(userId, action).filter((ts) => now - ts < rule.windowMs);
+
+    if (fresh.length >= rule.max) {
+      const oldest = fresh[0] ?? now;
+      const retryAfterSec = Math.max(1, Math.ceil((rule.windowMs - (now - oldest)) / 1000));
+      this.setTimestamps(userId, action, fresh);
+      return { allowed: false, retryAfterSec };
+    }
+
+    fresh.push(now);
+    this.setTimestamps(userId, action, fresh);
+
+    this.operationsSincePrune += 1;
+    if (this.operationsSincePrune >= MEMORY_PRUNE_INTERVAL) {
+      this.operationsSincePrune = 0;
+      this.prune(now);
+    }
+
+    return { allowed: true, retryAfterSec: 0 };
   }
 
   /**

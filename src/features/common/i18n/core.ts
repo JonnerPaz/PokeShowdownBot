@@ -9,6 +9,9 @@ export const EN_CORE_MESSAGES = {
   "common.close": "Close",
   "common.none": "None",
   "common.later": "later",
+  "common.rateLimitedCommand":
+    "⏳ Slow down! You're sending commands too fast. Try again in {seconds}s.",
+  "common.rateLimitedCallback": "⏳ Too fast! Please wait {seconds}s before tapping again.",
 
   // System (/help)
   "system.helpHeader": "List of commands of @{botUsername}:\n",
@@ -50,6 +53,9 @@ export const ES_CORE_MESSAGES: Record<CoreMessageKey, string> = {
   "common.close": "Cerrar",
   "common.none": "Ninguno",
   "common.later": "más tarde",
+  "common.rateLimitedCommand":
+    "⏳ ¡Más despacio! Estás enviando comandos muy rápido. Inténtalo de nuevo en {seconds}s.",
+  "common.rateLimitedCallback": "⏳ ¡Demasiado rápido! Espera {seconds}s antes de tocar de nuevo.",
 
   // System (/help)
   "system.helpHeader": "Lista de comandos de @{botUsername}:\n",

@@ -6,7 +6,9 @@ export type BotMetricEvent =
   | "trade.completed"
   | "battle.finished"
   | "inline.query"
-  | "donation.completed";
+  | "donation.completed"
+  | "ratelimit.command"
+  | "ratelimit.callback";
 
 interface CommandStat {
   count: number;
@@ -31,6 +33,8 @@ const ALL_EVENTS: readonly BotMetricEvent[] = [
   "battle.finished",
   "inline.query",
   "donation.completed",
+  "ratelimit.command",
+  "ratelimit.callback",
 ];
 
 export class MetricsService {

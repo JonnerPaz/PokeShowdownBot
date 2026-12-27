@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { ArenaService } from "../../../src/features/arena/arena.service.js";
@@ -199,6 +199,7 @@ describe("Multi-Feature Spanish Localization Integration", () => {
     expect(results[0]?.title).toContain("Equipo Pokémon de admin_es");
 
     // 9. Admin commands in Spanish (/estadisticas_admin, /ayuda_admin)
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
     client.clear();
     await dispatchCommand("/estadisticas_admin", {
       fromId: userId,
@@ -214,6 +215,7 @@ describe("Multi-Feature Spanish Localization Integration", () => {
       languageCode: "es",
     });
     expect(client.getSentMessages().at(-1)?.text).toContain("Comandos de Administrador (Privado)");
+    nowSpy.mockRestore();
   });
 
   it("localizes /battle and tournament group/DM messages per admin and participant locale", async () => {

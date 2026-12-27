@@ -13,7 +13,7 @@ import type { ArenaService } from "../features/arena/arena.service.js";
 import { createAuthFeature } from "../features/auth/auth.feature.js";
 import { createBattleFeature, formatArenaBattleResult } from "../features/battle/battle.feature.js";
 import type { BattleService } from "../features/battle/battle.service.js";
-import { t } from "../features/common/i18n.js";
+import { resolveLocale, t } from "../features/common/i18n.js";
 import { logError, logInfo } from "../features/common/logger.js";
 import type { DonationConfig } from "../features/donate/donate.config.js";
 import { createDonateFeature } from "../features/donate/donate.feature.js";
@@ -162,6 +162,61 @@ export class MainBot {
     };
 
     this.bot.use(hydrateGroupSettings);
+
+    // Global per-user rate limiting for commands and inline callbacks to protect
+    // Supabase, PokeAPI, and Telegram API throughput from flood/spam bursts.
+    const HEAVY_COMMANDS = new Set([
+      "pokedex",
+      "pokemonsummary",
+      "resumen_pokemon",
+      "evolve",
+      "evolucionar",
+      "battle",
+      "batalla",
+      "shiny",
+      "brillante",
+    ]);
+    this.bot.use(async (ctx, next) => {
+      const userId = ctx.from?.id;
+      if (!userId) {
+        await next();
+        return;
+      }
+
+      if (ctx.callbackQuery) {
+        const result = deps.rateLimiter.consume(userId, "callback");
+        if (!result.allowed) {
+          const locale = resolveLocale(ctx);
+          deps.metrics.recordEvent("ratelimit.callback");
+          await ctx
+            .answerCallbackQuery({
+              text: t(locale, "common.rateLimitedCallback", { seconds: result.retryAfterSec }),
+              show_alert: true,
+            })
+            .catch(() => {});
+          return;
+        }
+      } else if (ctx.message?.text?.startsWith("/")) {
+        const rawCmd = ctx.message.text.trim().slice(1).split(/[\s@]/)[0]?.toLowerCase() ?? "";
+        const cmdResult = deps.rateLimiter.consume(userId, "command");
+        const heavyResult =
+          cmdResult.allowed && HEAVY_COMMANDS.has(rawCmd)
+            ? deps.rateLimiter.consume(userId, "heavy_command")
+            : cmdResult;
+        if (!heavyResult.allowed) {
+          const locale = resolveLocale(ctx);
+          deps.metrics.recordEvent("ratelimit.command");
+          if (deps.rateLimiter.consume(userId, "rl_notice").allowed) {
+            await ctx
+              .reply(t(locale, "common.rateLimitedCommand", { seconds: heavyResult.retryAfterSec }))
+              .catch(() => {});
+          }
+          return;
+        }
+      }
+
+      await next();
+    });
 
     // Setup core services
     this.bot.use(commands());

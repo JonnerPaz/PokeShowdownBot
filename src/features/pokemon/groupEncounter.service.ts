@@ -22,6 +22,7 @@ import {
 } from "../../domain/data/constants.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { logInfo } from "../common/logger.js";
 import { escapeMarkdown } from "../common/stringHelper.js";
 import { executeCatchAttempt, getPokemonFrontSprite } from "./pokemon.service.js";
 import { createGroupCatchKeyboard } from "./pokemon.keyboards.js";
@@ -327,6 +328,14 @@ export class GroupEncounterService {
       locale: encounterLocale,
       onInteraction: options.onInteraction,
     };
+
+    logInfo("group_spawn", {
+      chatId: numericChatId,
+      source,
+      pokemon: pokemon.name,
+      isShiny: pokemon.isShiny,
+      triggeredByUsername: options.triggeredByUsername,
+    });
 
     const timer = setTimeout(async () => {
       if (!encounter.isResolved) {

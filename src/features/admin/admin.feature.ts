@@ -14,6 +14,7 @@ import type { ArenaService } from "../arena/arena.service.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { displayCommandError } from "../common/errorHandler.js";
 import { resolveLocale, t } from "../common/i18n.js";
+import { logInfo } from "../common/logger.js";
 import { escapeMarkdown, isAllowedDeveloperUsername } from "../common/stringHelper.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
 import {
@@ -233,6 +234,13 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
           { parse_mode: "Markdown" },
         );
       }
+
+      logInfo("admin.give_pokemon", {
+        adminId: ctx.from?.id,
+        targetUserId: target.telegramId?.toString(),
+        pokemon: pokemon.name,
+        isShiny,
+      });
 
       if (
         ctx.from?.id &&

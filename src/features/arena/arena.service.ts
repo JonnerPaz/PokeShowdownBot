@@ -521,7 +521,7 @@ export class ArenaService {
       throw new ArenaError("invalid_state", 409, "This room is already finished");
     }
 
-    if (room.creatorTelegramId === telegramId) {
+    if (room.creatorTelegramId === telegramId && !room.tournamentId) {
       this.closeLobby(room);
       return null;
     }

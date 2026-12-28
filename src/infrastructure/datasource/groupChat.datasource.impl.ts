@@ -130,6 +130,7 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
   }
 
   public async migrateChatId(oldChatId: bigint, newChatId: bigint): Promise<void> {
+    if (oldChatId === newChatId) return;
     await prisma.$transaction(async (tx) => {
       const existingNew = await tx.groupChat.findUnique({ where: { chatId: newChatId } });
       if (existingNew) {
@@ -163,7 +164,10 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
   }
 
   public async deleteGroup(chatId: bigint): Promise<void> {
-    await prisma.groupChat.deleteMany({ where: { chatId } });
+    await prisma.$transaction([
+      prisma.groupMember.deleteMany({ where: { chatId } }),
+      prisma.groupChat.deleteMany({ where: { chatId } }),
+    ]);
   }
 
   public async getGroupStats(

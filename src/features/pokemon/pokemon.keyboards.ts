@@ -257,7 +257,7 @@ export function createReleasePickKeyboard(
     if (safePage > 0) {
       keyboard.text("⬅️ Prev", `pkmn:rel:page:${safePage - 1}:${userId}`);
     }
-    keyboard.text(`${safePage + 1}/${totalPages}`, "noop");
+    keyboard.text(`${safePage + 1}/${totalPages}`, "pkmn:noop");
     if (safePage < totalPages - 1) {
       keyboard.text("Next ➡️", `pkmn:rel:page:${safePage + 1}:${userId}`);
     }
@@ -298,7 +298,7 @@ export function createEvolvePickKeyboard(
     if (safePage > 0) {
       keyboard.text("⬅️ Prev", `pkmn:evolve:page:${safePage - 1}:${callerId}`);
     }
-    keyboard.text(`${safePage + 1}/${totalPages}`, "noop");
+    keyboard.text(`${safePage + 1}/${totalPages}`, "pkmn:noop");
     if (safePage < totalPages - 1) {
       keyboard.text("Next ➡️", `pkmn:evolve:page:${safePage + 1}:${callerId}`);
     }
@@ -338,7 +338,7 @@ export function createShinyPickKeyboard(
     if (safePage > 0) {
       keyboard.text("⬅️ Prev", `pkmn:shiny:page:${safePage - 1}:${callerId}`);
     }
-    keyboard.text(`${safePage + 1}/${totalPages}`, "noop");
+    keyboard.text(`${safePage + 1}/${totalPages}`, "pkmn:noop");
     if (safePage < totalPages - 1) {
       keyboard.text("Next ➡️", `pkmn:shiny:page:${safePage + 1}:${callerId}`);
     }

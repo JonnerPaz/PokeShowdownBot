@@ -72,12 +72,12 @@ export function triggerSwitchInAbility(
 ): void {
   const incoming = getActivePokemon(incomingTrainer);
   const opponent = getActivePokemon(opponentTrainer);
-  if (incoming.currentHp <= 0 || opponent.currentHp <= 0) return;
+  if (incoming.currentHp <= 0) return;
 
   const abilityRes = checkSwitchInAbility(incoming);
   if (!abilityRes) return;
 
-  if (abilityRes.opponentStatChange) {
+  if (abilityRes.opponentStatChange && opponent.currentHp > 0) {
     const applied = applyStageChange(
       opponent,
       abilityRes.opponentStatChange.stat,

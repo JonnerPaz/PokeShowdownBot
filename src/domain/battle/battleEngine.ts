@@ -522,7 +522,7 @@ export class BattleEngine {
 
     BattleEngine.applyEntryHazards(actor, field, events);
 
-    if (incoming.currentHp > 0 && BattleEngine.getActivePokemon(opponent).currentHp > 0) {
+    if (incoming.currentHp > 0) {
       BattleEngine.triggerSwitchInAbility(actor, opponent, field, events);
     }
   }

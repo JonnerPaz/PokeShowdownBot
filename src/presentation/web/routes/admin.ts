@@ -39,9 +39,10 @@ export function parseAdminIds(raw: string | undefined = process.env.ADMIN_IDS): 
 export function isWebAdmin(
   user: UserEntity,
   allowedUsername?: string | null,
-  adminIdsRaw: string | undefined = process.env.ADMIN_IDS,
+  adminIdsOrRaw: Set<number> | string | undefined = process.env.ADMIN_IDS,
 ): boolean {
-  if (user.telegramId !== null && parseAdminIds(adminIdsRaw).has(Number(user.telegramId))) {
+  const adminIds = adminIdsOrRaw instanceof Set ? adminIdsOrRaw : parseAdminIds(adminIdsOrRaw);
+  if (user.telegramId !== null && adminIds.has(Number(user.telegramId))) {
     return true;
   }
   return isAllowedDeveloperUsername(user.username, allowedUsername);
@@ -49,10 +50,13 @@ export function isWebAdmin(
 
 export function createAdminRouter(options: AdminRouterOptions): Router {
   const router = Router();
+  // Parse static `ADMIN_IDS` once when mounting the router rather than
+  // splitting and converting the env var on every admin request.
+  const adminIds = parseAdminIds(process.env.ADMIN_IDS);
 
   router.use((_req, res, next) => {
     const { user } = res.locals as AuthenticatedLocals;
-    if (!isWebAdmin(user, options.generateAllowedUsername)) {
+    if (!isWebAdmin(user, options.generateAllowedUsername, adminIds)) {
       sendApiError(res, 403, "forbidden", "Administrator access required.");
       return;
     }

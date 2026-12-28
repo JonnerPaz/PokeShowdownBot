@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import type { UserDataSource } from "../../../domain/datasource/user.datasource.js";
 import type { UserEntity } from "../../../domain/entities/users.entity.js";
-import { InitDataError, validateInitData } from "../initData.js";
+import { InitDataError, deriveInitDataSecret, validateInitData } from "../initData.js";
 import { sendApiError } from "../errors.js";
 
 export const INIT_DATA_HEADER = "x-telegram-init-data";
@@ -31,6 +31,10 @@ export interface AuthenticatedLocals {
  * cookie. The header is never echoed back nor logged.
  */
 export function requireTelegramUser(options: AuthMiddlewareOptions): RequestHandler {
+  // Derive the static HMAC secret once at router initialization instead of
+  // hashing `options.botToken` on every incoming API request.
+  const initDataSecret = deriveInitDataSecret(options.botToken);
+
   return async (req, res, next) => {
     const header = req.header(INIT_DATA_HEADER);
     if (!header) {
@@ -40,7 +44,7 @@ export function requireTelegramUser(options: AuthMiddlewareOptions): RequestHand
 
     let telegramId: number;
     try {
-      const initData = validateInitData(header, options.botToken, {
+      const initData = validateInitData(header, initDataSecret, {
         ...(options.maxAgeSeconds !== undefined && { maxAgeSeconds: options.maxAgeSeconds }),
       });
       telegramId = initData.user.id;

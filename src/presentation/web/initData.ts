@@ -57,14 +57,27 @@ interface RawTelegramUser {
 
 /**
  * Validates the `initData` string Telegram hands to a Mini App.
+/**
+ * Derives the Telegram WebApp HMAC-SHA256 signing key from the bot token.
+ *
+ * Pre-computing this once at middleware startup avoids repeating the static
+ * HMAC-SHA256 derivation on every authenticated Mini App API request.
+ */
+export function deriveInitDataSecret(botToken: string): Buffer {
+  return createHmac("sha256", "WebAppData").update(botToken).digest();
+}
+
+/**
+ * Verifies a Telegram WebApp `initData` query string.
  *
  * The signature is HMAC-SHA256 over a data-check-string (every field except
  * `hash`, sorted by key and joined with newlines). The secret is derived from
- * the bot token, so only Telegram and this bot can produce a valid payload.
+ * the bot token (or passed pre-derived via `deriveInitDataSecret`), so only
+ * Telegram and this bot can produce a valid payload.
  */
 export function validateInitData(
   initData: string,
-  botToken: string,
+  botTokenOrSecret: string | Buffer,
   options: ValidateInitDataOptions = {},
 ): ValidatedInitData {
   if (!initData || initData.trim() === "") {
@@ -80,7 +93,9 @@ export function validateInitData(
     throw new InitDataError("malformed_hash", "initData hash is malformed");
   }
 
-  const secret = createHmac("sha256", "WebAppData").update(botToken).digest();
+  const secret = Buffer.isBuffer(botTokenOrSecret)
+    ? botTokenOrSecret
+    : deriveInitDataSecret(botTokenOrSecret);
   const expected = createHmac("sha256", secret).update(buildDataCheckString(params)).digest();
   const received = Buffer.from(hash, "hex");
 

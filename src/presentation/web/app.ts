@@ -143,11 +143,14 @@ export function createWebApp(options: WebAppOptions): Router {
     sendApiError(res, 404, "not_found", "Unknown API route");
   });
 
-  // Single-page app fallback. Check `existsSync(indexPath)` per request so that
-  // assets built after server startup (e.g. `vite build --watch` in dev) are
-  // served immediately without restarting the bot.
+  // Single-page app fallback. In production the built bundle is immutable, so
+  // cache the existence check once to avoid synchronous `existsSync` syscalls
+  // on the event loop; keep live checks in dev for `vite build --watch`.
+  const isProd = process.env.NODE_ENV === "production";
+  const cachedIndexExists = isProd ? existsSync(indexPath) : null;
   router.get(/.*/, (req, res, next) => {
-    if (path.extname(req.path) || !existsSync(indexPath)) {
+    const indexExists = cachedIndexExists ?? existsSync(indexPath);
+    if (path.extname(req.path) || !indexExists) {
       next();
       return;
     }

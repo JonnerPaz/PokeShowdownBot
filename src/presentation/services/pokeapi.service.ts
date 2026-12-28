@@ -51,6 +51,11 @@ export interface PokeApiServiceOptions {
 export class PokeApiService {
   private static readonly CACHE_TTL_MS = 60 * 60 * 1000;
   private static readonly DEFAULT_REQUEST_TIMEOUT_MS = 8_000;
+  /**
+   * Upper bound on in-memory metadata caches so arbitrary/misspelled query
+   * strings cannot grow the maps indefinitely over long-running uptime.
+   */
+  private static readonly MAX_METADATA_CACHE_ENTRIES = 1_500;
   private api: PokemonClient;
   private evolution: EvolutionClient;
   private encounterConfig: EncounterConfig;
@@ -201,6 +206,26 @@ export class PokeApiService {
     return await this.createPokemon(targetVarietyName);
   }
 
+  /**
+   * Extracts normalized base stats directly from an already-fetched PokeAPI
+   * `Pokemon` payload so callers like `getPokedexEntry` avoid a second lookup.
+   */
+  private extractBaseStats(pokemon: Pokemon, fallback: BasePokemonStats): BasePokemonStats {
+    const statsMap = new Map<string, number>();
+    for (const s of pokemon.stats) {
+      statsMap.set(s.stat.name, s.base_stat);
+    }
+
+    return {
+      hp: statsMap.get("hp") ?? fallback.hp,
+      attack: statsMap.get("attack") ?? fallback.attack,
+      defense: statsMap.get("defense") ?? fallback.defense,
+      specialAttack: statsMap.get("special-attack") ?? fallback.specialAttack,
+      specialDefense: statsMap.get("special-defense") ?? fallback.specialDefense,
+      speed: statsMap.get("speed") ?? fallback.speed,
+    };
+  }
+
   public async getPokemonBaseStats(name: string): Promise<BasePokemonStats> {
     const fallbackStats: BasePokemonStats = {
       hp: 60,
@@ -216,19 +241,7 @@ export class PokeApiService {
         this.api.getPokemonByName(name.toLowerCase()),
         `getPokemonBaseStats:${name.toLowerCase()}`,
       );
-      const statsMap = new Map<string, number>();
-      for (const s of pokemon.stats) {
-        statsMap.set(s.stat.name, s.base_stat);
-      }
-
-      return {
-        hp: statsMap.get("hp") ?? fallbackStats.hp,
-        attack: statsMap.get("attack") ?? fallbackStats.attack,
-        defense: statsMap.get("defense") ?? fallbackStats.defense,
-        specialAttack: statsMap.get("special-attack") ?? fallbackStats.specialAttack,
-        specialDefense: statsMap.get("special-defense") ?? fallbackStats.specialDefense,
-        speed: statsMap.get("speed") ?? fallbackStats.speed,
-      };
+      return this.extractBaseStats(pokemon, fallbackStats);
     } catch {
       return fallbackStats;
     }
@@ -260,7 +273,14 @@ export class PokeApiService {
           `getPokedexEntry:${query}`,
         );
       }
-      const stats = await this.getPokemonBaseStats(pokemon.name);
+      const stats = this.extractBaseStats(pokemon, {
+        hp: 60,
+        attack: 60,
+        defense: 60,
+        specialAttack: 60,
+        specialDefense: 60,
+        speed: 60,
+      });
 
       let flavorText = "No Pokédex data recorded.";
       let isLegendary = false;
@@ -355,8 +375,8 @@ export class PokeApiService {
       }
 
       const metadata: PokemonReleaseMetadata = { evolutionStage, isLegendary, isMythical };
-      this.releaseMetadataCache.set(normalized, metadata);
-      this.releaseMetadataCache.set(species.name, metadata);
+      this.setBoundedCacheEntry(this.releaseMetadataCache, normalized, metadata);
+      this.setBoundedCacheEntry(this.releaseMetadataCache, species.name, metadata);
       return metadata;
     } catch {
       return { ...DEFAULT_POKEMON_RELEASE_METADATA };
@@ -381,6 +401,16 @@ export class PokeApiService {
     }
 
     return result;
+  }
+
+  private setBoundedCacheEntry<V>(cache: Map<string, V>, key: string, value: V): void {
+    if (!cache.has(key) && cache.size >= PokeApiService.MAX_METADATA_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        cache.delete(oldestKey);
+      }
+    }
+    cache.set(key, value);
   }
 
   private indexEvolutionChainStages(

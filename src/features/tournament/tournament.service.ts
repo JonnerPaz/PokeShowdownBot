@@ -70,6 +70,13 @@ export class TournamentService {
   private readonly tournaments = new Map<string, Tournament>();
   private readonly activeByChat = new Map<number, string>();
   private readonly generousWinnerCooldowns = new Map<number, number>();
+  /**
+   * Bounded retention timers for finished/cancelled tournaments. Completed
+   * brackets stay queryable briefly for late UI clicks, then are evicted so
+   * locked `BattlePokemonStats` and bracket trees never leak RAM.
+   */
+  private readonly retentionTimers = new Map<string, NodeJS.Timeout>();
+  private static readonly COMPLETED_RETENTION_MS = 30 * 60_000;
   private readonly arena: ArenaService;
   private readonly battleService: Pick<ArenaBattlePort, "resolveBattlePokemon">;
   private readonly userDataSource?: Pick<UserDataSource, "addBalls"> | undefined;
@@ -361,6 +368,7 @@ export class TournamentService {
     this.clearAllTimers(tournament);
     tournament.status = "cancelled";
     this.activeByChat.delete(tournament.chatId);
+    this.scheduleRetentionEviction(tournament.id);
 
     for (const round of tournament.rounds) {
       for (const match of round) {
@@ -457,6 +465,7 @@ export class TournamentService {
     if (lockedCount < TOURNAMENT_MIN_PLAYERS) {
       tournament.status = "cancelled";
       this.activeByChat.delete(tournament.chatId);
+      this.scheduleRetentionEviction(tournament.id);
       await this.safeCallback(() => this.callbacks.onRegistrationExpired?.(tournament));
       return;
     }
@@ -471,6 +480,7 @@ export class TournamentService {
       });
       tournament.status = "cancelled";
       this.activeByChat.delete(tournament.chatId);
+      this.scheduleRetentionEviction(tournament.id);
       await this.safeCallback(() => this.callbacks.onRegistrationExpired?.(tournament));
     }
   }
@@ -588,6 +598,7 @@ export class TournamentService {
     tournament.status = "finished";
     tournament.championId = winnerId;
     this.activeByChat.delete(tournament.chatId);
+    this.scheduleRetentionEviction(tournament.id);
 
     const configuredReward = this.resolveChampionReward(tournament, winnerId);
     if (hasTournamentReward(configuredReward)) {
@@ -615,6 +626,12 @@ export class TournamentService {
 
     if (tournament.rewardTier === "generous") {
       const now = this.now();
+      // Prune expired cooldown entries opportunistically so the map stays bounded.
+      for (const [id, rewardedAt] of this.generousWinnerCooldowns) {
+        if (now - rewardedAt >= GENEROUS_REWARD_COOLDOWN_MS) {
+          this.generousWinnerCooldowns.delete(id);
+        }
+      }
       const lastGenerousAt = this.generousWinnerCooldowns.get(winnerId);
       if (lastGenerousAt !== undefined && now - lastGenerousAt < GENEROUS_REWARD_COOLDOWN_MS) {
         return TOURNAMENT_REWARD_TIERS.standard[tournament.maxPlayers];
@@ -743,6 +760,17 @@ export class TournamentService {
       clearTimeout(match.checkInTimer);
       match.checkInTimer = null;
     }
+  }
+
+  private scheduleRetentionEviction(tournamentId: string): void {
+    const existing = this.retentionTimers.get(tournamentId);
+    if (existing) clearTimeout(existing);
+    const timer = setTimeout(() => {
+      this.retentionTimers.delete(tournamentId);
+      this.tournaments.delete(tournamentId);
+    }, TournamentService.COMPLETED_RETENTION_MS);
+    timer.unref?.();
+    this.retentionTimers.set(tournamentId, timer);
   }
 
   private clearAllTimers(tournament: Tournament): void {

@@ -117,7 +117,18 @@ async function refreshGroupLobbyMessage(ctx: AppContext, tournament: Tournament)
 export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<AppContext> {
   const feature = new Composer<AppContext>();
   const commandGroup = new CommandGroup<AppContext>();
-  const customDrafts = new Map<string, number[]>();
+  // TTL-bounded custom team drafts keyed by `${tournamentId}:${userId}` so
+  // abandoned DM pickers cannot accumulate indefinitely in memory.
+  const CUSTOM_DRAFT_TTL_MS = 30 * 60_000;
+  const customDrafts = new Map<string, { ids: number[]; updatedAt: number }>();
+
+  const pruneCustomDrafts = (now: number): void => {
+    for (const [key, draft] of customDrafts) {
+      if (now - draft.updatedAt >= CUSTOM_DRAFT_TTL_MS) {
+        customDrafts.delete(key);
+      }
+    }
+  };
 
   // Intercept `/start tourney_<id>` deep links in DM before authFeature's `/start`
   feature.command("start", async (ctx, next) => {
@@ -133,6 +144,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     const locale = resolveLocale(ctx);
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
+    customDrafts.delete(`${tournamentId}:${userId}`);
     if (!tournament || tournament.status !== "registration") {
       await ctx.reply(t(locale, "tournament.noLongerAccepting"));
       return;
@@ -615,6 +627,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     const locale = resolveLocale(ctx);
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
+    customDrafts.delete(`${tournamentId}:${userId}`);
     if (!tournament || tournament.status !== "registration") {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.declarationClosed"),
@@ -635,7 +648,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     deps.tournamentService.setPlayerLocale(tournamentId, userId, locale);
 
     const draftKey = `${tournamentId}:${userId}`;
-    const selectedIds = customDrafts.get(draftKey) ?? [];
+    const selectedIds = customDrafts.get(draftKey)?.ids ?? [];
     const maxSize = maxTeamSizeForFormat(tournament.format);
 
     await ctx.answerCallbackQuery();
@@ -662,6 +675,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     const locale = resolveLocale(ctx);
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
+    customDrafts.delete(`${tournamentId}:${userId}`);
     if (!tournament || tournament.status !== "registration") {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.declarationClosed"),
@@ -675,7 +689,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
 
     const maxSize = maxTeamSizeForFormat(tournament.format);
     const draftKey = `${tournamentId}:${userId}`;
-    const current = [...(customDrafts.get(draftKey) ?? [])];
+    const current = [...(customDrafts.get(draftKey)?.ids ?? [])];
     const existingIdx = current.indexOf(pokemonId);
 
     if (existingIdx !== -1) {
@@ -693,7 +707,9 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       return;
     }
 
-    customDrafts.set(draftKey, current);
+    const now = Date.now();
+    pruneCustomDrafts(now);
+    customDrafts.set(draftKey, { ids: current, updatedAt: now });
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(formatDmCustomTeamPrompt(tournament, user, current, maxSize, locale), {
@@ -731,7 +747,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     deps.tournamentService.setPlayerLocale(tournamentId, userId, locale);
 
     const draftKey = `${tournamentId}:${userId}`;
-    const selectedIds = customDrafts.get(draftKey) ?? [];
+    const selectedIds = customDrafts.get(draftKey)?.ids ?? [];
     if (selectedIds.length === 0) {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.pickAtLeastOne"),
@@ -777,6 +793,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     const locale = resolveLocale(ctx);
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
+    customDrafts.delete(`${tournamentId}:${userId}`);
     if (!tournament || tournament.status !== "registration") {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.declarationClosed"),

@@ -1281,6 +1281,8 @@ export class ArenaService {
       if (room.status === "finished") {
         if (now - room.updatedAt >= ARENA_FINISHED_TTL_MS) {
           this.store.delete(room.code);
+          // Drop any lingering SSE listener set so expired rooms release references.
+          this.listeners.delete(room.code);
         }
         continue;
       }
@@ -1306,6 +1308,12 @@ export class ArenaService {
     for (const [pairKey, rewardedAt] of this.pairRewardCooldowns) {
       if (now - rewardedAt >= PVP_PAIR_COOLDOWN_MS) {
         this.pairRewardCooldowns.delete(pairKey);
+      }
+    }
+
+    for (const [key, reactedAt] of this.spectatorReactionCooldowns) {
+      if (now - reactedAt >= SPECTATOR_REACTION_COOLDOWN_MS) {
+        this.spectatorReactionCooldowns.delete(key);
       }
     }
   }

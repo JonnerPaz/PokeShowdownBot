@@ -30,6 +30,9 @@ export class Server {
 
   constructor(options: ServerOptions) {
     this.app = express();
+    // Respect X-Forwarded-For behind a single reverse proxy (Render/Cloudflare/Traefik)
+    // so per-IP rate limiting identifies individual clients instead of the proxy IP.
+    this.app.set("trust proxy", 1);
     this.port = options.port;
     this.bot = options.bot;
     this.mode = options.mode ?? (options.webhookUrl ? "webhook" : "polling");

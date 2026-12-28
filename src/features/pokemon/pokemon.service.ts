@@ -25,35 +25,17 @@ import type {
 } from "../../presentation/services/pokeapi.service.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { formatTypeBadges, renderStat } from "../common/pokemonFormat.js";
+import { formatTypeBadges, renderStat, TYPE_BADGES } from "../common/pokemonFormat.js";
 import { escapeMarkdown } from "../common/stringHelper.js";
 
-export const TYPE_EMOJIS: Record<string, string> = {
-  normal: "⚪ Normal",
-  fire: "🔥 Fire",
-  water: "💧 Water",
-  grass: "🌿 Grass",
-  electric: "⚡ Electric",
-  ice: "❄️ Ice",
-  fighting: "🥊 Fighting",
-  poison: "☠️ Poison",
-  ground: "🏜️ Ground",
-  flying: "🦅 Flying",
-  psychic: "🔮 Psychic",
-  bug: "🐛 Bug",
-  rock: "🪨 Rock",
-  ghost: "👻 Ghost",
-  dragon: "🐉 Dragon",
-  steel: "⚙️ Steel",
-  dark: "🌑 Dark",
-  fairy: "✨ Fairy",
-};
+/** @deprecated Alias kept for backward compatibility; prefer `TYPE_BADGES` from `pokemonFormat.ts`. */
+export const TYPE_EMOJIS: Record<string, string> = TYPE_BADGES;
 
 export function getPokemonTypeDisplay(types: string[]): string {
   return types
-    .map((t) => {
-      const lower = t.toLowerCase();
-      return TYPE_EMOJIS[lower] ?? `🏷️ ${t.charAt(0).toUpperCase() + t.slice(1)}`;
+    .map((type) => {
+      const lower = type.toLowerCase();
+      return TYPE_BADGES[lower] ?? `🏷️ ${type.charAt(0).toUpperCase() + type.slice(1)}`;
     })
     .join(" / ");
 }

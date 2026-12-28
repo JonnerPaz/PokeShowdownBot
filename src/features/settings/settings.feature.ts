@@ -1,5 +1,5 @@
 import { CommandGroup } from "@grammyjs/commands";
-import { Composer, InlineKeyboard } from "grammy";
+import { Composer } from "grammy";
 
 import type { BattleFormat } from "../../domain/battle/types.js";
 import {
@@ -15,7 +15,9 @@ import {
 import type { AppContext } from "../../presentation/data/types.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
+import { isGroupAdmin } from "../common/guards.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { dismissMenuMessage } from "../common/menuLifecycle.js";
 import type { GroupSettingsService } from "./groupSettings.service.js";
 import { formatSettingsTab, type SettingsTab } from "./settings.format.js";
 import { createSettingsKeyboard } from "./settings.keyboards.js";
@@ -25,15 +27,6 @@ export interface SettingsFeatureDeps {
 }
 
 const VALID_TABS = new Set<SettingsTab>(["home", "lang", "spawns", "rewards", "gameplay", "reset"]);
-
-async function isGroupAdmin(ctx: AppContext, chatId: number, userId: number): Promise<boolean> {
-  try {
-    const member = await ctx.api.getChatMember(chatId, userId);
-    return member.status === "creator" || member.status === "administrator";
-  } catch {
-    return false;
-  }
-}
 
 function effectiveLocaleForSettings(ctx: AppContext, language: GroupLanguageSetting): BotLocale {
   if (language === "en" || language === "es") return language;
@@ -275,17 +268,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): Composer<AppCo
     }
 
     await ctx.answerCallbackQuery({ text: t(locale, "settings.closedAlert") });
-    const msgId = ctx.callbackQuery.message?.message_id;
-    if (msgId !== undefined) {
-      await ctx.api.deleteMessage(chatId, msgId).catch(async () => {
-        await ctx
-          .editMessageText(t(locale, "settings.closedMsg"), {
-            parse_mode: "Markdown",
-            reply_markup: new InlineKeyboard(),
-          })
-          .catch(() => {});
-      });
-    }
+    await dismissMenuMessage(ctx, t(locale, "settings.closedMsg"));
   });
 
   feature.use(commandGroup.middleware());

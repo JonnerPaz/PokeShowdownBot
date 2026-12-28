@@ -25,6 +25,17 @@ export function formatTypeBadges(types: string[]): string {
 }
 
 /**
+ * Formats a Pokémon's display label as `"Nickname (species)"` when nicknamed,
+ * or just `"species"` otherwise.
+ */
+export function formatPokemonDisplayName(pokemon: {
+  name: string;
+  nickname?: string | null;
+}): string {
+  return pokemon.nickname ? `${pokemon.nickname} (${pokemon.name})` : pokemon.name;
+}
+
+/**
  * Renders a single stat as a fixed-width bar plus its numeric value.
  * Bars are clamped to 1..10 so even a zero stat shows a sliver.
  */

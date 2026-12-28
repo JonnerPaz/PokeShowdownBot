@@ -7,7 +7,7 @@ import {
   MAX_TEAM_PRESETS,
 } from "../../../domain/entities/teamPreset.entity.js";
 import { sendApiError } from "../errors.js";
-import type { AuthenticatedLocals } from "../middleware/auth.js";
+import { asyncRoute, bodyOf, localsOf } from "../http.js";
 import {
   serializeBattleMatchForUser,
   serializeProfile,
@@ -23,19 +23,18 @@ export interface MeRouterOptions {
 export function createMeRouter(options: MeRouterOptions = {}): Router {
   const router = Router();
 
-  router.get("/me", async (_req, res, next) => {
-    try {
-      const { loadFullUser } = res.locals as AuthenticatedLocals;
-      const user = await loadFullUser();
+  router.get(
+    "/me",
+    asyncRoute(async (_req, res) => {
+      const user = await localsOf(res).loadFullUser();
       res.status(200).json(serializeProfile(user, options.botUsername ?? null));
-    } catch (error) {
-      next(error);
-    }
-  });
+    }),
+  );
 
-  router.get("/me/matches", async (req, res, next) => {
-    try {
-      const { telegramId } = res.locals as AuthenticatedLocals;
+  router.get(
+    "/me/matches",
+    asyncRoute(async (req, res) => {
+      const { telegramId } = localsOf(res);
       const rawLimit = Number(req.query.limit ?? 20);
       const limit = Number.isFinite(rawLimit)
         ? Math.max(1, Math.min(50, Math.floor(rawLimit)))
@@ -50,14 +49,13 @@ export function createMeRouter(options: MeRouterOptions = {}): Router {
       res.status(200).json({
         matches: matches.map((match) => serializeBattleMatchForUser(match, telegramId)),
       });
-    } catch (error) {
-      next(error);
-    }
-  });
+    }),
+  );
 
-  router.get("/me/presets", async (_req, res, next) => {
-    try {
-      const { user } = res.locals as AuthenticatedLocals;
+  router.get(
+    "/me/presets",
+    asyncRoute(async (_req, res) => {
+      const { user } = localsOf(res);
       if (!options.teamPresetDataSource || user.id === null) {
         res.status(200).json({ presets: [] });
         return;
@@ -65,25 +63,19 @@ export function createMeRouter(options: MeRouterOptions = {}): Router {
 
       const presets = await options.teamPresetDataSource.findByUserId(user.id);
       res.status(200).json({ presets: presets.map(serializeTeamPreset) });
-    } catch (error) {
-      next(error);
-    }
-  });
+    }),
+  );
 
-  router.post("/me/presets", async (req, res, next) => {
-    try {
-      const { loadFullUser } = res.locals as AuthenticatedLocals;
-      const user = await loadFullUser();
+  router.post(
+    "/me/presets",
+    asyncRoute(async (req, res) => {
+      const user = await localsOf(res).loadFullUser();
       if (!options.teamPresetDataSource || user.id === null) {
         sendApiError(res, 503, "presets_unavailable", "Team presets are unavailable.");
         return;
       }
 
-      const body = (req.body ?? {}) as {
-        name?: unknown;
-        format?: unknown;
-        pokemonIds?: unknown;
-      };
+      const body = bodyOf(req);
       const name = typeof body.name === "string" ? body.name.trim() : "";
       if (!name || name.length > MAX_PRESET_NAME_LENGTH) {
         sendApiError(
@@ -130,14 +122,13 @@ export function createMeRouter(options: MeRouterOptions = {}): Router {
         pokemonIds,
       });
       res.status(200).json({ preset: serializeTeamPreset(saved) });
-    } catch (error) {
-      next(error);
-    }
-  });
+    }),
+  );
 
-  router.delete("/me/presets/:id", async (req, res, next) => {
-    try {
-      const { user } = res.locals as AuthenticatedLocals;
+  router.delete(
+    "/me/presets/:id",
+    asyncRoute(async (req, res) => {
+      const { user } = localsOf(res);
       if (!options.teamPresetDataSource || user.id === null) {
         sendApiError(res, 503, "presets_unavailable", "Team presets are unavailable.");
         return;
@@ -155,10 +146,8 @@ export function createMeRouter(options: MeRouterOptions = {}): Router {
         return;
       }
       res.status(200).json({ ok: true });
-    } catch (error) {
-      next(error);
-    }
-  });
+    }),
+  );
 
   return router;
 }

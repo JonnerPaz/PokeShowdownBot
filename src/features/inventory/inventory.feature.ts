@@ -11,6 +11,7 @@ import type { PokeApiService } from "../../presentation/services/pokeapi.service
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { dismissMenuMessage, MenuAutoDeleteManager } from "../common/menuLifecycle.js";
 import { escapeMarkdown } from "../common/stringHelper.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
 import { getPokemonLevel } from "../pokemon/pokemon.service.js";
@@ -50,16 +51,10 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
   const feature = new Composer<AppContext>();
   const commandGroup = new CommandGroup<AppContext>();
   const dailyInFlight = new Set<number>();
-  const shopMenuTimeoutMs = deps.shopMenuTimeoutMs ?? SHOP_MENU_TIMEOUT_MS;
-  const shopTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const shopMenus = new MenuAutoDeleteManager(deps.shopMenuTimeoutMs ?? SHOP_MENU_TIMEOUT_MS);
 
   const clearShopAutoDelete = (chatId: number, messageId: number): void => {
-    const key = `${chatId}:${messageId}`;
-    const existing = shopTimers.get(key);
-    if (existing) {
-      clearTimeout(existing);
-      shopTimers.delete(key);
-    }
+    shopMenus.clear(chatId, messageId);
   };
 
   const scheduleShopAutoDelete = (
@@ -67,15 +62,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     chatId: number,
     messageId: number,
   ): void => {
-    clearShopAutoDelete(chatId, messageId);
-    if (shopMenuTimeoutMs <= 0) return;
-    const key = `${chatId}:${messageId}`;
-    const timer = setTimeout(() => {
-      shopTimers.delete(key);
-      void api.deleteMessage(chatId, messageId).catch(() => {});
-    }, shopMenuTimeoutMs);
-    timer.unref?.();
-    shopTimers.set(key, timer);
+    shopMenus.schedule(api, chatId, messageId);
   };
 
   async function executeShopPurchase(
@@ -385,14 +372,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     }
 
     await ctx.answerCallbackQuery({ text: t(locale, "inventory.shopClosedAlert") });
-
-    if (msgChatId !== undefined && msgId !== undefined) {
-      await ctx.api.deleteMessage(msgChatId, msgId).catch(async () => {
-        await ctx
-          .editMessageText(t(locale, "inventory.shopClosedMsg"), { parse_mode: "Markdown" })
-          .catch(() => {});
-      });
-    }
+    await dismissMenuMessage(ctx, t(locale, "inventory.shopClosedMsg"));
   });
 
   async function applyRareCandyToPokemon(

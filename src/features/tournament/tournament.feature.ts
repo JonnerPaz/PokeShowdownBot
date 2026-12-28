@@ -9,6 +9,7 @@ import type { AppContext } from "../../presentation/data/types.js";
 import { maxTeamSizeForFormat } from "../arena/arena.service.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
+import { isGroupAdmin } from "../common/guards.js";
 import { resolveLocale, t, type BotLocale, type MessageKey } from "../common/i18n.js";
 import { escapeMarkdown } from "../common/stringHelper.js";
 import {
@@ -44,15 +45,6 @@ function translateTournamentError(
     return t(locale, key);
   }
   return t(locale, fallbackKey);
-}
-
-async function isGroupAdmin(ctx: AppContext, chatId: number, userId: number): Promise<boolean> {
-  try {
-    const member = await ctx.api.getChatMember(chatId, userId);
-    return member.status === "creator" || member.status === "administrator";
-  } catch {
-    return false;
-  }
 }
 
 function parseCreateArgs(args: string[]): { maxPlayers?: number; format?: BattleFormat } | null {

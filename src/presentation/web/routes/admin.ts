@@ -11,7 +11,7 @@ import type { TournamentService } from "../../../features/tournament/tournament.
 import type { MetricsService } from "../../services/metrics.service.js";
 import type { RoomAuditService } from "../../services/roomAudit.service.js";
 import { sendApiError } from "../errors.js";
-import type { AuthenticatedLocals } from "../middleware/auth.js";
+import { asyncRoute, localsOf } from "../http.js";
 
 export interface AdminRouterOptions {
   userDataSource: UserDataSource;
@@ -55,7 +55,7 @@ export function createAdminRouter(options: AdminRouterOptions): Router {
   const adminIds = parseAdminIds(process.env.ADMIN_IDS);
 
   router.use((_req, res, next) => {
-    const { user } = res.locals as AuthenticatedLocals;
+    const { user } = localsOf(res);
     if (!isWebAdmin(user, options.generateAllowedUsername, adminIds)) {
       sendApiError(res, 403, "forbidden", "Administrator access required.");
       return;
@@ -63,8 +63,9 @@ export function createAdminRouter(options: AdminRouterOptions): Router {
     next();
   });
 
-  router.get("/overview", async (_req, res, next) => {
-    try {
+  router.get(
+    "/overview",
+    asyncRoute(async (_req, res) => {
       const [usersCount, pokemonsCount, groupStats] = await Promise.all([
         options.userDataSource.countUsers(),
         options.pokemonDataSource.countPokemons(),
@@ -100,10 +101,8 @@ export function createAdminRouter(options: AdminRouterOptions): Router {
           events: options.roomAudit.getRecentEvents(50),
         },
       });
-    } catch (error) {
-      next(error);
-    }
-  });
+    }),
+  );
 
   router.post("/rooms/:code/close", (req, res) => {
     if (!options.arena) {
@@ -120,7 +119,7 @@ export function createAdminRouter(options: AdminRouterOptions): Router {
       return;
     }
 
-    const { user, telegramId } = res.locals as AuthenticatedLocals;
+    const { user, telegramId } = localsOf(res);
     options.roomAudit.recordAdminForceClose(telegramId, user.username, closed.code);
     res.status(200).json({ room: serializeRoom(closed) });
   });

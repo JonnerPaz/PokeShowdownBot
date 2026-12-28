@@ -1,14 +1,13 @@
 import { Router } from "express";
-import type { Request, RequestHandler, Response } from "express";
+import type { Request, RequestHandler } from "express";
 
 import { serializeRoom } from "../../../features/arena/arena.serializer.js";
-import { isBattleFormat, type ArenaService } from "../../../features/arena/arena.service.js";
-import { ArenaError } from "../../../features/arena/arena.types.js";
+import type { ArenaService } from "../../../features/arena/arena.service.js";
 import type { RoomAuditService } from "../../services/roomAudit.service.js";
 import { sendApiError } from "../errors.js";
-import type { AuthenticatedLocals } from "../middleware/auth.js";
+import { asyncRoute as route, bodyOf, localsOf, parseBattleFormatOrReject } from "../http.js";
 import { createWebRateLimiter } from "../middleware/rateLimit.js";
-import { StreamTicketError, issueStreamTicket, verifyStreamTicket } from "../streamTicket.js";
+import { issueStreamTicket, verifyStreamTicket } from "../streamTicket.js";
 
 export const ARENA_SSE_HEARTBEAT_MS = 25_000;
 const MAX_STREAMS_PER_PARTICIPANT = 2;
@@ -25,33 +24,8 @@ export interface BattleEventsOptions {
   heartbeatMs?: number | undefined;
 }
 
-type RouteHandler = (req: Request, res: Response) => Promise<void> | void;
-
-function route(handler: RouteHandler): RequestHandler {
-  return (req, res, next) => {
-    Promise.resolve()
-      .then(() => handler(req, res))
-      .catch((error: unknown) => {
-        if (error instanceof ArenaError || error instanceof StreamTicketError) {
-          sendApiError(res, error.status, error.code, error.message);
-          return;
-        }
-        next(error);
-      });
-  };
-}
-
-function localsOf(res: Response): AuthenticatedLocals {
-  return res.locals as AuthenticatedLocals;
-}
-
 function codeOf(req: Request): string {
   return String(req.params.code ?? "");
-}
-
-function bodyOf(req: Request): Record<string, unknown> {
-  const body = req.body as unknown;
-  return typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
 }
 
 export function createBattlesRouter(options: BattlesRouterOptions): Router {
@@ -79,13 +53,10 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
     createRoomLimiter,
     route(async (req, res) => {
       const { telegramId, loadFullUser } = localsOf(res);
-      const rawFormat = bodyOf(req).format;
-      if (rawFormat !== undefined && !isBattleFormat(rawFormat)) {
-        sendApiError(res, 400, "invalid_format", "format must be 3v3 or 6v6");
-        return;
-      }
+      const format = parseBattleFormatOrReject(bodyOf(req).format, res);
+      if (!format) return;
       const user = await loadFullUser();
-      const room = arena.createRoom(user, null, rawFormat ?? "3v3");
+      const room = arena.createRoom(user, null, format);
       roomAudit?.recordRoomCreate(telegramId, user.username, room.code);
       res.status(201).json({ room: serializeRoom(room) });
     }),
@@ -97,13 +68,10 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
     createRoomLimiter,
     route(async (req, res) => {
       const { telegramId, loadFullUser } = localsOf(res);
-      const rawFormat = bodyOf(req).format;
-      if (rawFormat !== undefined && !isBattleFormat(rawFormat)) {
-        sendApiError(res, 400, "invalid_format", "format must be 3v3 or 6v6");
-        return;
-      }
+      const format = parseBattleFormatOrReject(bodyOf(req).format, res);
+      if (!format) return;
       const user = await loadFullUser();
-      const room = arena.createCpuRoom(user, rawFormat ?? "3v3");
+      const room = arena.createCpuRoom(user, format);
       roomAudit?.recordRoomCreate(telegramId, user.username, room.code);
       res.status(201).json({ room: serializeRoom(room) });
     }),
@@ -112,13 +80,10 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
   router.post(
     "/quick-match",
     route(async (req, res) => {
-      const rawFormat = bodyOf(req).format;
-      if (rawFormat !== undefined && !isBattleFormat(rawFormat)) {
-        sendApiError(res, 400, "invalid_format", "format must be 3v3 or 6v6");
-        return;
-      }
+      const format = parseBattleFormatOrReject(bodyOf(req).format, res);
+      if (!format) return;
       const user = await localsOf(res).loadFullUser();
-      const result = arena.joinQuickMatch(user, rawFormat ?? "3v3");
+      const result = arena.joinQuickMatch(user, format);
       if (result.status === "matched") {
         res.status(200).json({ status: "matched", room: serializeRoom(result.room) });
         return;

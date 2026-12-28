@@ -2,7 +2,7 @@
   "name": "showdownbot",
   "version": "1.1.0",
   "description": "A feature-rich Telegram bot to catch, evolve, trade, and battle Pokemon with friends",
-  "private": true,
+  "private": false,
   "main": "src/index.ts",
   "type": "module",
   "repository": {
@@ -12,8 +12,11 @@
   "bugs": {
     "url": "https://github.com/JonnerPaz/pokeshowdown_bot/issues"
   },
-  "homepage": "https://github.com/JonnerPaz/pokeshowdown_bot#readme",
-  "author": "JonnerPaz",
+  "homepage": "https://pokebotshowdown.jonnerpaz.dev/",
+  "author": {
+    "name": "JonnerPaz",
+    "url": "https://github.com/JonnerPaz"
+  },
   "license": "MIT",
   "packageManager": "pnpm@10.16.0",
   "engines": {
@@ -50,9 +53,7 @@
     "pokemon",
     "battle",
     "trade",
-    "showdown",
     "grammy",
-    "prisma",
     "typescript"
   ],
   "devDependencies": {

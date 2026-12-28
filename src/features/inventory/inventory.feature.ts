@@ -51,6 +51,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
   const feature = new Composer<AppContext>();
   const commandGroup = new CommandGroup<AppContext>();
   const dailyInFlight = new Set<number>();
+  const incenseInFlight = new Set<number>();
   const shopMenus = new MenuAutoDeleteManager(deps.shopMenuTimeoutMs ?? SHOP_MENU_TIMEOUT_MS);
 
   const clearShopAutoDelete = (chatId: number, messageId: number): void => {
@@ -421,7 +422,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     }
 
     const chatId = ctx.chat.id;
-    if (deps.groupEncounterService.hasActiveEncounter(chatId)) {
+    if (incenseInFlight.has(chatId) || deps.groupEncounterService.hasActiveEncounter(chatId)) {
       return { ok: false, message: t(locale, "inventory.useIncenseActiveEncounter") };
     }
 
@@ -435,33 +436,46 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       };
     }
 
-    const consumed = await deps.userDataSource.consumeItem(userId, "incenses");
-    if (!consumed) {
-      return { ok: false, message: t(locale, "inventory.useNoIncense") };
+    incenseInFlight.add(chatId);
+    try {
+      const consumed = await deps.userDataSource.consumeItem(userId, "incenses");
+      if (!consumed) {
+        return { ok: false, message: t(locale, "inventory.useNoIncense") };
+      }
+
+      const spawnLocale =
+        ctx.groupSettings?.language === "es" || ctx.groupSettings?.language === "en"
+          ? ctx.groupSettings.language
+          : locale;
+      const timeoutMs = ctx.groupSettings
+        ? ctx.groupSettings.encounterTimeoutMinutes * 60 * 1000
+        : undefined;
+
+      try {
+        await deps.groupEncounterService.spawnGroupPokemon(
+          ctx.api,
+          chatId,
+          { pokeApi: deps.pokeApi },
+          {
+            source: "incense",
+            locale: spawnLocale,
+            timeoutMs,
+            triggeredByUsername: username,
+          },
+        );
+      } catch (error) {
+        // Refund the consumed Incense if spawning fails so trainers never lose paid items.
+        await deps.userDataSource
+          .updateUser(consumed, { incenses: consumed.incenses + 1 })
+          .catch(() => {});
+        throw error;
+      }
+
+      deps.groupEncounterService.recordIncenseUse(chatId);
+      return { ok: true, message: t(locale, "inventory.useIncenseSuccess") };
+    } finally {
+      incenseInFlight.delete(chatId);
     }
-
-    deps.groupEncounterService.recordIncenseUse(chatId);
-    const spawnLocale =
-      ctx.groupSettings?.language === "es" || ctx.groupSettings?.language === "en"
-        ? ctx.groupSettings.language
-        : locale;
-    const timeoutMs = ctx.groupSettings
-      ? ctx.groupSettings.encounterTimeoutMinutes * 60 * 1000
-      : undefined;
-
-    await deps.groupEncounterService.spawnGroupPokemon(
-      ctx.api,
-      chatId,
-      { pokeApi: deps.pokeApi },
-      {
-        source: "incense",
-        locale: spawnLocale,
-        timeoutMs,
-        triggeredByUsername: username,
-      },
-    );
-
-    return { ok: true, message: t(locale, "inventory.useIncenseSuccess") };
   }
 
   // /use (/usar) command for Rare Candy & Incense

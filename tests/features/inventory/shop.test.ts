@@ -88,15 +88,15 @@ describe("Shop Config & Service Unit Tests", () => {
       masterballs: 1,
     });
 
-    const message = formatShopMessage(user, "✅ Exchanged *5 🔴 → 1 🔵 Great Ball*!");
+    const message = formatShopMessage(user, "✅ Exchanged <b>5 🔴 → 1 🔵 Great Ball</b>!");
     expect(message).toContain("Poké Mart");
-    expect(message).toContain("@red\\_trainer");
-    expect(message).toContain("Pokéball: *15*");
-    expect(message).toContain("Great: *5*");
-    expect(message).toContain("Ultra: *20*");
-    expect(message).toContain("Master: *1*");
-    expect(message).toContain("(can buy 3)");
-    expect(message).toContain("✅ Exchanged *5 🔴 → 1 🔵 Great Ball*!");
+    expect(message).toContain("@red_trainer");
+    expect(message).toContain("🔴 <b>15</b>");
+    expect(message).toContain("🔵 <b>5</b>");
+    expect(message).toContain("🟡 <b>20</b>");
+    expect(message).toContain("🟣 <b>1</b>");
+    expect(message).toContain("(max 3)");
+    expect(message).toContain("✅ Exchanged <b>5 🔴 → 1 🔵 Great Ball</b>!");
     expect(message).not.toContain("Auto-closes");
   });
 
@@ -117,14 +117,14 @@ describe("Shop Config & Service Unit Tests", () => {
     const greatItem = SHOP_ITEMS[0]!;
     const singleReceipt = formatShopPurchaseReceipt(user, greatItem, 1);
     expect(singleReceipt).toContain("Purchase Complete!");
-    expect(singleReceipt).toContain("@red\\_trainer");
-    expect(singleReceipt).toContain("Exchanged *5 🔴 → 1 🔵 Great Ball*");
-    expect(singleReceipt).toContain("🔴 *5*");
-    expect(singleReceipt).toContain("🔵 *7*");
+    expect(singleReceipt).toContain("@red_trainer");
+    expect(singleReceipt).toContain("Exchanged <b>5 🔴 → 1 🔵 Great Ball</b>");
+    expect(singleReceipt).toContain("🔴 <b>5</b>");
+    expect(singleReceipt).toContain("🔵 <b>7</b>");
     expect(singleReceipt).not.toContain("Poké Mart");
 
     const pluralReceipt = formatShopPurchaseReceipt(user, greatItem, 2);
-    expect(pluralReceipt).toContain("Exchanged *10 🔴 → 2 🔵 Great Balls*");
+    expect(pluralReceipt).toContain("Exchanged <b>10 🔴 → 2 🔵 Great Balls</b>");
   });
 });
 
@@ -168,9 +168,11 @@ describe("Shop Bot Commands & Callbacks Integration", () => {
     expect(msgs[0]?.text).toContain("5 🔴 → 1 🔵");
     expect(msgs[0]?.text).toContain("5 🔵 → 1 🟡");
     expect(msgs[0]?.text).toContain("20 🟡 → 1 🟣");
-    expect(msgs[0]?.text).toContain("(can buy 2)");
+    expect(msgs[0]?.text).toContain("(max 2)");
 
     const buttons = getInlineButtons(msgs[0]?.reply_markup);
+    expect(buttons.some((b) => b.callback_data === "shop:tab:ball:101")).toBe(true);
+    expect(buttons.some((b) => b.callback_data === "shop:tab:item:101")).toBe(true);
     expect(buttons.some((b) => b.callback_data === "shop:buy:great_ball:1:101")).toBe(true);
     expect(buttons.some((b) => b.callback_data === "shop:buy:great_ball:2:101")).toBe(true);
     expect(buttons.some((b) => b.callback_data === "shop:close:101")).toBe(true);
@@ -200,14 +202,14 @@ describe("Shop Bot Commands & Callbacks Integration", () => {
     const msgs = botCtx.client.getSentMessages();
     expect(msgs).toHaveLength(3);
     expect(msgs[0]?.text).toContain("Purchase Complete!");
-    expect(msgs[0]?.text).toContain("Exchanged *10 🔴 → 2 🔵 Great Balls*");
+    expect(msgs[0]?.text).toContain("Exchanged <b>10 🔴 → 2 🔵 Great Balls</b>");
     expect(msgs[0]?.text).not.toContain("Poké Mart");
     expect(msgs[0]?.reply_markup).toBeUndefined();
 
-    expect(msgs[1]?.text).toContain("Exchanged *5 🔵 → 1 🟡 Ultra Ball*");
+    expect(msgs[1]?.text).toContain("Exchanged <b>5 🔵 → 1 🟡 Ultra Ball</b>");
     expect(msgs[1]?.reply_markup).toBeUndefined();
 
-    expect(msgs[2]?.text).toContain("Exchanged *20 🟡 → 1 🟣 Master Ball*");
+    expect(msgs[2]?.text).toContain("Exchanged <b>20 🟡 → 1 🟣 Master Ball</b>");
     expect(msgs[2]?.reply_markup).toBeUndefined();
 
     await vi.advanceTimersByTimeAsync(SHOP_MENU_TIMEOUT_MS + 10_000);
@@ -286,7 +288,7 @@ describe("Shop Bot Commands & Callbacks Integration", () => {
     expect(afterBuy?.pokeballs).toBe(2);
     expect(afterBuy?.greatballs).toBe(2);
     expect(botCtx.client.getEditedMessages()[0]?.text).toContain(
-      "Exchanged *5 🔴 → 1 🔵 Great Ball*!",
+      "Exchanged <b>5 🔴 → 1 🔵 Great Ball</b>!",
     );
   });
 
@@ -458,19 +460,24 @@ describe("Shop Bot Commands & Callbacks Integration", () => {
       }),
     );
 
-    // /shop menu unlocks Rare Candy (can buy 3: 2*5 + 25 = 35 -> 3 candies) and Incense (can buy 2)
+    // /shop menu opens on Pokéballs tab; switching to Items tab shows Rare Candy & Incense
     await botCtx.dispatchCommand("/shop", { fromId: 108, username: "rich_balls" });
-    const menuMsg = botCtx.client.getSentMessages()[0];
-    expect(menuMsg?.text).toContain("🍬 *Rare Candy*");
+    await botCtx.dispatchCallback("shop:tab:item:108", {
+      fromId: 108,
+      username: "rich_balls",
+      messageId: 1,
+    });
+    const menuMsg = botCtx.client.getEditedMessages().at(-1);
+    expect(menuMsg?.text).toContain("🍬 <b>Rare Candy</b>");
     expect(menuMsg?.text).not.toContain("🔒 🍬");
-    expect(menuMsg?.text).toContain("(can buy 3)");
+    expect(menuMsg?.text).toContain("(max 3)");
     const buttons = getInlineButtons(menuMsg?.reply_markup);
     expect(buttons.some((b) => b.callback_data === "shop:buy:rare_candy:3:108")).toBe(true);
 
     // Direct buy Rare Candy with 0 🔴 and 2 🔵 -> spends 2 🔵
     await botCtx.dispatchCommand("/shop candy", { fromId: 108, username: "rich_balls" });
     const candyReceipt = botCtx.client.getSentMessages()[1];
-    expect(candyReceipt?.text).toContain("Exchanged *2 🔵 → 1 🍬 Rare Candy*");
+    expect(candyReceipt?.text).toContain("Exchanged <b>2 🔵 → 1 🍬 Rare Candy</b>");
 
     let updated = await botCtx.userDataSource.findUserByTelegramId(108);
     expect(updated?.pokeballs).toBe(0);
@@ -485,7 +492,7 @@ describe("Shop Bot Commands & Callbacks Integration", () => {
       messageId: 1,
     });
     const edited = botCtx.client.getEditedMessages().at(-1);
-    expect(edited?.text).toContain("Exchanged *1 🟡 (change: +2 🔵) → 1 🌿 Incense*!");
+    expect(edited?.text).toContain("Exchanged <b>1 🟡 (change: +2 🔵) → 1 🌿 Incense</b>!");
 
     updated = await botCtx.userDataSource.findUserByTelegramId(108);
     expect(updated?.pokeballs).toBe(0);

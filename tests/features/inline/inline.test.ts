@@ -46,8 +46,8 @@ describe("Inline Queries Feature", () => {
     expect(entry).toBeDefined();
     expect(entry!.type).toBe("photo");
     expect(entry!.title).toContain("Pikachu");
-    expect(entry!.caption).toContain("Pokédex Entry #25");
-    expect(entry!.caption).toContain("Base Stats:");
+    expect(entry!.caption).toContain("Pokédex #25");
+    expect(entry!.caption).toContain("Base Stats");
   });
 
   it("handles unregistered user buddy query gracefully", async () => {
@@ -119,7 +119,7 @@ describe("Inline Queries Feature", () => {
     expect(results[0]?.photo_url).toBe("https://example.com/charizard-shiny.png");
     expect(results[0]?.title).toContain("Flamez");
     expect(results[0]?.caption).toContain("Ash's Companion Buddy");
-    expect(results[0]?.caption).toContain("Wins: `10`");
+    expect(results[0]?.caption).toContain("<code>10</code>W");
     expect(results[0]?.caption).toContain("✨");
   });
 
@@ -155,10 +155,10 @@ describe("Inline Queries Feature", () => {
     expect(text).not.toContain("Snorlax");
     expect(text).not.toContain("\\.");
     expect(text).not.toContain("\\(");
-    expect(text).toContain("1. *Turtwig* (Lv.");
+    expect(text).toContain("1. <b>Turtwig</b> (Lv.");
   });
 
-  it("returns escaped Markdown in not found message when searching with special characters", async () => {
+  it("returns escaped HTML in not found message when searching with special characters", async () => {
     await bot.dispatchInlineQuery("unknown_fakemon", { fromId: 1001 });
 
     const call = bot.client.getLastCall("answerInlineQuery");
@@ -171,6 +171,6 @@ describe("Inline Queries Feature", () => {
     }>;
     expect(results[0]?.id).toBe("not_found");
     expect(results[0]?.title).toContain("No Pokémon found");
-    expect(results[0]?.input_message_content?.message_text).toContain("*unknown\\_fakemon*");
+    expect(results[0]?.input_message_content?.message_text).toContain("<b>unknown_fakemon</b>");
   });
 });

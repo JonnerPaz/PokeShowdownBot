@@ -9,7 +9,7 @@ import { ArenaError, type ArenaRoom } from "../arena/arena.types.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
 export interface BattleFeatureDeps {
   userDataSource: UserDataSource;
@@ -27,7 +27,7 @@ function formatRewardSummary(room: ArenaRoom, locale: BotLocale = "en"): string 
   if (reward.balls.ultraballs > 0) items.push(`+${reward.balls.ultraballs} 🟡 Ultra Ball`);
   if (reward.balls.masterballs > 0) items.push(`+${reward.balls.masterballs} 🟣 Master Ball`);
   if (reward.mvpCatchBoost > 0 && reward.mvpPokemonName) {
-    items.push(`⬆️ ${escapeMarkdown(reward.mvpPokemonName)} (+${reward.mvpCatchBoost})`);
+    items.push(`⬆️ ${escapeHtml(reward.mvpPokemonName)} (+${reward.mvpCatchBoost})`);
   }
 
   if (items.length === 0) return "";
@@ -51,10 +51,10 @@ export function formatArenaBattleResult(room: ArenaRoom, locale: BotLocale = "en
     const winner =
       Number(trainerA.telegramId ?? trainerA.id) === room.winnerTelegramId ? trainerA : trainerB;
     const loser = winner === trainerA ? trainerB : trainerA;
-    const winnerName = escapeMarkdown(winner.name);
-    const winnerPokemon = escapeMarkdown(BattleEngine.getActivePokemon(winner).name);
-    const loserName = escapeMarkdown(loser.name);
-    const loserPokemon = escapeMarkdown(BattleEngine.getActivePokemon(loser).name);
+    const winnerName = escapeHtml(winner.name);
+    const winnerPokemon = escapeHtml(BattleEngine.getActivePokemon(winner).name);
+    const loserName = escapeHtml(loser.name);
+    const loserPokemon = escapeHtml(BattleEngine.getActivePokemon(loser).name);
     const rewardLine = formatRewardSummary(room, locale);
     const vars = {
       winnerName,
@@ -74,10 +74,10 @@ export function formatArenaBattleResult(room: ArenaRoom, locale: BotLocale = "en
     return t(locale, "battle.resultDefault", vars);
   }
 
-  const nameA = escapeMarkdown(trainerA.name);
-  const pokemonA = escapeMarkdown(activeA.name);
-  const nameB = escapeMarkdown(trainerB.name);
-  const pokemonB = escapeMarkdown(activeB.name);
+  const nameA = escapeHtml(trainerA.name);
+  const pokemonA = escapeHtml(activeA.name);
+  const nameB = escapeHtml(trainerB.name);
+  const pokemonB = escapeHtml(activeB.name);
   return t(locale, "battle.resultDraw", {
     code: room.code,
     nameA,
@@ -116,7 +116,7 @@ export function createBattleFeature(deps: BattleFeatureDeps): Composer<AppContex
     if (!fromId) return;
 
     if (isGroupChat(ctx) && ctx.groupSettings?.battlesEnabled === false) {
-      await ctx.reply(t(locale, "settings.disabled.battles"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "settings.disabled.battles"), { parse_mode: "HTML" });
       return;
     }
 
@@ -132,11 +132,11 @@ export function createBattleFeature(deps: BattleFeatureDeps): Composer<AppContex
         rewardsEnabled: isGroupChat(ctx) ? (ctx.groupSettings?.battleRewardsEnabled ?? true) : true,
         locale,
       });
-      const trainerName = escapeMarkdown(user.username);
+      const trainerName = escapeHtml(user.username);
       const keyboard = buildArenaKeyboard(ctx, deps.webAppUrl, room.code, locale);
 
       await ctx.reply(t(locale, "battle.roomOpened", { trainerName, code: room.code }), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: keyboard,
       });
     } catch (error) {
@@ -150,7 +150,7 @@ export function createBattleFeature(deps: BattleFeatureDeps): Composer<AppContex
           if (active) {
             const keyboard = buildArenaKeyboard(ctx, deps.webAppUrl, active.code, locale);
             await ctx.reply(t(locale, "battle.alreadyInRoom", { code: active.code }), {
-              parse_mode: "Markdown",
+              parse_mode: "HTML",
               reply_markup: keyboard,
             });
             return;

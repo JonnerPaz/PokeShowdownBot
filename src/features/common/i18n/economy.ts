@@ -1,20 +1,18 @@
 export const EN_ECONOMY_MESSAGES = {
   // Inventory (/bag, /daily, /shop)
   "inventory.dailyReady": "Ready to claim! (/daily)",
-  "inventory.dailyClaimedCooldown": "Claimed (Next in {remaining})",
+  "inventory.dailyClaimedCooldown": "Claimed (next in {remaining})",
   "inventory.bagMessage":
-    "🎒 *Trainer's Bag* — @{username}\n\n" +
-    "*Pokéballs:*\n" +
-    "🔴 Pokéball: {pokeballs}\n" +
-    "🔵 Great Ball: {greatballs}\n" +
-    "🟡 Ultra Ball: {ultraballs}\n" +
-    "🟣 Master Ball: {masterballs}\n\n" +
-    "*Items:*\n" +
-    "🍬 Rare Candy: {rareCandies}\n" +
-    "🌿 Incense: {incenses}\n\n" +
-    "*Daily Reward:*\n" +
-    "🎁 Status: {dailyStatus}\n" +
-    "🔥 Streak: {streak} day(s)",
+    "🎒 <b>Trainer's Bag</b>\n" +
+    "<i>@{username}</i>\n\n" +
+    "<blockquote>🔴 Pokéball: <b>{pokeballs}</b>\n" +
+    "🔵 Great Ball: <b>{greatballs}</b>\n" +
+    "🟡 Ultra Ball: <b>{ultraballs}</b>\n" +
+    "🟣 Master Ball: <b>{masterballs}</b>\n\n" +
+    "🍬 Rare Candy: <b>{rareCandies}</b>\n" +
+    "🌿 Incense: <b>{incenses}</b></blockquote>\n\n" +
+    "🎁 <b>Daily:</b> {dailyStatus}\n" +
+    "🔥 <b>Streak:</b> {streak} day(s)",
   "inventory.dailyInFlight": "⏳ Your daily reward claim is already being processed.",
   "inventory.dailyCooldownAlert": "⏳ Next daily claim in {remaining}.",
   "inventory.dailyAlreadyClaimedAlert": "⏳ You've already claimed your daily bonus today!",
@@ -24,41 +22,44 @@ export const EN_ECONOMY_MESSAGES = {
   "inventory.dailyUltraBonus": "+{count} 🟡 Ultra Ball(s) (Streak Bonus!)",
   "inventory.dailyMasterBonus": "+{count} 🟣 Master Ball! (Milestone Reward!)",
   "inventory.dailyClaimedMessage":
-    "🎁 *Daily Reward Claimed!*\n" +
-    "🔥 *Current Streak: {streak} day(s)*\n\n" +
-    "*Received:*\n" +
-    "+{pokeballs} 🔴 Pokéballs\n" +
-    "+{greatballs} 🔵 Great Balls{bonusText}\n\n" +
-    "Come back tomorrow to keep your streak going!",
+    "🎁 <b>Daily Reward Claimed!</b>\n" +
+    "🔥 <b>Streak:</b> {streak} day(s)\n\n" +
+    "<blockquote>+{pokeballs} 🔴 Pokéballs\n" +
+    "+{greatballs} 🔵 Great Balls{bonusText}</blockquote>\n\n" +
+    "<i>Come back tomorrow to keep your streak going!</i>",
   "inventory.shopUnknownItemArg":
     "Unknown shop item. Available items: great, ultra, master, candy, incense. Use /shop to view prices.",
   "inventory.shopQtyNotNumber": "Quantity must be a positive whole number (1–{max}).",
   "inventory.shopQtyOutOfRange": "Quantity must be between 1 and {max}.",
-  "inventory.shopCanBuy": "_(can buy {count})_",
-  "inventory.shopNeedBalls": "_(need {amount} {emoji})_",
+  "inventory.shopCanBuy": "<i>(max {count})</i>",
+  "inventory.shopNeedBalls": "<i>(need {amount} {emoji})</i>",
+  "inventory.shopTabBalls": "🔴 Pokéballs",
+  "inventory.shopTabItems": "🎒 Items",
+  "inventory.shopSectionBalls": "💱 <b>Pokéballs</b>",
+  "inventory.shopSectionItems": "🎒 <b>Items</b>",
   "inventory.shopMessage":
-    "🏪 *Poké Mart* — @{username}\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "🎒 *Your Balance*\n" +
-    "🔴 Pokéball: *{pokeballs}*  |  🔵 Great: *{greatballs}*\n" +
-    "🟡 Ultra: *{ultraballs}*  |  🟣 Master: *{masterballs}*\n" +
-    "🍬 Rare Candy: *{rareCandies}*  |  🌿 Incense: *{incenses}*\n\n" +
-    "💱 *Exchange & Items*\n" +
-    "{catalogLines}\n" +
-    "━━━━━━━━━━━━━━━━━━" +
+    "🏪 <b>Poké Mart</b>\n" +
+    "<i>@{username}</i>\n\n" +
+    "<blockquote>🔴 <b>{pokeballs}</b>   🔵 <b>{greatballs}</b>   🟡 <b>{ultraballs}</b>   🟣 <b>{masterballs}</b>\n" +
+    "🍬 <b>{rareCandies}</b>   🌿 <b>{incenses}</b></blockquote>\n\n" +
+    "{catalogLines}" +
     "{statusBlock}\n" +
-    "_Higher-tier balls (🔵=5🔴, 🟡=25🔴) can also pay for items._\n" +
-    "💡 Quick buy: `/shop <great|ultra|master|candy|incense> [qty]`",
+    "<i>Higher-tier balls (🔵=5🔴, 🟡=25🔴) can pay for items.</i>\n" +
+    "💡 <code>/shop &lt;item&gt; [qty]</code>",
   "inventory.shopReceipt":
-    "✅ *Purchase Complete!* — @{username}\n" +
-    "Exchanged *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*\n\n" +
-    "🎒 *Balance:* 🔴 *{pokeballs}*  |  🔵 *{greatballs}*  |  🟡 *{ultraballs}*  |  🟣 *{masterballs}*  |  🍬 *{rareCandies}*  |  🌿 *{incenses}*",
+    "✅ <b>Purchase Complete!</b>\n" +
+    "<i>@{username}</i>\n\n" +
+    "<blockquote>Exchanged <b>{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}</b>\n\n" +
+    "🔴 <b>{pokeballs}</b>   🔵 <b>{greatballs}</b>   🟡 <b>{ultraballs}</b>   🟣 <b>{masterballs}</b>\n" +
+    "🍬 <b>{rareCandies}</b>   🌿 <b>{incenses}</b></blockquote>",
   "inventory.shopChangeSuffix": " (change: {change})",
-  "inventory.shopCloseBtn": "❌ Cancel / Close",
+  "inventory.shopCloseBtn": "❌ Close",
   "inventory.bagBtnUseCandy": "🍬 Use Rare Candy ({count})",
   "inventory.bagBtnUseIncense": "🌿 Use Incense ({count})",
   "inventory.useUsage":
-    "🎒 *Use Items*\n• `/use candy <pokemon>` — Give +1 catch & level boost to a Pokémon\n• `/use incense` — Attract a wild Pokémon in this group",
+    "🎒 <b>Use Items</b>\n\n" +
+    "<blockquote><code>/use candy &lt;pokemon&gt;</code> — +1 catch &amp; level boost\n" +
+    "<code>/use incense</code> — Attract a wild Pokémon in a group</blockquote>",
   "inventory.useNotYoursAlert": "This item menu belongs to another trainer!",
   "inventory.useNoCandy": "❌ You don't have any 🍬 Rare Candies! Buy some in /shop.",
   "inventory.useNoIncense": "❌ You don't have any 🌿 Incenses! Buy some in /shop.",
@@ -66,15 +67,16 @@ export const EN_ECONOMY_MESSAGES = {
   "inventory.useIncenseActiveEncounter":
     "⚠️ There is already a wild Pokémon active in this group! Catch or wait for it first.",
   "inventory.useIncenseCooldown":
-    "⏳ Incense is on cooldown in this group! Try again in *{remaining}*.",
+    "⏳ Incense is on cooldown in this group! Try again in <b>{remaining}</b>.",
   "inventory.useIncenseSuccess": "🌿 You lit an Incense! A wild Pokémon is approaching...",
   "inventory.useCandyNoPokemon": "You don't own any Pokémon yet!",
   "inventory.useCandyPickPrompt":
-    "🍬 *Use Rare Candy* ({count} left)\nSelect a Pokémon to grant +1 catch (`timesCaught`) and boost its level:",
+    "🍬 <b>Use Rare Candy</b> ({count} left)\nSelect a Pokémon to grant +1 catch (<code>timesCaught</code>) and boost its level:",
   "inventory.useCandyNotFound":
     '❌ You don\'t own any Pokémon named "{query}". Check /pokemons or /box.',
   "inventory.useCandySuccess":
-    "🍬 *{name}* ate a Rare Candy!\n📈 Level: *Lv. {level}* · Catches: *{timesCaught}x*{evolveNote}",
+    "🍬 <b>{name}</b> ate a Rare Candy!\n" +
+    "📈 <b>Lv. {level}</b> ({timesCaught}x catches){evolveNote}",
   "inventory.useCandyEvolveNote": "\n🧬 Ready to evolve with /evolve or turn shiny with /shiny!",
   "inventory.useCandyCancelBtn": "❌ Cancel",
   "inventory.useCandyCancelled": "🍬 Rare Candy use cancelled.",
@@ -91,9 +93,9 @@ export const EN_ECONOMY_MESSAGES = {
     "Not enough Pokéball value! Need {costAmount} 🔴 equiv. (have {current}).",
   "inventory.shopPurchasedAlert": "Purchased {rewardAmount} {itemName}!",
   "inventory.shopExchangedStatus":
-    "✅ Exchanged *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*!",
+    "✅ Exchanged <b>{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}</b>!",
   "inventory.shopClosedAlert": "Shop closed.",
-  "inventory.shopClosedMsg": "🏪 *Poké Mart closed.*",
+  "inventory.shopClosedMsg": "🏪 <b>Poké Mart closed.</b>",
 
   // Profile (/profile, /leaderboard, /buddy)
   "profile.rankChampion": "👑 Champion",
@@ -101,39 +103,35 @@ export const EN_ECONOMY_MESSAGES = {
   "profile.rankAce": "🥇 Ace Trainer",
   "profile.rankGym": "🥈 Gym Challenger",
   "profile.rankRookie": "🥉 Rookie Trainer",
-  "profile.noBuddySection": "_No buddy Pokémon assigned._ (Set one with /buddy <name>)",
+  "profile.noBuddySection": "<i>No buddy assigned. Set one with /buddy &lt;name&gt;</i>",
   "profile.buddySection":
-    "⭐ *Buddy:* {buddyName}{shinyMarker}\nLevel {level} • Caught {timesCaught}x",
+    "⭐ <b>Buddy:</b> {buddyName}{shinyMarker}\nLv. {level} ({timesCaught}x caught)",
   "profile.card":
-    "🪪 *Trainer Card* — @{username}\n" +
+    "🪪 <b>Trainer Card</b> — @{username}\n" +
     "{title}\n\n" +
-    "⚔️ *Battle Record:*\n" +
-    "• Total Battles: {totalBattles}\n" +
-    "• Record: {wins}W - {losses}L\n" +
-    "• Win Rate: {winRate}%\n\n" +
-    "🎒 *Collection:*\n" +
-    "• Owned: {owned}/{max} ({unique} unique)\n" +
-    "• Shinies: {shinies} ✨\n\n" +
+    "<blockquote>⚔️ <b>Battles:</b> {totalBattles}\n" +
+    "🏆 <b>Record:</b> {wins}W - {losses}L ({winRate}%)\n" +
+    "🎒 <b>Collection:</b> {owned}/{max} ({unique} unique)\n" +
+    "✨ <b>Shinies:</b> {shinies}</blockquote>\n\n" +
     "{buddySection}",
   "profile.leaderboardGroupOnly":
-    "🏆 The battle leaderboard is *per group*! Run `/leaderboard` inside a Telegram group chat to see that group's Top 10.",
+    "🏆 The battle leaderboard is <b>per group</b>! Run <code>/leaderboard</code> inside a Telegram group chat to see that group's Top 10.",
   "profile.leaderboardEmpty":
-    "🏆 *Battle Leaderboard — {groupTitle}* 🏆\n\n" +
-    "No battles recorded in this group yet! Challenge a friend with /battle to claim the #1 spot!",
+    "🏆 <b>Battle Leaderboard</b>\n<i>{groupTitle}</i>\n\n" +
+    "No battles recorded in this group yet! Challenge a friend with /battle to claim #1.",
   "profile.leaderboardLine":
-    "{rankLabel} *@{username}* — {wins}W / {losses}L ({winRate}% WR){buddyStr}",
-  "profile.leaderboardFooter": "\n\n📍 *Your Position:* #{rank} (@{username})",
+    "{rankLabel} <b>@{username}</b> — {wins}W/{losses}L ({winRate}%){buddyStr}",
+  "profile.leaderboardFooter": "\n\n📍 <b>Your Position:</b> #{rank} (@{username})",
   "profile.leaderboard":
-    "🏆 *Battle Leaderboard — {groupTitle}* 🏆\n" +
-    "Top trainers in this group ranked by battle victories:\n\n" +
-    "{lines}{footer}",
+    "🏆 <b>Battle Leaderboard</b>\n<i>{groupTitle}</i>\n\n" +
+    "<blockquote>{lines}</blockquote>{footer}",
   "profile.buddyPromptEmpty":
     "Please provide the name or nickname of the Pokémon you want as buddy!",
   "profile.buddyNotFound": 'You don\'t own any Pokémon named "{query}". Check your /pokemons bag!',
   "profile.buddyCurrent":
-    "⭐ *Your current buddy:* {buddyInfo}\n\nTo set or change your buddy, use:\n`/buddy <pokemon_name>`",
+    "⭐ <b>Current buddy:</b> {buddyInfo}\n\nTo set or change your buddy, use:\n<code>/buddy &lt;pokemon_name&gt;</code>",
   "profile.buddySetSuccess":
-    "⭐ Great choice! You set *{displayName}*{shinyStr} as your buddy Pokémon!",
+    "⭐ Great choice! You set <b>{displayName}</b>{shinyStr} as your buddy Pokémon!",
 
   // Pokedex (/pokedex)
   "pokedex.askPrompt": "Which Pokemon do you want to look up? Send its name or Pokédex number:",
@@ -143,56 +141,49 @@ export const EN_ECONOMY_MESSAGES = {
   "pokedex.ownedStatus": "✅ In your bag (Caught: {timesCaught}x{shinyTag})",
   "pokedex.shinyTag": " ✨Shiny",
   "pokedex.notOwnedStatus": "⚪ Not yet in your collection",
-  "pokedex.entryTitle": "📖 *Pokédex Entry #{id}*",
-  "pokedex.typeLabel": "*Type:* {types}",
-  "pokedex.heightWeightLabel": "*Height:* {height}m | *Weight:* {weight}kg",
-  "pokedex.abilityLabel": "*Ability:* {ability}",
-  "pokedex.statusLabel": "*Status:* {status}",
-  "pokedex.baseStatsHeader": "📊 *Base Stats:*",
+  "pokedex.entryTitle": "📖 <b>Pokédex #{id}</b>",
+  "pokedex.typeLabel": "<b>Type:</b> {types}",
+  "pokedex.heightWeightLabel": "<b>Size:</b> {height}m | {weight}kg",
+  "pokedex.abilityLabel": "<b>Ability:</b> {ability}",
+  "pokedex.statusLabel": "<b>Status:</b> {status}",
+  "pokedex.baseStatsHeader": "📊 <b>Base Stats</b>",
   "pokedex.statHp": "HP",
   "pokedex.statAttack": "Attack",
   "pokedex.statDefense": "Defense",
   "pokedex.statSpAtk": "Sp.Atk",
   "pokedex.statSpDef": "Sp.Def",
   "pokedex.statSpeed": "Speed",
-  "pokedex.totalLabel": "*Total:* {total}",
+  "pokedex.totalLabel": "<b>Total:</b> {total}",
 
   // Inline (@bot queries)
   "inline.noFlavorText": "No Pokédex description available.",
   "inline.pokedexCard":
-    "📖 *Pokédex Entry #{id}: {titleName}*\n" +
-    "────────────────────────\n" +
-    "🏷️ *Type:* {types}\n" +
-    "🛡️ *Ability:* {ability}\n" +
-    "📏 *Height:* {height} m | ⚖️ *Weight:* {weight} kg\n" +
-    "────────────────────────\n" +
-    "📊 *Base Stats:*\n" +
-    "• HP: `{hp}` | Atk: `{atk}` | Def: `{def}`\n" +
-    "• Sp.Atk: `{spa}` | Sp.Def: `{spd}` | Spe: `{spe}`\n" +
-    "────────────────────────\n" +
-    "💬 *Lore:*\n" +
-    "_{flavorText}_\n\n" +
-    "🎮 _Play with Pokémon on @PokeShowdownBot!_",
+    "📖 <b>Pokédex #{id}: {titleName}</b>\n\n" +
+    "<blockquote>🏷️ <b>Type:</b> {types}\n" +
+    "🛡️ <b>Ability:</b> {ability}\n" +
+    "📏 <b>Size:</b> {height} m | {weight} kg</blockquote>\n\n" +
+    "📊 <b>Base Stats</b>\n" +
+    "<blockquote>HP <code>{hp}</code>  Atk <code>{atk}</code>  Def <code>{def}</code>\n" +
+    "SpA <code>{spa}</code>  SpD <code>{spd}</code>  Spe <code>{spe}</code></blockquote>\n\n" +
+    "<blockquote expandable><i>{flavorText}</i></blockquote>\n\n" +
+    "🎮 <i>Play on @PokeShowdownBot</i>",
   "inline.winRateNone": "N/A (0 battles)",
   "inline.buddyCard":
-    "⭐ *Trainer {username}'s Companion Buddy* ⭐\n" +
-    "────────────────────────\n" +
-    "🐾 *{displayName}*{shinyBadge} (Lv. {level})\n" +
-    "🏷️ *Type:* {types}\n" +
-    "🛡️ *Ability:* {ability}\n" +
-    "🎯 *Times Caught:* {timesCaught}x\n" +
-    "────────────────────────\n" +
-    "⚔️ *Trainer Battle Record:*\n" +
-    "🏆 Wins: `{wins}` | ❌ Losses: `{losses}` | 📈 Win Rate: `{winRate}`\n\n" +
-    "🎮 _Battle and collect with @PokeShowdownBot!_",
-  "inline.teamEmpty": "🎒 *Trainer {username}'s Party*\n\n_No Pokémon caught yet!_",
-  "inline.teamNoActive": "🎒 *Trainer {username}'s Party*\n\n_No active Pokémon in battle party!_",
+    "⭐ <b>{username}'s Companion Buddy</b>\n\n" +
+    "<blockquote>🐾 <b>{displayName}</b>{shinyBadge} (Lv. {level})\n" +
+    "🏷️ <b>Type:</b> {types}\n" +
+    "🛡️ <b>Ability:</b> {ability}\n" +
+    "🎯 <b>Caught:</b> {timesCaught}x</blockquote>\n\n" +
+    "⚔️ <b>Battle Record</b>\n" +
+    "<blockquote>🏆 <code>{wins}</code>W  ❌ <code>{losses}</code>L  📈 <code>{winRate}</code></blockquote>\n\n" +
+    "🎮 <i>Play on @PokeShowdownBot</i>",
+  "inline.teamEmpty": "🎒 <b>{username}'s Party</b>\n\n<i>No Pokémon caught yet!</i>",
+  "inline.teamNoActive":
+    "🎒 <b>{username}'s Party</b>\n\n<i>No active Pokémon in battle party!</i>",
   "inline.teamCard":
-    "🎒 *Trainer {username}'s Active Party* ({owned} owned)\n" +
-    "────────────────────────\n" +
-    "{lines}\n" +
-    "────────────────────────\n" +
-    "🎮 _Play on Telegram: @PokeShowdownBot_",
+    "🎒 <b>{username}'s Active Party</b> ({owned} owned)\n\n" +
+    "<blockquote>{lines}</blockquote>\n\n" +
+    "🎮 <i>Play on @PokeShowdownBot</i>",
   "inline.unregisteredTitle": "⚠️ You are not registered yet!",
   "inline.unregisteredDesc": "Start your adventure with @PokeShowdownBot first.",
   "inline.unregisteredText":
@@ -208,15 +199,19 @@ export const EN_ECONOMY_MESSAGES = {
   "inline.notFoundTitle": '🔍 No Pokémon found for "{query}"',
   "inline.notFoundDesc": "Try searching by exact name (e.g. 'pikachu') or national ID (e.g. '25').",
   "inline.notFoundText":
-    'Could not find a Pokémon matching "*{escapedQuery}*".\nTry searching for names like `pikachu`, `charizard`, or ID numbers like `25`.',
+    'Could not find a Pokémon matching "<b>{escapedQuery}</b>".\nTry searching for names like <code>pikachu</code>, <code>charizard</code>, or ID numbers like <code>25</code>.',
   "inline.quickBuddyTitle": "⭐ Share Companion: {name}",
-  "inline.quickBuddyDesc": "Lv. {level} • Tap to share into chat",
+  "inline.quickBuddyDesc": "Lv. {level} — Tap to share into chat",
   "inline.quickTeamTitle": "🎒 Share Party ({owned} Pokémon)",
   "inline.quickTeamDesc": "Tap to share your Pokémon roster in this chat",
   "inline.guideTitle": "🔍 Search Any Pokémon in Pokédex",
   "inline.guideDesc": "Type '@PokeShowdownBot <name>' (e.g. @PokeShowdownBot pikachu)",
   "inline.guideText":
-    "💡 *How to use Pokédex Inline Search:*\n\nType `@PokeShowdownBot <name>` in any chat to preview and share stats!\n\nExamples:\n• `@PokeShowdownBot pikachu`\n• `@PokeShowdownBot charizard`\n• `@PokeShowdownBot buddy`",
+    "💡 <b>How to use Pokédex Inline Search</b>\n\n" +
+    "Type <code>@PokeShowdownBot &lt;name&gt;</code> in any chat to preview and share stats!\n\n" +
+    "<blockquote><code>@PokeShowdownBot pikachu</code>\n" +
+    "<code>@PokeShowdownBot charizard</code>\n" +
+    "<code>@PokeShowdownBot buddy</code></blockquote>",
 } as const;
 
 export type EconomyMessageKey = keyof typeof EN_ECONOMY_MESSAGES;
@@ -224,20 +219,18 @@ export type EconomyMessageKey = keyof typeof EN_ECONOMY_MESSAGES;
 export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   // Inventory (/bag, /daily, /shop)
   "inventory.dailyReady": "¡Lista para reclamar! (/diario)",
-  "inventory.dailyClaimedCooldown": "Reclamada (Siguiente en {remaining})",
+  "inventory.dailyClaimedCooldown": "Reclamada (siguiente en {remaining})",
   "inventory.bagMessage":
-    "🎒 *Mochila de Entrenador* — @{username}\n\n" +
-    "*Pokéballs:*\n" +
-    "🔴 Pokéball: {pokeballs}\n" +
-    "🔵 Great Ball: {greatballs}\n" +
-    "🟡 Ultra Ball: {ultraballs}\n" +
-    "🟣 Master Ball: {masterballs}\n\n" +
-    "*Objetos:*\n" +
-    "🍬 Caramelo Raro: {rareCandies}\n" +
-    "🌿 Incienso: {incenses}\n\n" +
-    "*Recompensa diaria:*\n" +
-    "🎁 Estado: {dailyStatus}\n" +
-    "🔥 Racha: {streak} día(s)",
+    "🎒 <b>Mochila de Entrenador</b>\n" +
+    "<i>@{username}</i>\n\n" +
+    "<blockquote>🔴 Pokéball: <b>{pokeballs}</b>\n" +
+    "🔵 Great Ball: <b>{greatballs}</b>\n" +
+    "🟡 Ultra Ball: <b>{ultraballs}</b>\n" +
+    "🟣 Master Ball: <b>{masterballs}</b>\n\n" +
+    "🍬 Caramelo Raro: <b>{rareCandies}</b>\n" +
+    "🌿 Incienso: <b>{incenses}</b></blockquote>\n\n" +
+    "🎁 <b>Diario:</b> {dailyStatus}\n" +
+    "🔥 <b>Racha:</b> {streak} día(s)",
   "inventory.dailyInFlight": "⏳ Tu recompensa diaria ya se está procesando.",
   "inventory.dailyCooldownAlert": "⏳ Próxima recompensa diaria en {remaining}.",
   "inventory.dailyAlreadyClaimedAlert": "⏳ ¡Ya reclamaste tu bono diario hoy!",
@@ -247,41 +240,44 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   "inventory.dailyUltraBonus": "+{count} 🟡 Ultra Ball(s) (¡Bono de racha!)",
   "inventory.dailyMasterBonus": "+{count} 🟣 Master Ball! (¡Recompensa de hito!)",
   "inventory.dailyClaimedMessage":
-    "🎁 *¡Recompensa diaria reclamada!*\n" +
-    "🔥 *Racha actual: {streak} día(s)*\n\n" +
-    "*Recibido:*\n" +
-    "+{pokeballs} 🔴 Pokéballs\n" +
-    "+{greatballs} 🔵 Great Balls{bonusText}\n\n" +
-    "¡Vuelve mañana para mantener tu racha!",
+    "🎁 <b>¡Recompensa diaria reclamada!</b>\n" +
+    "🔥 <b>Racha:</b> {streak} día(s)\n\n" +
+    "<blockquote>+{pokeballs} 🔴 Pokéballs\n" +
+    "+{greatballs} 🔵 Great Balls{bonusText}</blockquote>\n\n" +
+    "<i>¡Vuelve mañana para mantener tu racha!</i>",
   "inventory.shopUnknownItemArg":
     "Artículo desconocido. Disponibles: great, ultra, master, candy, incense. Usa /tienda para ver precios.",
   "inventory.shopQtyNotNumber": "La cantidad debe ser un número entero positivo (1–{max}).",
   "inventory.shopQtyOutOfRange": "La cantidad debe estar entre 1 y {max}.",
-  "inventory.shopCanBuy": "_(puedes comprar {count})_",
-  "inventory.shopNeedBalls": "_(necesitas {amount} {emoji})_",
+  "inventory.shopCanBuy": "<i>(máx. {count})</i>",
+  "inventory.shopNeedBalls": "<i>(necesitas {amount} {emoji})</i>",
+  "inventory.shopTabBalls": "🔴 Pokéballs",
+  "inventory.shopTabItems": "🎒 Objetos",
+  "inventory.shopSectionBalls": "💱 <b>Pokéballs</b>",
+  "inventory.shopSectionItems": "🎒 <b>Objetos</b>",
   "inventory.shopMessage":
-    "🏪 *Tienda Poké* — @{username}\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "🎒 *Tu saldo*\n" +
-    "🔴 Pokéball: *{pokeballs}*  |  🔵 Great: *{greatballs}*\n" +
-    "🟡 Ultra: *{ultraballs}*  |  🟣 Master: *{masterballs}*\n" +
-    "🍬 Caramelo Raro: *{rareCandies}*  |  🌿 Incienso: *{incenses}*\n\n" +
-    "💱 *Canje de Pokéballs y Objetos*\n" +
-    "{catalogLines}\n" +
-    "━━━━━━━━━━━━━━━━━━" +
+    "🏪 <b>Tienda Poké</b>\n" +
+    "<i>@{username}</i>\n\n" +
+    "<blockquote>🔴 <b>{pokeballs}</b>   🔵 <b>{greatballs}</b>   🟡 <b>{ultraballs}</b>   🟣 <b>{masterballs}</b>\n" +
+    "🍬 <b>{rareCandies}</b>   🌿 <b>{incenses}</b></blockquote>\n\n" +
+    "{catalogLines}" +
     "{statusBlock}\n" +
-    "_Las balls superiores (🔵=5🔴, 🟡=25🔴) también sirven para pagar objetos._\n" +
-    "💡 Compra rápida: `/tienda <great|ultra|master|candy|incense> [cant]`",
+    "<i>Las balls superiores (🔵=5🔴, 🟡=25🔴) sirven para pagar objetos.</i>\n" +
+    "💡 <code>/tienda &lt;item&gt; [cant]</code>",
   "inventory.shopReceipt":
-    "✅ *¡Compra completada!* — @{username}\n" +
-    "Canjeaste *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*\n\n" +
-    "🎒 *Saldo:* 🔴 *{pokeballs}*  |  🔵 *{greatballs}*  |  🟡 *{ultraballs}*  |  🟣 *{masterballs}*  |  🍬 *{rareCandies}*  |  🌿 *{incenses}*",
+    "✅ <b>¡Compra completada!</b>\n" +
+    "<i>@{username}</i>\n\n" +
+    "<blockquote>Canjeaste <b>{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}</b>\n\n" +
+    "🔴 <b>{pokeballs}</b>   🔵 <b>{greatballs}</b>   🟡 <b>{ultraballs}</b>   🟣 <b>{masterballs}</b>\n" +
+    "🍬 <b>{rareCandies}</b>   🌿 <b>{incenses}</b></blockquote>",
   "inventory.shopChangeSuffix": " (cambio: {change})",
-  "inventory.shopCloseBtn": "❌ Cancelar / Cerrar",
+  "inventory.shopCloseBtn": "❌ Cerrar",
   "inventory.bagBtnUseCandy": "🍬 Usar Caramelo Raro ({count})",
   "inventory.bagBtnUseIncense": "🌿 Usar Incienso ({count})",
   "inventory.useUsage":
-    "🎒 *Usar Objetos*\n• `/usar caramelo <pokemon>` — Da +1 captura y sube nivel a un Pokémon\n• `/usar incienso` — Atrae un Pokémon salvaje en este grupo",
+    "🎒 <b>Usar Objetos</b>\n\n" +
+    "<blockquote><code>/usar caramelo &lt;pokemon&gt;</code> — +1 captura y nivel\n" +
+    "<code>/usar incienso</code> — Atrae un Pokémon salvaje en un grupo</blockquote>",
   "inventory.useNotYoursAlert": "¡Este menú de objetos pertenece a otro entrenador!",
   "inventory.useNoCandy": "❌ ¡No tienes 🍬 Caramelos Raros! Cómpralos en /tienda.",
   "inventory.useNoIncense": "❌ ¡No tienes 🌿 Inciensos! Cómpralos en /tienda.",
@@ -290,15 +286,16 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   "inventory.useIncenseActiveEncounter":
     "⚠️ ¡Ya hay un Pokémon salvaje activo en este grupo! Atrápalo o espera primero.",
   "inventory.useIncenseCooldown":
-    "⏳ ¡El Incienso está en enfriamiento en este grupo! Inténtalo de nuevo en *{remaining}*.",
+    "⏳ ¡El Incienso está en enfriamiento en este grupo! Inténtalo de nuevo en <b>{remaining}</b>.",
   "inventory.useIncenseSuccess": "🌿 ¡Encendiste un Incienso! Un Pokémon salvaje se acerca...",
   "inventory.useCandyNoPokemon": "¡Todavía no tienes ningún Pokémon!",
   "inventory.useCandyPickPrompt":
-    "🍬 *Usar Caramelo Raro* ({count} disponibles)\nElige un Pokémon para darle +1 captura (`timesCaught`) y subir su nivel:",
+    "🍬 <b>Usar Caramelo Raro</b> ({count} disponibles)\nElige un Pokémon para darle +1 captura (<code>timesCaught</code>) y subir su nivel:",
   "inventory.useCandyNotFound":
     '❌ No tienes ningún Pokémon llamado "{query}". Revisa /pokemons o /caja.',
   "inventory.useCandySuccess":
-    "🍬 ¡*{name}* comió un Caramelo Raro!\n📈 Nivel: *Nv. {level}* · Capturas: *{timesCaught}x*{evolveNote}",
+    "🍬 ¡<b>{name}</b> comió un Caramelo Raro!\n" +
+    "📈 <b>Nv. {level}</b> ({timesCaught}x capturas){evolveNote}",
   "inventory.useCandyEvolveNote":
     "\n🧬 ¡Listo para evolucionar con /evolucionar o hacerlo shiny con /brillante!",
   "inventory.useCandyCancelBtn": "❌ Cancelar",
@@ -316,9 +313,9 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
     "¡Saldo equivalente insuficiente! Necesitas {costAmount} 🔴 equiv. (tienes {current}).",
   "inventory.shopPurchasedAlert": "¡Compraste {rewardAmount} {itemName}!",
   "inventory.shopExchangedStatus":
-    "✅ ¡Canjeaste *{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}*!",
+    "✅ ¡Canjeaste <b>{paymentText} → {rewardAmount} {rewardEmoji} {itemLabel}</b>!",
   "inventory.shopClosedAlert": "Tienda cerrada.",
-  "inventory.shopClosedMsg": "🏪 *Tienda Poké cerrada.*",
+  "inventory.shopClosedMsg": "🏪 <b>Tienda Poké cerrada.</b>",
 
   // Profile (/profile, /leaderboard, /buddy)
   "profile.rankChampion": "👑 Campeón",
@@ -327,40 +324,35 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   "profile.rankGym": "🥈 Retador de Gimnasio",
   "profile.rankRookie": "🥉 Entrenador Novato",
   "profile.noBuddySection":
-    "_Sin Pokémon compañero asignado._ (Asigna uno con /companero <nombre>)",
+    "<i>Sin compañero asignado. Asigna uno con /companero &lt;nombre&gt;</i>",
   "profile.buddySection":
-    "⭐ *Compañero:* {buddyName}{shinyMarker}\nNivel {level} • Capturado {timesCaught}x",
+    "⭐ <b>Compañero:</b> {buddyName}{shinyMarker}\nNv. {level} ({timesCaught}x capturado)",
   "profile.card":
-    "🪪 *Tarjeta de Entrenador* — @{username}\n" +
+    "🪪 <b>Tarjeta de Entrenador</b> — @{username}\n" +
     "{title}\n\n" +
-    "⚔️ *Historial de Combates:*\n" +
-    "• Combates totales: {totalBattles}\n" +
-    "• Récord: {wins}V - {losses}D\n" +
-    "• Porcentaje de victoria: {winRate}%\n\n" +
-    "🎒 *Colección:*\n" +
-    "• Obtenidos: {owned}/{max} ({unique} únicos)\n" +
-    "• Shinies: {shinies} ✨\n\n" +
+    "<blockquote>⚔️ <b>Combates:</b> {totalBattles}\n" +
+    "🏆 <b>Récord:</b> {wins}V - {losses}D ({winRate}%)\n" +
+    "🎒 <b>Colección:</b> {owned}/{max} ({unique} únicos)\n" +
+    "✨ <b>Shinies:</b> {shinies}</blockquote>\n\n" +
     "{buddySection}",
   "profile.leaderboardGroupOnly":
-    "🏆 ¡La tabla de clasificación es *por grupo*! Ejecuta `/ranking` dentro de un grupo de Telegram para ver el Top 10 de ese grupo.",
+    "🏆 ¡La tabla de clasificación es <b>por grupo</b>! Ejecuta <code>/ranking</code> dentro de un grupo de Telegram para ver el Top 10 de ese grupo.",
   "profile.leaderboardEmpty":
-    "🏆 *Clasificación — {groupTitle}* 🏆\n\n" +
+    "🏆 <b>Clasificación</b>\n<i>{groupTitle}</i>\n\n" +
     "¡Aún no hay combates registrados en este grupo! Reta a un amigo con /batalla para tomar el puesto #1.",
   "profile.leaderboardLine":
-    "{rankLabel} *@{username}* — {wins}V / {losses}D ({winRate}% WR){buddyStr}",
-  "profile.leaderboardFooter": "\n\n📍 *Tu posición:* #{rank} (@{username})",
+    "{rankLabel} <b>@{username}</b> — {wins}V/{losses}D ({winRate}%){buddyStr}",
+  "profile.leaderboardFooter": "\n\n📍 <b>Tu posición:</b> #{rank} (@{username})",
   "profile.leaderboard":
-    "🏆 *Clasificación — {groupTitle}* 🏆\n" +
-    "Mejores entrenadores del grupo ordenados por victorias:\n\n" +
-    "{lines}{footer}",
+    "🏆 <b>Clasificación</b>\n<i>{groupTitle}</i>\n\n" + "<blockquote>{lines}</blockquote>{footer}",
   "profile.buddyPromptEmpty":
     "¡Por favor indica el nombre o apodo del Pokémon que quieres como compañero!",
   "profile.buddyNotFound":
     'No tienes ningún Pokémon llamado "{query}". ¡Revisa tu equipo en /pokemons!',
   "profile.buddyCurrent":
-    "⭐ *Tu compañero actual:* {buddyInfo}\n\nPara asignar o cambiar tu compañero, usa:\n`/companero <nombre_pokemon>`",
+    "⭐ <b>Compañero actual:</b> {buddyInfo}\n\nPara asignar o cambiar tu compañero, usa:\n<code>/companero &lt;nombre_pokemon&gt;</code>",
   "profile.buddySetSuccess":
-    "⭐ ¡Gran elección! Has elegido a *{displayName}*{shinyStr} como tu Pokémon compañero.",
+    "⭐ ¡Gran elección! Has elegido a <b>{displayName}</b>{shinyStr} como tu Pokémon compañero.",
 
   // Pokedex (/pokedex)
   "pokedex.askPrompt": "¿Qué Pokémon quieres consultar? Envía su nombre o número de Pokédex:",
@@ -370,57 +362,49 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   "pokedex.ownedStatus": "✅ En tu colección (Capturado: {timesCaught}x{shinyTag})",
   "pokedex.shinyTag": " ✨Shiny",
   "pokedex.notOwnedStatus": "⚪ Aún no está en tu colección",
-  "pokedex.entryTitle": "📖 *Entrada Pokédex #{id}*",
-  "pokedex.typeLabel": "*Tipo:* {types}",
-  "pokedex.heightWeightLabel": "*Altura:* {height}m | *Peso:* {weight}kg",
-  "pokedex.abilityLabel": "*Habilidad:* {ability}",
-  "pokedex.statusLabel": "*Estado:* {status}",
-  "pokedex.baseStatsHeader": "📊 *Estadísticas base:*",
+  "pokedex.entryTitle": "📖 <b>Pokédex #{id}</b>",
+  "pokedex.typeLabel": "<b>Tipo:</b> {types}",
+  "pokedex.heightWeightLabel": "<b>Tamaño:</b> {height}m | {weight}kg",
+  "pokedex.abilityLabel": "<b>Habilidad:</b> {ability}",
+  "pokedex.statusLabel": "<b>Estado:</b> {status}",
+  "pokedex.baseStatsHeader": "📊 <b>Estadísticas base</b>",
   "pokedex.statHp": "PS",
   "pokedex.statAttack": "Ataque",
   "pokedex.statDefense": "Defensa",
   "pokedex.statSpAtk": "At.Esp",
   "pokedex.statSpDef": "Def.Esp",
   "pokedex.statSpeed": "Veloc.",
-  "pokedex.totalLabel": "*Total:* {total}",
+  "pokedex.totalLabel": "<b>Total:</b> {total}",
 
   // Inline (@bot queries)
   "inline.noFlavorText": "No hay descripción de Pokédex disponible.",
   "inline.pokedexCard":
-    "📖 *Entrada Pokédex #{id}: {titleName}*\n" +
-    "────────────────────────\n" +
-    "🏷️ *Tipo:* {types}\n" +
-    "🛡️ *Habilidad:* {ability}\n" +
-    "📏 *Altura:* {height} m | ⚖️ *Peso:* {weight} kg\n" +
-    "────────────────────────\n" +
-    "📊 *Estadísticas base:*\n" +
-    "• PS: `{hp}` | Atq: `{atk}` | Def: `{def}`\n" +
-    "• At.Esp: `{spa}` | Def.Esp: `{spd}` | Vel: `{spe}`\n" +
-    "────────────────────────\n" +
-    "💬 *Descripción:*\n" +
-    "_{flavorText}_\n\n" +
-    "🎮 _¡Juega con Pokémon en @PokeShowdownBot!_",
+    "📖 <b>Pokédex #{id}: {titleName}</b>\n\n" +
+    "<blockquote>🏷️ <b>Tipo:</b> {types}\n" +
+    "🛡️ <b>Habilidad:</b> {ability}\n" +
+    "📏 <b>Tamaño:</b> {height} m | {weight} kg</blockquote>\n\n" +
+    "📊 <b>Estadísticas base</b>\n" +
+    "<blockquote>PS <code>{hp}</code>  Atq <code>{atk}</code>  Def <code>{def}</code>\n" +
+    "AtE <code>{spa}</code>  DfE <code>{spd}</code>  Vel <code>{spe}</code></blockquote>\n\n" +
+    "<blockquote expandable><i>{flavorText}</i></blockquote>\n\n" +
+    "🎮 <i>Juega en @PokeShowdownBot</i>",
   "inline.winRateNone": "N/D (0 combates)",
   "inline.buddyCard":
-    "⭐ *Compañero del Entrenador {username}* ⭐\n" +
-    "────────────────────────\n" +
-    "🐾 *{displayName}*{shinyBadge} (Nv. {level})\n" +
-    "🏷️ *Tipo:* {types}\n" +
-    "🛡️ *Habilidad:* {ability}\n" +
-    "🎯 *Veces capturado:* {timesCaught}x\n" +
-    "────────────────────────\n" +
-    "⚔️ *Historial de Combates:*\n" +
-    "🏆 Victorias: `{wins}` | ❌ Derrotas: `{losses}` | 📈 Win Rate: `{winRate}`\n\n" +
-    "🎮 _¡Combate y colecciona en @PokeShowdownBot!_",
-  "inline.teamEmpty": "🎒 *Equipo de {username}*\n\n_¡Aún no ha capturado Pokémon!_",
+    "⭐ <b>Compañero de {username}</b>\n\n" +
+    "<blockquote>🐾 <b>{displayName}</b>{shinyBadge} (Nv. {level})\n" +
+    "🏷️ <b>Tipo:</b> {types}\n" +
+    "🛡️ <b>Habilidad:</b> {ability}\n" +
+    "🎯 <b>Capturado:</b> {timesCaught}x</blockquote>\n\n" +
+    "⚔️ <b>Historial de Combates</b>\n" +
+    "<blockquote>🏆 <code>{wins}</code>V  ❌ <code>{losses}</code>D  📈 <code>{winRate}</code></blockquote>\n\n" +
+    "🎮 <i>Juega en @PokeShowdownBot</i>",
+  "inline.teamEmpty": "🎒 <b>Equipo de {username}</b>\n\n<i>¡Aún no ha capturado Pokémon!</i>",
   "inline.teamNoActive":
-    "🎒 *Equipo de {username}*\n\n_¡Sin Pokémon activos en el equipo de combate!_",
+    "🎒 <b>Equipo de {username}</b>\n\n<i>¡Sin Pokémon activos en el equipo de combate!</i>",
   "inline.teamCard":
-    "🎒 *Equipo activo de {username}* ({owned} obtenidos)\n" +
-    "────────────────────────\n" +
-    "{lines}\n" +
-    "────────────────────────\n" +
-    "🎮 _Juega en Telegram: @PokeShowdownBot_",
+    "🎒 <b>Equipo activo de {username}</b> ({owned} obtenidos)\n\n" +
+    "<blockquote>{lines}</blockquote>\n\n" +
+    "🎮 <i>Juega en @PokeShowdownBot</i>",
   "inline.unregisteredTitle": "⚠️ ¡Aún no estás registrado!",
   "inline.unregisteredDesc": "Comienza tu aventura con @PokeShowdownBot primero.",
   "inline.unregisteredText":
@@ -437,13 +421,17 @@ export const ES_ECONOMY_MESSAGES: Record<EconomyMessageKey, string> = {
   "inline.notFoundDesc":
     "Prueba buscando por nombre exacto (ej. 'pikachu') o ID nacional (ej. '25').",
   "inline.notFoundText":
-    'No se encontró ningún Pokémon para "*{escapedQuery}*".\nPrueba buscando nombres como `pikachu`, `charizard`, o números de ID como `25`.',
+    'No se encontró ningún Pokémon para "<b>{escapedQuery}</b>".\nPrueba buscando nombres como <code>pikachu</code>, <code>charizard</code>, o números de ID como <code>25</code>.',
   "inline.quickBuddyTitle": "⭐ Compartir compañero: {name}",
-  "inline.quickBuddyDesc": "Nv. {level} • Toca para compartir en el chat",
+  "inline.quickBuddyDesc": "Nv. {level} — Toca para compartir en el chat",
   "inline.quickTeamTitle": "🎒 Compartir equipo ({owned} Pokémon)",
   "inline.quickTeamDesc": "Toca para compartir tu equipo Pokémon en este chat",
   "inline.guideTitle": "🔍 Buscar cualquier Pokémon en la Pokédex",
   "inline.guideDesc": "Escribe '@PokeShowdownBot <nombre>' (ej. @PokeShowdownBot pikachu)",
   "inline.guideText":
-    "💡 *Cómo usar la Pokédex Inline:*\n\nEscribe `@PokeShowdownBot <nombre>` en cualquier chat para ver y compartir estadísticas.\n\nEjemplos:\n• `@PokeShowdownBot pikachu`\n• `@PokeShowdownBot charizard`\n• `@PokeShowdownBot companero`",
+    "💡 <b>Cómo usar la Pokédex Inline</b>\n\n" +
+    "Escribe <code>@PokeShowdownBot &lt;nombre&gt;</code> en cualquier chat para ver y compartir estadísticas.\n\n" +
+    "<blockquote><code>@PokeShowdownBot pikachu</code>\n" +
+    "<code>@PokeShowdownBot charizard</code>\n" +
+    "<code>@PokeShowdownBot companero</code></blockquote>",
 };

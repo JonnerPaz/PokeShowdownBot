@@ -40,8 +40,8 @@ describe("Shop Items & /use Integration (Rare Candy & Incense)", () => {
     client.clear();
     await dispatchCommand("/bag", { fromId: userId, username: "red" });
     const bagMsg = client.getSentMessages().at(-1);
-    expect(bagMsg?.text).toContain("Rare Candy: 1");
-    expect(bagMsg?.text).toContain("Incense: 1");
+    expect(bagMsg?.text).toContain("Rare Candy: <b>1</b>");
+    expect(bagMsg?.text).toContain("Incense: <b>1</b>");
   });
 
   it("consumes Rare Candy with /use candy <name> and picker callback", async () => {
@@ -63,7 +63,7 @@ describe("Shop Items & /use Integration (Rare Candy & Incense)", () => {
     // 1. Direct command /use candy charmander
     await dispatchCommand("/use candy charmander", { fromId: userId, username: "blue" });
     expect(client.getSentMessages().at(-1)?.text).toContain("ate a Rare Candy");
-    expect(client.getSentMessages().at(-1)?.text).toContain("Catches: *3x*");
+    expect(client.getSentMessages().at(-1)?.text).toContain("(3x catches)");
     expect(client.getSentMessages().at(-1)?.text).toContain("Ready to evolve");
 
     let user = await userDataSource.findUserByTelegramId(userId);

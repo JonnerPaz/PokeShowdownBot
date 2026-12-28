@@ -8,7 +8,7 @@ import {
   formatInlineTeamCard,
 } from "./inline.service.js";
 import { resolveLocale, t } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { getPokemonFrontSprite, getPokemonLevel } from "../pokemon/pokemon.service.js";
 
 const FALLBACK_BUDDY_SPRITE =
@@ -77,7 +77,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
             title,
             description: t(locale, "inline.buddyResultDesc", { username: user.username }),
             caption: cardText,
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           }),
         ],
         { cache_time: 10, is_personal: true },
@@ -114,7 +114,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
             {
               description: t(locale, "inline.teamResultDesc", { owned: user.pokemons.length }),
             },
-          ).text(teamCard, { parse_mode: "Markdown" }),
+          ).text(teamCard, { parse_mode: "HTML" }),
         ],
         { cache_time: 10, is_personal: true },
       );
@@ -140,7 +140,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
                   title,
                   description,
                   caption: cardText,
-                  parse_mode: "Markdown",
+                  parse_mode: "HTML",
                 }),
               ],
               { cache_time: 300 },
@@ -150,7 +150,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
               [
                 InlineQueryResultBuilder.article(`pkdx_${entry.id}`, title, {
                   description,
-                }).text(cardText, { parse_mode: "Markdown" }),
+                }).text(cardText, { parse_mode: "HTML" }),
               ],
               { cache_time: 300 },
             );
@@ -162,7 +162,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
       }
 
       // No entry found
-      const escapedQuery = escapeMarkdown(rawQuery);
+      const escapedQuery = escapeHtml(rawQuery);
       await ctx.answerInlineQuery(
         [
           InlineQueryResultBuilder.article(
@@ -171,7 +171,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
             {
               description: t(locale, "inline.notFoundDesc"),
             },
-          ).text(t(locale, "inline.notFoundText", { escapedQuery }), { parse_mode: "Markdown" }),
+          ).text(t(locale, "inline.notFoundText", { escapedQuery }), { parse_mode: "HTML" }),
         ],
         { cache_time: 60 },
       );
@@ -199,7 +199,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
               level: getPokemonLevel(buddy.timesCaught),
             }),
             caption: formatInlineBuddyCard(user, buddy, locale),
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           }),
         );
       }
@@ -213,14 +213,14 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
           {
             description: t(locale, "inline.quickTeamDesc"),
           },
-        ).text(formatInlineTeamCard(user, locale), { parse_mode: "Markdown" }),
+        ).text(formatInlineTeamCard(user, locale), { parse_mode: "HTML" }),
       );
     }
 
     results.push(
       InlineQueryResultBuilder.article("guide_search", t(locale, "inline.guideTitle"), {
         description: t(locale, "inline.guideDesc"),
-      }).text(t(locale, "inline.guideText"), { parse_mode: "Markdown" }),
+      }).text(t(locale, "inline.guideText"), { parse_mode: "HTML" }),
     );
 
     await ctx.answerInlineQuery(results, { cache_time: 10, is_personal: true });

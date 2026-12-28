@@ -52,14 +52,41 @@ export function createSettingsKeyboard(
   }
 
   if (tab === "spawns") {
-    kb.text(
-      t(locale, "settings.btnPeriodic", {
-        state: stateBadge(group.scheduledSpawnsEnabled, locale),
-      }),
-      `cfg:set:periodic:${group.scheduledSpawnsEnabled ? "0" : "1"}`,
-    ).row();
+    return kb
+      .text(
+        t(locale, "settings.btnPeriodic", {
+          state: stateBadge(group.scheduledSpawnsEnabled, locale),
+        }),
+        `cfg:set:periodic:${group.scheduledSpawnsEnabled ? "0" : "1"}`,
+      )
+      .row()
+      .text(
+        t(locale, "settings.btnActivity", {
+          state: stateBadge(group.messageSpawnsEnabled, locale),
+        }),
+        `cfg:set:msgspawns:${group.messageSpawnsEnabled ? "0" : "1"}`,
+      )
+      .row()
+      .text(
+        mark(group.messageSpawnRate === "normal", t(locale, "settings.btnRateNormal")),
+        "cfg:set:rate:normal",
+      )
+      .text(
+        mark(group.messageSpawnRate === "relaxed", t(locale, "settings.btnRateRelaxed")),
+        "cfg:set:rate:relaxed",
+      )
+      .text(
+        mark(group.messageSpawnRate === "quiet", t(locale, "settings.btnRateQuiet")),
+        "cfg:set:rate:quiet",
+      )
+      .row()
+      .text(t(locale, "settings.btnTabSpawnTiming"), "cfg:tab:spawn_timing")
+      .row()
+      .text(t(locale, "settings.btnBack"), "cfg:tab:home")
+      .text(t(locale, "settings.btnClose"), "cfg:close");
+  }
 
-    // Row of interval presets (strict minimum 3h)
+  if (tab === "spawn_timing") {
     ALLOWED_SPAWN_INTERVAL_HOURS.forEach((hours, idx) => {
       kb.text(
         mark(group.scheduledSpawnIntervalHours === hours, `${hours}h`),
@@ -69,34 +96,13 @@ export function createSettingsKeyboard(
     });
     kb.row();
 
-    kb.text(
-      t(locale, "settings.btnActivity", {
-        state: stateBadge(group.messageSpawnsEnabled, locale),
-      }),
-      `cfg:set:msgspawns:${group.messageSpawnsEnabled ? "0" : "1"}`,
-    ).row();
-
-    kb.text(
-      mark(group.messageSpawnRate === "normal", t(locale, "settings.btnRateNormal")),
-      "cfg:set:rate:normal",
-    )
-      .text(
-        mark(group.messageSpawnRate === "relaxed", t(locale, "settings.btnRateRelaxed")),
-        "cfg:set:rate:relaxed",
-      )
-      .text(
-        mark(group.messageSpawnRate === "quiet", t(locale, "settings.btnRateQuiet")),
-        "cfg:set:rate:quiet",
-      )
-      .row();
-
     for (const mins of ALLOWED_ENCOUNTER_TIMEOUT_MINUTES) {
       kb.text(mark(group.encounterTimeoutMinutes === mins, `${mins}m`), `cfg:set:timeout:${mins}`);
     }
     kb.row();
 
     return kb
-      .text(t(locale, "settings.btnBack"), "cfg:tab:home")
+      .text(t(locale, "settings.btnBack"), "cfg:tab:spawns")
       .text(t(locale, "settings.btnClose"), "cfg:close");
   }
 
@@ -128,13 +134,13 @@ export function createSettingsKeyboard(
 
   if (tab === "gameplay") {
     const nextFmt = group.defaultTournamentFormat === "3v3" ? "6v6" : "3v3";
-    kb.text(
-      t(locale, "settings.btnTournaments", {
-        state: stateBadge(group.tournamentsEnabled, locale),
-      }),
-      `cfg:set:tournaments:${group.tournamentsEnabled ? "0" : "1"}`,
-    )
-      .row()
+    return kb
+      .text(
+        t(locale, "settings.btnTournaments", {
+          state: stateBadge(group.tournamentsEnabled, locale),
+        }),
+        `cfg:set:tournaments:${group.tournamentsEnabled ? "0" : "1"}`,
+      )
       .text(
         t(locale, "settings.btnDefaultFormat", {
           format: group.defaultTournamentFormat.toUpperCase(),
@@ -146,7 +152,6 @@ export function createSettingsKeyboard(
         t(locale, "settings.btnBattles", { state: stateBadge(group.battlesEnabled, locale) }),
         `cfg:set:battles:${group.battlesEnabled ? "0" : "1"}`,
       )
-      .row()
       .text(
         t(locale, "settings.btnAnnounce", {
           state: stateBadge(group.announceBattleResults, locale),
@@ -158,20 +163,27 @@ export function createSettingsKeyboard(
         t(locale, "settings.btnTrades", { state: stateBadge(group.tradesEnabled, locale) }),
         `cfg:set:trades:${group.tradesEnabled ? "0" : "1"}`,
       )
-      .row();
+      .text(t(locale, "settings.btnTabCosts"), "cfg:tab:costs")
+      .row()
+      .text(t(locale, "settings.btnBack"), "cfg:tab:home")
+      .text(t(locale, "settings.btnClose"), "cfg:close");
+  }
 
-    for (const cap of SHINY_CAP_PRESETS) {
-      kb.text(mark(group.shinyCap === cap, `✨${cap}`), `cfg:set:shinycap:${cap}`);
-    }
+  if (tab === "costs") {
+    SHINY_CAP_PRESETS.forEach((cap, idx) => {
+      kb.text(mark(group.shinyCap === cap, `✨ ${cap}`), `cfg:set:shinycap:${cap}`);
+      if (idx === 2) kb.row();
+    });
     kb.row();
 
-    for (const cap of EVOLVE_CAP_PRESETS) {
-      kb.text(mark(group.evolveCap === cap, `🧬${cap}`), `cfg:set:evolvecap:${cap}`);
-    }
+    EVOLVE_CAP_PRESETS.forEach((cap, idx) => {
+      kb.text(mark(group.evolveCap === cap, `🧬 ${cap}`), `cfg:set:evolvecap:${cap}`);
+      if (idx === 1) kb.row();
+    });
     kb.row();
 
     return kb
-      .text(t(locale, "settings.btnBack"), "cfg:tab:home")
+      .text(t(locale, "settings.btnBack"), "cfg:tab:gameplay")
       .text(t(locale, "settings.btnClose"), "cfg:close");
   }
 

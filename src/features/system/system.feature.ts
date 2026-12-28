@@ -5,10 +5,14 @@ import { getAllCommands } from "../../presentation/controllers/commands.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { displayCommandError } from "../common/errorHandler.js";
 import { resolveLocale, t } from "../common/i18n.js";
-import { isAllowedDeveloperUsername } from "../common/stringHelper.js";
+import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
 
 export interface SystemFeatureDeps {
   generateAllowedUsername?: string | null | undefined;
+}
+
+function formatCommandListHtml(items: Array<{ command: string; description: string }>): string {
+  return items.map((c) => `/${escapeHtml(c.command)} — ${escapeHtml(c.description)}`).join("\n");
 }
 
 export function createSystemFeature(deps: SystemFeatureDeps = {}): Composer<AppContext> {
@@ -18,40 +22,24 @@ export function createSystemFeature(deps: SystemFeatureDeps = {}): Composer<AppC
   registerFeatureCommand(commandGroup, "HELP", async (ctx: AppContext) => {
     try {
       const locale = resolveLocale(ctx);
-      let msg = t(locale, "system.helpHeader", { botUsername: ctx.me.username });
       const isAdminPrivate =
         ctx.chat?.type === "private" &&
         isAllowedDeveloperUsername(ctx.from?.username, deps.generateAllowedUsername);
 
       const engCommands = getAllCommands("en", { includeRestricted: false });
-      const spaCommmands = getAllCommands("es", { includeRestricted: false });
+      const spaCommands = getAllCommands("es", { includeRestricted: false });
 
-      if (locale === "es") {
-        msg += t(locale, "system.spanishCommands").trimStart();
-        spaCommmands.forEach((command) => {
-          msg += `/${command.command} - ${command.description}\n`;
-        });
-        msg += `\n${t(locale, "system.englishCommands")}`;
-        engCommands.forEach((command) => {
-          msg += `/${command.command} - ${command.description}\n`;
-        });
-      } else {
-        msg += t(locale, "system.englishCommands");
-        engCommands.forEach((command) => {
-          msg += `/${command.command} - ${command.description}\n`;
-        });
+      const header = t(locale, "system.helpHeader", {
+        botUsername: escapeHtml(ctx.me.username),
+      });
+      const enBlock = `${t(locale, "system.englishCommands")}\n<blockquote expandable>${formatCommandListHtml(engCommands)}</blockquote>`;
+      const esBlock = `${t(locale, "system.spanishCommands")}\n<blockquote expandable>${formatCommandListHtml(spaCommands)}</blockquote>`;
 
-        msg += t(locale, "system.spanishCommands");
-        spaCommmands.forEach((command) => {
-          msg += `/${command.command} - ${command.description}\n`;
-        });
-      }
+      const sections = locale === "es" ? [esBlock, enBlock] : [enBlock, esBlock];
+      const adminNote = isAdminPrivate ? t(locale, "system.adminNote") : "";
 
-      if (isAdminPrivate) {
-        msg += t(locale, "system.adminNote");
-      }
-
-      await ctx.reply(msg + t(locale, "system.helpFooter"));
+      const msg = `${header}\n${sections.join("\n\n")}${adminNote}\n${t(locale, "system.helpFooter").trimStart()}`;
+      await ctx.reply(msg, { parse_mode: "HTML" });
     } catch (error) {
       await displayCommandError(error as Error, ctx);
     }

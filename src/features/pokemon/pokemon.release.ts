@@ -1,7 +1,7 @@
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { PokemonReleaseMetadata } from "../../presentation/services/pokeapi.service.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { getPokemonLevel } from "./pokemon.carousel.js";
 
 export interface ReleaseReward {
@@ -100,7 +100,7 @@ export function formatReleaseConfirmationPrompt(
   const shinyMark = pokemon.isShiny ? " ✨" : "";
 
   return t(locale, "pokemon.releaseConfirmPrompt", {
-    name: escapeMarkdown(pName),
+    name: escapeHtml(pName),
     shinyMark,
     lvLabel: locale === "es" ? "Nv." : "Lv.",
     level,
@@ -116,8 +116,8 @@ export function formatReleasePickPrompt(
   const base = t(locale, "pokemon.releasePickPrompt");
   const tip =
     locale === "es"
-      ? "\n💡 Liberación rápida: `/release <nombre>` o `/release batch`"
-      : "\n💡 Quick release: `/release <name>` or `/release batch`";
+      ? "\n💡 <code>/release &lt;nombre&gt;</code> o <code>/release batch</code>"
+      : "\n💡 <code>/release &lt;name&gt;</code> or <code>/release batch</code>";
   if (totalPages <= 1) {
     return `${base}${tip}`;
   }

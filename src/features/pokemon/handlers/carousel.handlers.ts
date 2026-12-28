@@ -55,7 +55,7 @@ export async function editCarouselMedia(
   );
 
   await ctx
-    .editMessageMedia(InputMediaBuilder.photo(spriteUrl, { caption, parse_mode: "Markdown" }), {
+    .editMessageMedia(InputMediaBuilder.photo(spriteUrl, { caption, parse_mode: "HTML" }), {
       reply_markup,
     })
     .catch(() => {});
@@ -181,7 +181,7 @@ export function registerCarouselHandlers(
       text: t(locale, "pokemon.buddyNowAlert", { name: pName }),
       show_alert: false,
     });
-    await ctx.editMessageCaption({ caption, parse_mode: "Markdown", reply_markup }).catch(() => {});
+    await ctx.editMessageCaption({ caption, parse_mode: "HTML", reply_markup }).catch(() => {});
   });
 
   // Deposit party Pokémon into PC Storage Box
@@ -304,7 +304,7 @@ export function registerCarouselHandlers(
     const reply_markup = createSwapPartyKeyboard(boxPokemonId, user.party, targetUserId, locale);
 
     await ctx.answerCallbackQuery();
-    await ctx.editMessageCaption({ caption, parse_mode: "Markdown", reply_markup }).catch(() => {});
+    await ctx.editMessageCaption({ caption, parse_mode: "HTML", reply_markup }).catch(() => {});
   });
 
   // Execute atomic swap between boxed Pokémon and party Pokémon
@@ -372,7 +372,7 @@ export function registerCarouselHandlers(
     await ctx
       .editMessageCaption({
         caption: rosterCaption,
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup,
       })
       .catch(() => {});
@@ -428,7 +428,7 @@ export function registerCarouselHandlers(
 
     await ctx.replyWithPhoto(spriteUrl, {
       caption,
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup,
     });
   });

@@ -23,7 +23,7 @@ import {
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
 import { logInfo } from "../common/logger.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { executeCatchAttempt, getPokemonFrontSprite } from "./pokemon.service.js";
 import { createGroupCatchKeyboard } from "./pokemon.keyboards.js";
 
@@ -309,14 +309,14 @@ export class GroupEncounterService {
     const captureRate = await deps.pokeApi.getPokemonCaptureRate(pokemon.name);
     const encounterId = randomUUID().slice(0, 8);
 
-    const escapedName = escapeMarkdown(pokemon.name);
+    const escapedName = escapeHtml(pokemon.name);
     const shinyMark = pokemon.isShiny ? " ✨" : "";
     const headline =
       source === "scheduled"
         ? t(encounterLocale, "settings.spawn.scheduledHeadline")
         : source === "incense"
           ? t(encounterLocale, "settings.spawn.incenseHeadline", {
-              username: escapeMarkdown(options.triggeredByUsername ?? "Trainer"),
+              username: escapeHtml(options.triggeredByUsername ?? "Trainer"),
             })
           : t(encounterLocale, "settings.spawn.messageHeadline");
     const caption = t(encounterLocale, "settings.spawn.body", {
@@ -333,12 +333,12 @@ export class GroupEncounterService {
       sentMsg = await api.sendPhoto(numericChatId, spriteUrl, {
         caption,
         reply_markup: keyboard,
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
     } catch {
       sentMsg = await api.sendMessage(numericChatId, caption, {
         reply_markup: keyboard,
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
     }
 
@@ -386,12 +386,12 @@ export class GroupEncounterService {
         await api
           .editMessageCaption(numericChatId, sentMsg.message_id, {
             caption: fleeText,
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           })
           .catch(async () => {
             await api
               .editMessageText(numericChatId, sentMsg.message_id, fleeText, {
-                parse_mode: "Markdown",
+                parse_mode: "HTML",
               })
               .catch(() => {});
           });
@@ -572,8 +572,8 @@ export class GroupEncounterService {
           }),
         });
 
-        const username = escapeMarkdown(user.username);
-        const pokemonName = escapeMarkdown(encounter.pokemon.name);
+        const username = escapeHtml(user.username);
+        const pokemonName = escapeHtml(encounter.pokemon.name);
         const shinyStr = encounter.pokemon.isShiny ? " ✨" : "";
         const victoryText = t(encounter.locale, "settings.spawn.victory", {
           username,
@@ -586,12 +586,12 @@ export class GroupEncounterService {
         await ctx.api
           .editMessageCaption(encounter.chatId, encounter.messageId, {
             caption: victoryText,
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           })
           .catch(async () => {
             await ctx.api
               .editMessageText(encounter.chatId, encounter.messageId, victoryText, {
-                parse_mode: "Markdown",
+                parse_mode: "HTML",
               })
               .catch(() => {});
           });
@@ -604,8 +604,8 @@ export class GroupEncounterService {
           show_alert: true,
         });
 
-        const username = escapeMarkdown(user.username);
-        const pokemonName = escapeMarkdown(encounter.pokemon.name);
+        const username = escapeHtml(user.username);
+        const pokemonName = escapeHtml(encounter.pokemon.name);
         const fledText = t(encounter.locale, "settings.spawn.fled", {
           name: pokemonName,
           username,
@@ -614,12 +614,12 @@ export class GroupEncounterService {
         await ctx.api
           .editMessageCaption(encounter.chatId, encounter.messageId, {
             caption: fledText,
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           })
           .catch(async () => {
             await ctx.api
               .editMessageText(encounter.chatId, encounter.messageId, fledText, {
-                parse_mode: "Markdown",
+                parse_mode: "HTML",
               })
               .catch(() => {});
           });

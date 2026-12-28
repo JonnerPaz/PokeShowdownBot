@@ -28,7 +28,7 @@ export function wireTournamentCallbacks(
     onTournamentStarted: async (tournament) => {
       await bot.api
         .sendMessage(tournament.chatId, formatTournamentBracket(tournament), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         })
         .catch(() => {});
     },
@@ -37,7 +37,7 @@ export function wireTournamentCallbacks(
         .sendMessage(
           tournament.chatId,
           t(tournament.locale, "tournament.registrationExpired", { id: tournament.id }),
-          { parse_mode: "Markdown" },
+          { parse_mode: "HTML" },
         )
         .catch(() => {});
     },
@@ -50,7 +50,7 @@ export function wireTournamentCallbacks(
       const localeB = playerB?.locale ?? tournament.locale;
       await bot.api
         .sendMessage(tournament.chatId, formatMatchReadyGroup(tournament, match), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createMatchReadyKeyboard(
             botUsername,
             match.arenaRoomCode,
@@ -64,7 +64,7 @@ export function wireTournamentCallbacks(
           match.playerAId,
           formatMatchReadyDm(tournament, match, match.playerBId, localeA),
           {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createMatchDmKeyboard(botUsername, match.arenaRoomCode, localeA),
           },
         )
@@ -74,7 +74,7 @@ export function wireTournamentCallbacks(
           match.playerBId,
           formatMatchReadyDm(tournament, match, match.playerAId, localeB),
           {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createMatchDmKeyboard(botUsername, match.arenaRoomCode, localeB),
           },
         )
@@ -87,14 +87,14 @@ export function wireTournamentCallbacks(
           t(tournament.locale, "tournament.checkInTimeoutAdmin", {
             code: match.arenaRoomCode ?? match.id,
           }),
-          { parse_mode: "Markdown" },
+          { parse_mode: "HTML" },
         )
         .catch(() => {});
     },
     onMatchFinished: async (tournament, match) => {
       await bot.api
         .sendMessage(tournament.chatId, formatMatchFinishedGroup(tournament, match), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         })
         .catch(() => {});
     },
@@ -103,14 +103,14 @@ export function wireTournamentCallbacks(
       const winnerLocale = winner?.locale ?? tournament.locale;
       await bot.api
         .sendMessage(winnerId, formatPlayerUpNextDm(tournament, nextRoundIndex, winnerLocale), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         })
         .catch(() => {});
     },
     onChampion: async (tournament) => {
       await bot.api
         .sendMessage(tournament.chatId, formatChampionAnnouncement(tournament), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         })
         .catch(() => {});
     },

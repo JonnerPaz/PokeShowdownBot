@@ -8,7 +8,7 @@ import {
   type BallUserField,
 } from "../../domain/items/ballTypes.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import {
   BALL_POKEBALL_VALUE,
   getShopRewardField,
@@ -16,6 +16,7 @@ import {
   resolveShopItem,
   SHOP_ITEMS,
   type ShopItem,
+  type ShopItemCategory,
 } from "./shop.config.js";
 
 export interface DailyRewards {
@@ -118,7 +119,7 @@ export function formatBagMessage(
     }
   }
 
-  const username = escapeMarkdown(user.username);
+  const username = escapeHtml(user.username);
 
   return t(locale, "inventory.bagMessage", {
     username,
@@ -376,9 +377,15 @@ export function formatShopMessage(
   user: UserEntity,
   statusLine?: string,
   locale: BotLocale = "en",
+  category: ShopItemCategory = "ball",
 ): string {
-  const username = escapeMarkdown(user.username);
-  const catalogLines = SHOP_ITEMS.map((item) => {
+  const username = escapeHtml(user.username);
+  const sectionTitle =
+    category === "item"
+      ? t(locale, "inventory.shopSectionItems")
+      : t(locale, "inventory.shopSectionBalls");
+  const visibleItems = SHOP_ITEMS.filter((item) => item.category === category);
+  const catalogLines = visibleItems.map((item) => {
     const costConfig = BALL_CONFIGS[item.cost.ballType];
     const rewardEmoji =
       item.reward.kind === "ball" ? BALL_CONFIGS[item.reward.ballType].emoji : item.reward.emoji;
@@ -392,10 +399,10 @@ export function formatShopMessage(
             emoji: costConfig.emoji,
           });
     const prefix = maxAffordable > 0 ? item.emoji : `🔒 ${item.emoji}`;
-    return `${prefix} *${item.name}* · \`${item.cost.amount} ${costConfig.emoji} → ${item.reward.amount} ${rewardEmoji}\` ${statusBadge}`;
+    return `${prefix} <b>${item.name}</b> — <code>${item.cost.amount} ${costConfig.emoji} → ${item.reward.amount} ${rewardEmoji}</code> ${statusBadge}`;
   });
 
-  const statusBlock = statusLine ? `\n${statusLine}\n` : "";
+  const statusBlock = statusLine ? `\n\n${statusLine}\n` : "\n";
 
   return t(locale, "inventory.shopMessage", {
     username,
@@ -405,7 +412,7 @@ export function formatShopMessage(
     masterballs: user.masterballs,
     rareCandies: user.rareCandies,
     incenses: user.incenses,
-    catalogLines: catalogLines.join("\n"),
+    catalogLines: `${sectionTitle}\n${catalogLines.join("\n")}`,
     statusBlock,
   });
 }
@@ -417,7 +424,7 @@ export function formatShopPurchaseReceipt(
   locale: BotLocale = "en",
   paymentText?: string,
 ): string {
-  const username = escapeMarkdown(user.username);
+  const username = escapeHtml(user.username);
   const costAmount = item.cost.amount * quantity;
   const rewardAmount = item.reward.amount * quantity;
   const costConfig = BALL_CONFIGS[item.cost.ballType];
@@ -444,11 +451,27 @@ export function buildShopKeyboard(
   callerId: number,
   user?: UserEntity,
   locale: BotLocale = "en",
+  category: ShopItemCategory = "ball",
 ): InlineKeyboard {
   const keyboard = new InlineKeyboard();
-  for (const item of SHOP_ITEMS) {
+  const ballsTab =
+    category === "ball"
+      ? `✅ ${t(locale, "inventory.shopTabBalls")}`
+      : t(locale, "inventory.shopTabBalls");
+  const itemsTab =
+    category === "item"
+      ? `✅ ${t(locale, "inventory.shopTabItems")}`
+      : t(locale, "inventory.shopTabItems");
+
+  keyboard
+    .text(ballsTab, `shop:tab:ball:${callerId}`)
+    .text(itemsTab, `shop:tab:item:${callerId}`)
+    .row();
+
+  const visibleItems = SHOP_ITEMS.filter((item) => item.category === category);
+  for (const item of visibleItems) {
     const costConfig = BALL_CONFIGS[item.cost.ballType];
-    const singleLabel = `${item.emoji} +1 ${item.shortName} (${item.cost.amount} ${costConfig.emoji})`;
+    const singleLabel = `${item.emoji} ${item.shortName} (${item.cost.amount} ${costConfig.emoji})`;
     keyboard.text(singleLabel, `shop:buy:${item.id}:1:${callerId}`);
 
     if (user) {

@@ -9,10 +9,10 @@ import {
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { formatTradePokemonLabel, getPokemonLevel } from "./pokemon.service.js";
 
-export const TRADE_GIFT_PAGE_SIZE = 8;
+export const TRADE_GIFT_PAGE_SIZE = 6;
 export const TRADE_GIFT_SESSION_TTL_MS = 5 * 60 * 1000;
 
 export type TradeSessionStatus = "pick_initiator" | "open_offer" | "pick_partner" | "confirm";
@@ -320,12 +320,12 @@ export function formatTradePickMessage(
   const isPartner = session.status === "pick_partner";
   const header = isPartner
     ? t(locale, "trade.pickPartnerHeader", {
-        username: escapeMarkdown(user.username),
-        initiator: escapeMarkdown(session.initiatorUsername),
-        initiatorPokemon: escapeMarkdown(session.initiatorPokemonLabel ?? ""),
+        username: escapeHtml(user.username),
+        initiator: escapeHtml(session.initiatorUsername),
+        initiatorPokemon: escapeHtml(session.initiatorPokemonLabel ?? ""),
       })
     : t(locale, "trade.pickInitiatorHeader", {
-        username: escapeMarkdown(user.username),
+        username: escapeHtml(user.username),
       });
 
   return `${header}\n${t(locale, "trade.pageIndicator", { page: safePage + 1, totalPages })}`;
@@ -370,11 +370,11 @@ export function createTradePickKeyboard(
 
 export function formatTradeOfferMessage(session: TradeSession, locale: BotLocale): string {
   const targetLine = session.targetUsername
-    ? t(locale, "trade.offerTargetLine", { target: escapeMarkdown(session.targetUsername) })
+    ? t(locale, "trade.offerTargetLine", { target: escapeHtml(session.targetUsername) })
     : "";
   return t(locale, "trade.offerMessage", {
-    username: escapeMarkdown(session.initiatorUsername),
-    label: escapeMarkdown(session.initiatorPokemonLabel ?? ""),
+    username: escapeHtml(session.initiatorUsername),
+    label: escapeHtml(session.initiatorPokemonLabel ?? ""),
     level: session.initiatorPokemonLevel ?? 25,
     lvLabel: locale === "es" ? "Nv." : "Lv.",
     targetLine,
@@ -397,12 +397,12 @@ export function formatTradeConfirmMessage(session: TradeSession, locale: BotLoca
     : t(locale, "trade.statusWaiting");
 
   return t(locale, "trade.confirmMessage", {
-    reqUser: escapeMarkdown(session.initiatorUsername),
-    reqLabel: escapeMarkdown(session.initiatorPokemonLabel ?? ""),
+    reqUser: escapeHtml(session.initiatorUsername),
+    reqLabel: escapeHtml(session.initiatorPokemonLabel ?? ""),
     reqLevel: session.initiatorPokemonLevel ?? 25,
     reqStatus: initStatus,
-    resUser: escapeMarkdown(session.partnerUsername ?? ""),
-    resLabel: escapeMarkdown(session.partnerPokemonLabel ?? ""),
+    resUser: escapeHtml(session.partnerUsername ?? ""),
+    resLabel: escapeHtml(session.partnerPokemonLabel ?? ""),
     resLevel: session.partnerPokemonLevel ?? 25,
     resStatus: partnerStatus,
     lvLabel,
@@ -434,8 +434,8 @@ export function formatGiftPickMessage(
   const safePage = Math.max(0, Math.min(session.page, totalPages - 1));
 
   return t(locale, "gift.pickMessage", {
-    donor: escapeMarkdown(session.donorUsername),
-    recipient: escapeMarkdown(session.recipientUsername),
+    donor: escapeHtml(session.donorUsername),
+    recipient: escapeHtml(session.recipientUsername),
     remaining: remainingDaily,
     limit: GIFT_DAILY_LIMIT,
     page: safePage + 1,
@@ -490,9 +490,9 @@ export function formatGiftConfirmMessage(session: GiftSession, locale: BotLocale
     : t(locale, "trade.statusWaiting");
 
   return t(locale, "gift.confirmMessage", {
-    donor: escapeMarkdown(session.donorUsername),
-    recipient: escapeMarkdown(session.recipientUsername),
-    label: escapeMarkdown(session.pokemonLabel ?? ""),
+    donor: escapeHtml(session.donorUsername),
+    recipient: escapeHtml(session.recipientUsername),
+    label: escapeHtml(session.pokemonLabel ?? ""),
     level: session.pokemonLevel ?? 25,
     lvLabel,
     donorStatus,

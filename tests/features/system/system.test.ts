@@ -22,7 +22,7 @@ describe("System Commands Integration (/start, /help)", () => {
     const messagesAfterStart = client.getSentMessages();
     expect(messagesAfterStart.length).toBeGreaterThanOrEqual(1);
     expect(messagesAfterStart[0]?.text).toContain("Welcome to PokeBotShowdown!");
-    expect(messagesAfterStart[0]?.text).toContain("Quick Start (3 Steps)");
+    expect(messagesAfterStart[0]?.text).toContain("Quick Start");
     const startButtons = getInlineButtons(messagesAfterStart[0]?.reply_markup);
     expect(startButtons.some((b) => b.callback_data === "start:register")).toBe(true);
     expect(startButtons.some((b) => b.callback_data === "start:help")).toBe(true);
@@ -34,7 +34,7 @@ describe("System Commands Integration (/start, /help)", () => {
     const messagesAfterComenzar = client.getSentMessages();
     expect(messagesAfterComenzar.length).toBeGreaterThanOrEqual(1);
     expect(messagesAfterComenzar[0]?.text).toContain("¡Bienvenido a PokeBotShowdown!");
-    expect(messagesAfterComenzar[0]?.text).toContain("Guía Rápida (3 pasos)");
+    expect(messagesAfterComenzar[0]?.text).toContain("Guía Rápida");
   });
 
   it("shows personalized trainer snapshot and Arena button for registered private /start", async () => {
@@ -56,8 +56,8 @@ describe("System Commands Integration (/start, /help)", () => {
     await dispatchCommand("/start", { fromId: 201, username: "misty" });
     const messages = client.getSentMessages();
     expect(messages.length).toBeGreaterThanOrEqual(1);
-    expect(messages[0]?.text).toContain("Welcome back to PokeBotShowdown, @misty");
-    expect(messages[0]?.text).toContain("Active Party:");
+    expect(messages[0]?.text).toContain("Welcome back, @misty");
+    expect(messages[0]?.text).toContain("<b>Party:</b>");
 
     const buttons = getInlineButtons(messages[0]?.reply_markup);
     expect(buttons.some((b) => b.callback_data === "start:daily")).toBe(true);

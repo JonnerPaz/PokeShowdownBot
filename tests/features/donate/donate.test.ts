@@ -75,7 +75,7 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     expect(enMsg?.text).toContain("Support PokeBotShowdown");
     expect(enMsg?.text).toContain("Where do donations go?");
     expect(enMsg?.text).toContain("100% voluntary");
-    expect(enMsg?.text).toContain("do not grant any in-game advantage");
+    expect(enMsg?.text).toContain("grant no in-game advantage");
 
     const enButtons = getInlineButtons(enMsg?.reply_markup);
     expect(enButtons.some((b) => b.callback_data === "donate:stars:menu")).toBe(true);
@@ -88,7 +88,7 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     await dispatchCommand("/donar", { fromId: 702, username: "misty" });
     const esMsg = client.getSentMessages()[0];
     expect(esMsg?.text).toContain("Apoya a PokeBotShowdown");
-    expect(esMsg?.text).toContain("¿Para qué se utilizan los fondos?");
+    expect(esMsg?.text).toContain("¿Para qué se usan los fondos?");
     expect(esMsg?.text).toContain("100% voluntarias");
     expect(esMsg?.text).toContain("no otorgan ninguna ventaja");
   });
@@ -179,7 +179,7 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     client.clear();
     await dispatchCallback("donate:binance", { fromId: 720, username: "gold" });
     const binanceEdit = client.getEditedMessages()[0];
-    expect(binanceEdit?.text).toContain("`987654321`");
+    expect(binanceEdit?.text).toContain("<code>987654321</code>");
     expect(
       getInlineButtons(binanceEdit?.reply_markup).some(
         (b) => b.url === "https://pay.binance.com/en/checkout/test",

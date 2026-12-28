@@ -52,9 +52,9 @@ describe("Pokemon Operations Integration (/pokemons, /generate_pokemon)", () => 
     await dispatchCommand("/pokemons", { fromId: userId });
 
     const sent = client.getSentMessages();
-    expect(
-      sent.some((m) => m.text?.includes("Your Pokémon Party") && m.text?.includes("Pikachu")),
-    ).toBe(true);
+    expect(sent.some((m) => m.text?.includes("Pokémon Party") && m.text?.includes("Pikachu"))).toBe(
+      true,
+    );
   });
 
   it("handles collections with more than 10 pokemons via interactive carousel without spamming media groups", async () => {
@@ -78,9 +78,9 @@ describe("Pokemon Operations Integration (/pokemons, /generate_pokemon)", () => 
     await dispatchCommand("/pokemons", { fromId: userId });
 
     const sent = client.getSentMessages();
-    expect(
-      sent.some((m) => m.text?.includes("Your Pokémon Party") && m.text?.includes("1/15")),
-    ).toBe(true);
+    expect(sent.some((m) => m.text?.includes("Pokémon Party") && m.text?.includes("1/15"))).toBe(
+      true,
+    );
   });
 
   it("navigates through pokemon carousel via inline buttons", async () => {
@@ -211,8 +211,8 @@ describe("Pokemon Operations Integration (/pokemons, /generate_pokemon)", () => 
     const summary = client.getSentMessages().find((m) => m.text?.includes("POKÉMON SUMMARY"));
     expect(summary).toBeDefined();
     expect(summary?.text).toContain("PIKACHU");
-    expect(summary?.text).toContain("*Caught:* 3x");
-    expect(summary?.text).toContain("*Level:* 35");
+    expect(summary?.text).toContain("<b>Caught:</b> 3x");
+    expect(summary?.text).toContain("<b>Level:</b> 35");
     expect(summary?.text).toContain("⚡ Electric");
   });
 
@@ -244,7 +244,7 @@ describe("Pokemon Operations Integration (/pokemons, /generate_pokemon)", () => 
     await summaryPromise;
 
     const summary = client.getSentMessages().find((m) => m.text?.includes("POKÉMON SUMMARY"));
-    expect(summary?.text).toContain("*Nickname:* Fluffy");
+    expect(summary?.text).toContain("<b>Nickname:</b> Fluffy");
   });
 
   it("reports when the requested pokemon is not owned", async () => {

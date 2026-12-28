@@ -1,24 +1,24 @@
 export const EN_BATTLE_MESSAGES = {
   // Battle (/battle)
-  "battle.milestoneNote": " · 🏅 *{wins}-Win Milestone!*",
-  "battle.rewardSummary": "\n🎁 *Rewards:* {items}{milestoneNote}",
+  "battle.milestoneNote": "\n🏅 <b>{wins}-Win Milestone!</b>",
+  "battle.rewardSummary": "\n🎁 <b>Rewards:</b> {items}{milestoneNote}",
   "battle.resultForfeit":
-    "🏆 *{winnerName}* ({winnerPokemon}) defeated *{loserName}* ({loserPokemon}) by forfeit in Arena `#{code}`!{rewardLine}",
+    "🏆 <b>{winnerName}</b> ({winnerPokemon}) defeated <b>{loserName}</b> ({loserPokemon}) by forfeit in Arena <code>#{code}</code>!{rewardLine}",
   "battle.resultAbandoned":
-    "🏆 *{winnerName}* ({winnerPokemon}) won against *{loserName}* ({loserPokemon}) by abandonment in Arena `#{code}`!{rewardLine}",
+    "🏆 <b>{winnerName}</b> ({winnerPokemon}) won against <b>{loserName}</b> ({loserPokemon}) by abandonment in Arena <code>#{code}</code>!{rewardLine}",
   "battle.resultDefault":
-    "🏆 *{winnerName}* ({winnerPokemon}) defeated *{loserName}* ({loserPokemon}) in Arena `#{code}`!{rewardLine}",
+    "🏆 <b>{winnerName}</b> ({winnerPokemon}) defeated <b>{loserName}</b> ({loserPokemon}) in Arena <code>#{code}</code>!{rewardLine}",
   "battle.resultDraw":
-    "🤝 The Arena battle (`#{code}`) between *{nameA}* ({pokemonA}) and *{nameB}* ({pokemonB}) ended in a draw!",
+    "🤝 The Arena battle (<code>#{code}</code>) between <b>{nameA}</b> ({pokemonA}) and <b>{nameB}</b> ({pokemonB}) ended in a draw!",
   "battle.btnJoin": "⚔️ Join the battle",
   "battle.btnOpenArena": "⚔️ Open Arena",
   "battle.unavailable": "⚔️ The Battle Arena is not available right now.",
   "battle.notRegistered": "You are not registered! Use /register first.",
   "battle.roomOpened":
-    "⚔️ *{trainerName}* opened a Battle Arena room (`#{code}`)!\n\nTap below to join and pick your Pokémon:",
+    "⚔️ <b>{trainerName}</b> opened a Battle Arena room (<code>#{code}</code>)!\n\nTap below to join and pick your Pokémon:",
   "battle.emptyParty": "Move at least one Pokémon to your active party with /box before battling!",
   "battle.alreadyInRoom":
-    "⚔️ You are already in an active Battle Arena room (`#{code}`). Finish or leave it first:",
+    "⚔️ You are already in an active Battle Arena room (<code>#{code}</code>). Finish or leave it first:",
 
   // Tournament (/tournament)
   "tournament.adminOnly": "🚫 Only Telegram group administrators can manage group tournaments.",
@@ -29,70 +29,72 @@ export const EN_BATTLE_MESSAGES = {
   "tournament.roundFinal": "🏆 Final",
   "tournament.roundSemifinals": "⚔️ Semifinals",
   "tournament.roundQuarterfinals": "🥊 Quarterfinals",
-  "tournament.noTrainersYet": "_No trainers joined yet._",
+  "tournament.noTrainersYet": "<i>No trainers joined yet.</i>",
   "tournament.statusLocked": "🔒 Team Locked",
   "tournament.statusDeclaring": "⏳ Declaring in DM",
   "tournament.earlyHint8":
-    "Admins can start early once 4+ teams are locked (auto-adjusts to 4-player bracket if < 8).",
+    "Admins can start early once 4+ teams are locked (auto-adjusts to 4-player bracket if &lt; 8).",
   "tournament.earlyHint4": "Admins can start once all 4 teams are locked.",
   "tournament.lobby":
-    "🏟️ *Group Tournament Registration* (`#{id}`)\n" +
-    "📋 Format: *{format}* · Slots: *{joined}/{maxPlayers}* ({locked} locked)\n" +
-    "⏳ Time left: *{mins}:{secs}*\n\n" +
-    "*Registered Trainers:*\n{playerLines}\n\n" +
-    "_{earlyHint}_",
+    "🏟️ <b>Group Tournament</b> (<code>#{id}</code>)\n\n" +
+    "<blockquote>📋 Format: <b>{format}</b>\n" +
+    "👥 Slots: <b>{joined}/{maxPlayers}</b> ({locked} locked)\n" +
+    "⏳ Time left: <b>{mins}:{secs}</b></blockquote>\n\n" +
+    "<b>Registered Trainers</b>\n{playerLines}\n\n" +
+    "<i>{earlyHint}</i>",
   "tournament.walkoverTag": " (walkover)",
-  "tournament.matchInBattle": "• {a} vs {b} → ⚔️ In Battle (`#{code}`)",
-  "tournament.matchCheckIn": "• {a} vs {b} → ⏳ Check-in (`#{code}`)",
+  "tournament.matchInBattle": "• {a} vs {b} → ⚔️ In Battle (<code>#{code}</code>)",
+  "tournament.matchCheckIn": "• {a} vs {b} → ⏳ Check-in (<code>#{code}</code>)",
   "tournament.matchPending": "• {a} vs {b} → ⏳ Pending",
-  "tournament.bracketChampionFooter": "\n\n👑 *Champion:* {champion}!",
-  "tournament.bracket": "🏆 *Tournament Bracket* (`#{id}` · {format})\n\n{sections}{footer}",
+  "tournament.bracketChampionFooter": "\n\n👑 <b>Champion:</b> {champion}!",
+  "tournament.bracket":
+    "🏆 <b>Tournament Bracket</b> (<code>#{id}</code> {format})\n\n{sections}{footer}",
   "tournament.groupFallback": "the group",
   "tournament.yourGroupFallback": "your group",
   "tournament.dmPresetNote": "\nSaved presets available below ({count}).",
   "tournament.dmNoPresetNote":
     "\nTip: You can also save presets with /team for future tournaments.",
   "tournament.dmDeclarationPrompt":
-    "🔒 *Declare & Lock Tournament Team*\n" +
-    "Tournament `#{id}` in *{groupName}* ({format})\n\n" +
-    "Current Active Party: {partyPreview}\n" +
+    "🔒 <b>Declare &amp; Lock Tournament Team</b>\n" +
+    "Tournament <code>#{id}</code> in <b>{groupName}</b> ({format})\n\n" +
+    "<blockquote>Active Party: {partyPreview}</blockquote>\n\n" +
     "Once locked, your team stays fixed for the entire bracket so rivals cannot scout it in group chat.{presetNote}",
   "tournament.matchReadyGroup":
-    "{title} — *Match Ready!*\n" +
-    "{a} 🆚 {b}\n" +
-    "Room: `#{code}` ({format})\n" +
-    "⏳ Both trainers have 3 minutes to open the Arena and check in!",
+    "{title} — <b>Match Ready!</b>\n\n" +
+    "<blockquote>{a} 🆚 {b}\n" +
+    "Room: <code>#{code}</code> ({format})</blockquote>\n\n" +
+    "⏳ <i>Both trainers have 3 minutes to open the Arena and check in!</i>",
   "tournament.matchReadyDm":
-    "⚔️ *Your Tournament Match is Ready!*\n" +
-    "{title} in *{groupName}* (`#{id}`)\n" +
+    "⚔️ <b>Your Tournament Match is Ready!</b>\n\n" +
+    "<blockquote>{title} in <b>{groupName}</b> (<code>#{id}</code>)\n" +
     "Opponent: {opponent}\n" +
-    "Room: `#{code}`\n\n" +
+    "Room: <code>#{code}</code></blockquote>\n\n" +
     "Tap below within 3 minutes to check in and battle!",
-  "tournament.noneSelected": "_None selected yet._",
+  "tournament.noneSelected": "<i>None selected yet.</i>",
   "tournament.leadTag": " (Lead)",
   "tournament.dmCustomPrompt":
-    "🎯 *Pick Your Tournament Team* (`#{id}` · {format})\n" +
-    "Tap up to *{maxSize}* Pokémon from your active party (first picked is your lead):\n\n" +
-    "{pickedList}",
+    "🎯 <b>Pick Your Tournament Team</b> (<code>#{id}</code> {format})\n" +
+    "Tap up to <b>{maxSize}</b> Pokémon from your active party (first picked is your lead):\n\n" +
+    "<blockquote>{pickedList}</blockquote>",
   "tournament.upNextDm":
-    "🔜 *You're Up Next!*\n" +
-    "You advanced to *{title}* in *{groupName}* (`#{id}`).\n\n" +
+    "🔜 <b>You're Up Next!</b>\n" +
+    "You advanced to <b>{title}</b> in <b>{groupName}</b> (<code>#{id}</code>).\n\n" +
     "Stay ready — you'll get your Arena match link here as soon as your opponent finishes their match!",
   "tournament.walkoverSuffix": " by walkover",
-  "tournament.matchFinishedGroup": "✅ {title}: *{winner}* advances{suffix}!",
-  "tournament.championPrizeLine": "\n🎁 *Champion Prize:* {items}\n",
+  "tournament.matchFinishedGroup": "✅ {title}: <b>{winner}</b> advances{suffix}!",
+  "tournament.championPrizeLine": "\n🎁 <b>Champion Prize:</b> {items}\n",
   "tournament.championAnnouncement":
-    "👑 *TOURNAMENT CHAMPION!* 👑\n\n" +
-    "Congratulations to {champion} for winning Tournament `#{id}` ({format})!" +
+    "👑 <b>TOURNAMENT CHAMPION!</b> 👑\n\n" +
+    "Congratulations to {champion} for winning Tournament <code>#{id}</code> ({format})!" +
     "{rewardLine}\n" +
     "{bracket}",
   "tournament.registrationExpired":
-    "⌛ Tournament `#{id}` registration expired without enough locked-in players.",
+    "⌛ Tournament <code>#{id}</code> registration expired without enough locked-in players.",
   "tournament.checkInTimeoutAdmin":
-    "⏳ Check-in timed out for match `#{code}` with no players present. A group admin can award a walkover using the match buttons.",
+    "⏳ Check-in timed out for match <code>#{code}</code> with no players present. A group admin can award a walkover using the match buttons.",
 
   // Tournament Keyboards
-  "tournament.btnSetupPlayers": "{size} Players · {format}",
+  "tournament.btnSetupPlayers": "{size} Players ({format})",
   "tournament.btnJoin": "✅ Join",
   "tournament.btnLeave": "🚪 Leave",
   "tournament.btnStartEarly": "🚀 Start Early",
@@ -110,15 +112,16 @@ export const EN_BATTLE_MESSAGES = {
   "tournament.joinFailed": "Could not join the tournament.",
   "tournament.requiresMiniApp": "🏟️ Group Tournaments require the Mini App Arena to be enabled.",
   "tournament.groupOnly":
-    "🏟️ Tournaments are hosted in Telegram group chats!\nAdd me to a group and have a group admin run `/tournament`.",
+    "🏟️ Tournaments are hosted in Telegram group chats!\nAdd me to a group and have a group admin run <code>/tournament</code>.",
   "tournament.noActiveStatus": "No active tournament in this group right now.",
   "tournament.noActiveCancel": "There is no active tournament to cancel in this group.",
-  "tournament.cancelledByAdmin": "❌ Tournament `#{id}` was cancelled by an admin.",
+  "tournament.cancelledByAdmin": "❌ Tournament <code>#{id}</code> was cancelled by an admin.",
   "tournament.noActiveStart": "There is no active tournament in registration.",
   "tournament.startFailed": "Failed to start.",
   "tournament.hostPrompt":
-    "🏟️ *Host a Group Tournament*\nSelect the bracket size and battle format:",
-  "tournament.usage": "Usage: `/tournament [4|8] [3v3|6v6]` or `/tournament status|start|cancel`",
+    "🏟️ <b>Host a Group Tournament</b>\nSelect the bracket size and battle format:",
+  "tournament.usage":
+    "Usage: <code>/tournament [4|8] [3v3|6v6]</code> or <code>/tournament status|start|cancel</code>",
   "tournament.createFailed": "Could not create tournament.",
   "tournament.createdAlert": "🏟️ Tournament created!",
   "tournament.registerInDmAlert": "You must register first with /register in DM!",
@@ -140,7 +143,7 @@ export const EN_BATTLE_MESSAGES = {
   "tournament.presetLockedAlert": '🔒 Preset "{name}" locked!',
   "tournament.customTeamLockedAlert": "🔒 Custom team locked!",
   "tournament.teamLockedMessage":
-    "🔒 *Team Locked!* ({label})\n\nYour {count} Pokémon are frozen for Tournament `#{id}`. You'll be notified here when your match is ready.",
+    "🔒 <b>Team Locked!</b> ({label})\n\nYour {count} Pokémon are frozen for Tournament <code>#{id}</code>. You'll be notified here when your match is ready.",
   "tournament.lockFailed": "Failed to lock team.",
   "tournament.lockPresetFailed": "Failed to lock preset.",
   "tournament.lockCustomFailed": "Failed to lock custom team.",
@@ -175,25 +178,25 @@ export type BattleMessageKey = keyof typeof EN_BATTLE_MESSAGES;
 
 export const ES_BATTLE_MESSAGES: Record<BattleMessageKey, string> = {
   // Battle (/battle)
-  "battle.milestoneNote": " · 🏅 *¡Hito de {wins} victorias!*",
-  "battle.rewardSummary": "\n🎁 *Recompensas:* {items}{milestoneNote}",
+  "battle.milestoneNote": "\n🏅 <b>¡Hito de {wins} victorias!</b>",
+  "battle.rewardSummary": "\n🎁 <b>Recompensas:</b> {items}{milestoneNote}",
   "battle.resultForfeit":
-    "🏆 *{winnerName}* ({winnerPokemon}) derrotó a *{loserName}* ({loserPokemon}) por rendición en la Arena `#{code}`!{rewardLine}",
+    "🏆 <b>{winnerName}</b> ({winnerPokemon}) derrotó a <b>{loserName}</b> ({loserPokemon}) por rendición en la Arena <code>#{code}</code>!{rewardLine}",
   "battle.resultAbandoned":
-    "🏆 *{winnerName}* ({winnerPokemon}) venció a *{loserName}* ({loserPokemon}) por abandono en la Arena `#{code}`!{rewardLine}",
+    "🏆 <b>{winnerName}</b> ({winnerPokemon}) venció a <b>{loserName}</b> ({loserPokemon}) por abandono en la Arena <code>#{code}</code>!{rewardLine}",
   "battle.resultDefault":
-    "🏆 *{winnerName}* ({winnerPokemon}) derrotó a *{loserName}* ({loserPokemon}) en la Arena `#{code}`!{rewardLine}",
+    "🏆 <b>{winnerName}</b> ({winnerPokemon}) derrotó a <b>{loserName}</b> ({loserPokemon}) en la Arena <code>#{code}</code>!{rewardLine}",
   "battle.resultDraw":
-    "🤝 El combate en la Arena (`#{code}`) entre *{nameA}* ({pokemonA}) y *{nameB}* ({pokemonB}) terminó en empate.",
+    "🤝 El combate en la Arena (<code>#{code}</code>) entre <b>{nameA}</b> ({pokemonA}) y <b>{nameB}</b> ({pokemonB}) terminó en empate.",
   "battle.btnJoin": "⚔️ Unirse al combate",
   "battle.btnOpenArena": "⚔️ Abrir Arena",
   "battle.unavailable": "⚔️ La Battle Arena no está disponible en este momento.",
   "battle.notRegistered": "¡No estás registrado! Usa /registrarse primero.",
   "battle.roomOpened":
-    "⚔️ *{trainerName}* abrió una sala de Battle Arena (`#{code}`)!\n\nToca abajo para unirte y elegir tus Pokémon:",
+    "⚔️ <b>{trainerName}</b> abrió una sala de Battle Arena (<code>#{code}</code>)!\n\nToca abajo para unirte y elegir tus Pokémon:",
   "battle.emptyParty": "¡Mueve al menos un Pokémon a tu equipo activo con /caja antes de combatir!",
   "battle.alreadyInRoom":
-    "⚔️ Ya estás en una sala activa de Battle Arena (`#{code}`). Termínala o sal primero:",
+    "⚔️ Ya estás en una sala activa de Battle Arena (<code>#{code}</code>). Termínala o sal primero:",
 
   // Tournament (/tournament)
   "tournament.adminOnly":
@@ -205,70 +208,72 @@ export const ES_BATTLE_MESSAGES: Record<BattleMessageKey, string> = {
   "tournament.roundFinal": "🏆 Final",
   "tournament.roundSemifinals": "⚔️ Semifinales",
   "tournament.roundQuarterfinals": "🥊 Cuartos de final",
-  "tournament.noTrainersYet": "_Aún no se ha unido ningún entrenador._",
+  "tournament.noTrainersYet": "<i>Aún no se ha unido ningún entrenador.</i>",
   "tournament.statusLocked": "🔒 Equipo confirmado",
   "tournament.statusDeclaring": "⏳ Declarando en DM",
   "tournament.earlyHint8":
-    "El admin creador puede iniciar antes con 4+ equipos confirmados (se ajusta a bracket de 4 si hay < 8).",
+    "El admin creador puede iniciar antes con 4+ equipos confirmados (se ajusta a bracket de 4 si hay &lt; 8).",
   "tournament.earlyHint4": "El admin creador puede iniciar en cuanto haya 4 equipos confirmados.",
   "tournament.lobby":
-    "🏟️ *Inscripción de Torneo Grupal* (`#{id}`)\n" +
-    "📋 Formato: *{format}* · Cupos: *{joined}/{maxPlayers}* ({locked} confirmados)\n" +
-    "⏳ Tiempo restante: *{mins}:{secs}*\n\n" +
-    "*Entrenadores inscritos:*\n{playerLines}\n\n" +
-    "_{earlyHint}_",
+    "🏟️ <b>Torneo Grupal</b> (<code>#{id}</code>)\n\n" +
+    "<blockquote>📋 Formato: <b>{format}</b>\n" +
+    "👥 Cupos: <b>{joined}/{maxPlayers}</b> ({locked} confirmados)\n" +
+    "⏳ Tiempo restante: <b>{mins}:{secs}</b></blockquote>\n\n" +
+    "<b>Entrenadores inscritos</b>\n{playerLines}\n\n" +
+    "<i>{earlyHint}</i>",
   "tournament.walkoverTag": " (walkover)",
-  "tournament.matchInBattle": "• {a} vs {b} → ⚔️ En combate (`#{code}`)",
-  "tournament.matchCheckIn": "• {a} vs {b} → ⏳ Check-in (`#{code}`)",
+  "tournament.matchInBattle": "• {a} vs {b} → ⚔️ En combate (<code>#{code}</code>)",
+  "tournament.matchCheckIn": "• {a} vs {b} → ⏳ Check-in (<code>#{code}</code>)",
   "tournament.matchPending": "• {a} vs {b} → ⏳ Pendiente",
-  "tournament.bracketChampionFooter": "\n\n👑 *Campeón:* {champion}!",
-  "tournament.bracket": "🏆 *Bracket del Torneo* (`#{id}` · {format})\n\n{sections}{footer}",
+  "tournament.bracketChampionFooter": "\n\n👑 <b>Campeón:</b> {champion}!",
+  "tournament.bracket":
+    "🏆 <b>Bracket del Torneo</b> (<code>#{id}</code> {format})\n\n{sections}{footer}",
   "tournament.groupFallback": "el grupo",
   "tournament.yourGroupFallback": "tu grupo",
   "tournament.dmPresetNote": "\nPresets guardados disponibles abajo ({count}).",
   "tournament.dmNoPresetNote":
     "\nConsejo: También puedes guardar presets con /equipo para futuros torneos.",
   "tournament.dmDeclarationPrompt":
-    "🔒 *Declarar y Bloquear Equipo del Torneo*\n" +
-    "Torneo `#{id}` en *{groupName}* ({format})\n\n" +
-    "Equipo activo actual: {partyPreview}\n" +
+    "🔒 <b>Declarar y Bloquear Equipo</b>\n" +
+    "Torneo <code>#{id}</code> en <b>{groupName}</b> ({format})\n\n" +
+    "<blockquote>Equipo activo: {partyPreview}</blockquote>\n\n" +
     "Al confirmarlo, tu equipo queda fijo para todo el bracket para que tus rivales no puedan verlo en el grupo.{presetNote}",
   "tournament.matchReadyGroup":
-    "{title} — *¡Combate listo!*\n" +
-    "{a} 🆚 {b}\n" +
-    "Sala: `#{code}` ({format})\n" +
-    "⏳ ¡Ambos entrenadores tienen 3 minutos para abrir la Arena y hacer check-in!",
+    "{title} — <b>¡Combate listo!</b>\n\n" +
+    "<blockquote>{a} 🆚 {b}\n" +
+    "Sala: <code>#{code}</code> ({format})</blockquote>\n\n" +
+    "⏳ <i>¡Ambos entrenadores tienen 3 minutos para abrir la Arena y hacer check-in!</i>",
   "tournament.matchReadyDm":
-    "⚔️ *¡Tu combate del torneo está listo!*\n" +
-    "{title} en *{groupName}* (`#{id}`)\n" +
+    "⚔️ <b>¡Tu combate del torneo está listo!</b>\n\n" +
+    "<blockquote>{title} en <b>{groupName}</b> (<code>#{id}</code>)\n" +
     "Rival: {opponent}\n" +
-    "Sala: `#{code}`\n\n" +
+    "Sala: <code>#{code}</code></blockquote>\n\n" +
     "¡Toca abajo en los próximos 3 minutos para entrar y combatir!",
-  "tournament.noneSelected": "_Ninguno seleccionado aún._",
+  "tournament.noneSelected": "<i>Ninguno seleccionado aún.</i>",
   "tournament.leadTag": " (Líder)",
   "tournament.dmCustomPrompt":
-    "🎯 *Elige tu equipo del torneo* (`#{id}` · {format})\n" +
-    "Toca hasta *{maxSize}* Pokémon de tu equipo activo (el primero será tu líder):\n\n" +
-    "{pickedList}",
+    "🎯 <b>Elige tu equipo del torneo</b> (<code>#{id}</code> {format})\n" +
+    "Toca hasta <b>{maxSize}</b> Pokémon de tu equipo activo (el primero será tu líder):\n\n" +
+    "<blockquote>{pickedList}</blockquote>",
   "tournament.upNextDm":
-    "🔜 *¡Te toca pronto!*\n" +
-    "Avanzaste a *{title}* en *{groupName}* (`#{id}`).\n\n" +
+    "🔜 <b>¡Te toca pronto!</b>\n" +
+    "Avanzaste a <b>{title}</b> en <b>{groupName}</b> (<code>#{id}</code>).\n\n" +
     "Prepárate: recibirás aquí el enlace de la Arena en cuanto tu rival termine su combate.",
   "tournament.walkoverSuffix": " por walkover",
-  "tournament.matchFinishedGroup": "✅ {title}: ¡*{winner}* avanza{suffix}!",
-  "tournament.championPrizeLine": "\n🎁 *Premio de campeón:* {items}\n",
+  "tournament.matchFinishedGroup": "✅ {title}: ¡<b>{winner}</b> avanza{suffix}!",
+  "tournament.championPrizeLine": "\n🎁 <b>Premio de campeón:</b> {items}\n",
   "tournament.championAnnouncement":
-    "👑 *¡CAMPEÓN DEL TORNEO!* 👑\n\n" +
-    "¡Felicidades a {champion} por ganar el Torneo `#{id}` ({format})!" +
+    "👑 <b>¡CAMPEÓN DEL TORNEO!</b> 👑\n\n" +
+    "¡Felicidades a {champion} por ganar el Torneo <code>#{id}</code> ({format})!" +
     "{rewardLine}\n" +
     "{bracket}",
   "tournament.registrationExpired":
-    "⌛ La inscripción del Torneo `#{id}` expiró sin suficientes jugadores con equipo confirmado.",
+    "⌛ La inscripción del Torneo <code>#{id}</code> expiró sin suficientes jugadores con equipo confirmado.",
   "tournament.checkInTimeoutAdmin":
-    "⏳ Expiró el check-in del combate `#{code}` sin jugadores presentes. Un administrador del grupo puede otorgar un walkover usando los botones del combate.",
+    "⏳ Expiró el check-in del combate <code>#{code}</code> sin jugadores presentes. Un administrador del grupo puede otorgar un walkover usando los botones del combate.",
 
   // Tournament Keyboards
-  "tournament.btnSetupPlayers": "{size} Jugadores · {format}",
+  "tournament.btnSetupPlayers": "{size} Jugadores ({format})",
   "tournament.btnJoin": "✅ Unirse",
   "tournament.btnLeave": "🚪 Salir",
   "tournament.btnStartEarly": "🚀 Iniciar ahora",
@@ -287,15 +292,17 @@ export const ES_BATTLE_MESSAGES: Record<BattleMessageKey, string> = {
   "tournament.requiresMiniApp":
     "🏟️ Los torneos grupales requieren tener habilitada la Mini App Arena.",
   "tournament.groupOnly":
-    "🏟️ ¡Los torneos se organizan en grupos de Telegram!\nAñádeme a un grupo y pide a un administrador que ejecute `/torneo`.",
+    "🏟️ ¡Los torneos se organizan en grupos de Telegram!\nAñádeme a un grupo y pide a un administrador que ejecute <code>/torneo</code>.",
   "tournament.noActiveStatus": "No hay ningún torneo activo en este grupo en este momento.",
   "tournament.noActiveCancel": "No hay ningún torneo activo para cancelar en este grupo.",
-  "tournament.cancelledByAdmin": "❌ El Torneo `#{id}` fue cancelado por un administrador.",
+  "tournament.cancelledByAdmin":
+    "❌ El Torneo <code>#{id}</code> fue cancelado por un administrador.",
   "tournament.noActiveStart": "No hay ningún torneo activo en fase de inscripción.",
   "tournament.startFailed": "No se pudo iniciar el torneo.",
   "tournament.hostPrompt":
-    "🏟️ *Crear un Torneo Grupal*\nSelecciona el tamaño del bracket y el formato de combate:",
-  "tournament.usage": "Uso: `/torneo [4|8] [3v3|6v6]` o `/torneo estado|iniciar|cancelar`",
+    "🏟️ <b>Crear un Torneo Grupal</b>\nSelecciona el tamaño del bracket y el formato de combate:",
+  "tournament.usage":
+    "Uso: <code>/torneo [4|8] [3v3|6v6]</code> o <code>/torneo estado|iniciar|cancelar</code>",
   "tournament.createFailed": "No se pudo crear el torneo.",
   "tournament.createdAlert": "🏟️ ¡Torneo creado!",
   "tournament.registerInDmAlert": "¡Debes registrarte primero con /registrarse en mensaje privado!",
@@ -318,7 +325,7 @@ export const ES_BATTLE_MESSAGES: Record<BattleMessageKey, string> = {
   "tournament.presetLockedAlert": '🔒 ¡Preset "{name}" bloqueado!',
   "tournament.customTeamLockedAlert": "🔒 ¡Equipo personalizado bloqueado!",
   "tournament.teamLockedMessage":
-    "🔒 *¡Equipo confirmado!* ({label})\n\nTus {count} Pokémon quedaron fijados para el Torneo `#{id}`. Te avisaré por aquí cuando tu combate esté listo.",
+    "🔒 <b>¡Equipo confirmado!</b> ({label})\n\nTus {count} Pokémon quedaron fijados para el Torneo <code>#{id}</code>. Te avisaré por aquí cuando tu combate esté listo.",
   "tournament.lockFailed": "No se pudo bloquear el equipo.",
   "tournament.lockPresetFailed": "No se pudo bloquear el preset.",
   "tournament.lockCustomFailed": "No se pudo bloquear el equipo personalizado.",
@@ -339,7 +346,7 @@ export const ES_BATTLE_MESSAGES: Record<BattleMessageKey, string> = {
   "tournament.err.invalid_format": "El formato debe ser 3v3 o 6v6.",
   "tournament.err.tournament_full": "Este torneo ya está lleno.",
   "tournament.err.already_joined": "Ya estás inscrito en este torneo.",
-  "tournament.err.not_joined": "No estás inscrito en este torneo.",
+  "tournament.err.not_joined": "No estás registrado en este torneo.",
   "tournament.err.empty_party": "Mueve al menos un Pokémon a tu equipo activo primero.",
   "tournament.err.not_enough_players":
     "Se necesitan al menos 4 jugadores con equipo confirmado para iniciar.",

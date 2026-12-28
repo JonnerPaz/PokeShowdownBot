@@ -14,13 +14,13 @@ export const EN_CORE_MESSAGES = {
   "common.rateLimitedCallback": "⏳ Too fast! Please wait {seconds}s before tapping again.",
 
   // System (/help)
-  "system.helpHeader": "List of commands of @{botUsername}:\n",
-  "system.englishCommands": "English Commands:\n",
-  "system.spanishCommands": "\nSpanish Commands:\n",
-  "system.adminNote": "\nAdmin commands (private only): /adminhelp (/ayuda_admin)\n",
+  "system.helpHeader": "📖 <b>Commands for @{botUsername}</b>\n",
+  "system.englishCommands": "🇬🇧 <b>English Commands</b>",
+  "system.spanishCommands": "🇪🇸 <b>Spanish Commands</b>",
+  "system.adminNote": "\n🛡️ <i>Admin commands (private): /adminhelp (/ayuda_admin)</i>\n",
   "system.helpFooter":
-    "\nFor more information, type /start\n" +
-    "💖 Enjoying PokeBotShowdown? Support server costs voluntarily with /donate (/donar).",
+    "\n🚀 <i>New here? Send /start</i>\n" +
+    "💖 <i>Enjoying PokeBotShowdown? Support hosting with /donate (/donar).</i>",
 
   // Auth (/start, /register, /delete_account)
   "auth.startAvailableCommands": "Available commands for @{botUsername}:",
@@ -58,13 +58,13 @@ export const ES_CORE_MESSAGES: Record<CoreMessageKey, string> = {
   "common.rateLimitedCallback": "⏳ ¡Demasiado rápido! Espera {seconds}s antes de tocar de nuevo.",
 
   // System (/help)
-  "system.helpHeader": "Lista de comandos de @{botUsername}:\n",
-  "system.englishCommands": "Comandos en inglés:\n",
-  "system.spanishCommands": "\nComandos en español:\n",
-  "system.adminNote": "\nComandos de admin (solo privado): /ayuda_admin (/adminhelp)\n",
+  "system.helpHeader": "📖 <b>Comandos de @{botUsername}</b>\n",
+  "system.englishCommands": "🇬🇧 <b>Comandos en inglés</b>",
+  "system.spanishCommands": "🇪🇸 <b>Comandos en español</b>",
+  "system.adminNote": "\n🛡️ <i>Comandos de admin (privado): /ayuda_admin (/adminhelp)</i>\n",
   "system.helpFooter":
-    "\nPara más información, escribe /comenzar\n" +
-    "💖 ¿Disfrutas PokeBotShowdown? Apoya los servidores de forma voluntaria con /donar (/donate).",
+    "\n🚀 <i>¿Nuevo aquí? Escribe /comenzar</i>\n" +
+    "💖 <i>¿Disfrutas PokeBotShowdown? Apoya los servidores con /donar (/donate).</i>",
 
   // Auth (/start, /register, /delete_account)
   "auth.startAvailableCommands": "Comandos disponibles de @{botUsername}:",

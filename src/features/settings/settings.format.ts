@@ -5,9 +5,10 @@ import type {
   GroupTournamentRewardTier,
 } from "../../domain/entities/groupSettings.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
-export type SettingsTab = "home" | "lang" | "spawns" | "rewards" | "gameplay" | "reset";
+export type SettingsTab =
+  "home" | "lang" | "spawns" | "spawn_timing" | "rewards" | "gameplay" | "costs" | "reset";
 
 function onOffLabel(enabled: boolean, locale: BotLocale): string {
   return enabled ? t(locale, "settings.val.on") : t(locale, "settings.val.off");
@@ -37,7 +38,7 @@ export function formatSettingsTab(
   locale: BotLocale = "en",
 ): string {
   const groupTitle = group.title
-    ? escapeMarkdown(group.title)
+    ? escapeHtml(group.title)
     : t(locale, "settings.groupTitleFallback");
 
   const commonVars = {
@@ -64,10 +65,14 @@ export function formatSettingsTab(
       return t(locale, "settings.tabLang", commonVars);
     case "spawns":
       return t(locale, "settings.tabSpawns", commonVars);
+    case "spawn_timing":
+      return t(locale, "settings.tabSpawnTiming", commonVars);
     case "rewards":
       return t(locale, "settings.tabRewards", commonVars);
     case "gameplay":
       return t(locale, "settings.tabGameplay", commonVars);
+    case "costs":
+      return t(locale, "settings.tabCosts", commonVars);
     case "reset":
       return t(locale, "settings.resetConfirm", commonVars);
     case "home":

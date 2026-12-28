@@ -66,7 +66,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
 
     if (isGroupChat(ctx)) {
       await ctx.reply(formatGroupStartMessage(locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createGroupStartKeyboard(locale, ctx.me.username),
       });
       return;
@@ -75,7 +75,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
     const startArg = ctx.message?.text?.trim().split(/\s+/).slice(1)[0]?.toLowerCase();
     if (startArg === "donate") {
       await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createDonateMainKeyboard(locale, donationConfig),
       });
       return;
@@ -94,7 +94,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
       }
       const presets = await deps.teamPresetDataSource.findByUserId(user.id);
       await ctx.reply(formatTeamHubMessage(user, presets, undefined, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createTeamHubKeyboard(user, presets, locale),
       });
       return;
@@ -103,7 +103,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
     const userId = ctx.from?.id;
     const user = userId ? await deps.userDataSource.findUserByTelegramId(userId) : null;
     await ctx.reply(formatPrivateStartMessage(locale, user, ctx.me.username), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createPrivateStartKeyboard(locale, {
         isRegistered: Boolean(user),
         webAppUrl: deps.webAppUrl,
@@ -131,7 +131,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
       return;
     }
     await ctx.answerCallbackQuery();
-    await ctx.reply(formatBagMessage(user, new Date(), locale), { parse_mode: "Markdown" });
+    await ctx.reply(formatBagMessage(user, new Date(), locale), { parse_mode: "HTML" });
   });
 
   feature.callbackQuery("start:daily", async (ctx) => {
@@ -189,7 +189,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
         greatballs: rewards.greatballs,
         bonusText,
       }),
-      { parse_mode: "Markdown" },
+      { parse_mode: "HTML" },
     );
   });
 
@@ -206,7 +206,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
     await ctx.answerCallbackQuery();
     const locale = resolveStartLocale(ctx);
     await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createDonateMainKeyboard(locale, donationConfig),
     });
   });

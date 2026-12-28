@@ -251,7 +251,7 @@ describe("Minimalist Concurrent /evolve, /shiny, and /release", () => {
     client.clear();
     await dispatchCommand("/release mon9", { fromId: userId, username: "collector" });
     const confirmMsg = client.getSentMessages()[0];
-    expect(confirmMsg?.text).toContain("Release Pokémon Confirmation");
+    expect(confirmMsg?.text).toContain("Release Confirmation");
     expect(confirmMsg?.text).toContain("Mon9");
     const confirmButtons = getInlineButtons(confirmMsg?.reply_markup);
     expect(
@@ -263,7 +263,7 @@ describe("Minimalist Concurrent /evolve, /shiny, and /release", () => {
       messageId: 1001,
     });
     const receipt = client.getEditedMessages().at(-1);
-    expect(receipt?.text).toContain("Released *Mon9*");
+    expect(receipt?.text).toContain("Released <b>Mon9</b>");
     expect(getInlineButtons(receipt?.reply_markup)).toHaveLength(0);
     expect((await userDataSource.findUserByTelegramId(userId))?.pokemons).toHaveLength(9);
   });

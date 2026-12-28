@@ -50,7 +50,7 @@ describe("MetricsService and telemetry", () => {
 
     const statsMsg = bot.client.getSentMessages().at(-1)?.text ?? "";
     expect(statsMsg).toContain("Session Telemetry");
-    expect(statsMsg).toContain("Commands: *2*");
+    expect(statsMsg).toContain("Commands: <b>2</b>");
     expect(statsMsg).toContain("/help");
     expect(statsMsg).toContain("/pokedex");
   });

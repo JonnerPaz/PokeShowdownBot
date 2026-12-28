@@ -3,7 +3,7 @@ import type { PokeApiService } from "../../presentation/services/pokeapi.service
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import { CONVERSATION_TIMEOUT_MS } from "../../domain/data/constants.js";
 import { resolveLocale, t } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { formatTypeBadges, renderStat } from "../common/pokemonFormat.js";
 
 export interface PokedexConversationDeps {
@@ -37,7 +37,9 @@ export async function pokedexConversation(
 
   const entry = await conv.external(() => deps.pokeApi.getPokedexEntry(target));
   if (!entry) {
-    await ctx.reply(t(locale, "pokedex.notFound", { target }));
+    await ctx.reply(t(locale, "pokedex.notFound", { target: escapeHtml(target) }), {
+      parse_mode: "HTML",
+    });
     return;
   }
 
@@ -60,35 +62,43 @@ export async function pokedexConversation(
     entry.stats.specialDefense +
     entry.stats.speed;
 
+  const statsLines = [
+    renderStat(t(locale, "pokedex.statHp"), entry.stats.hp),
+    renderStat(t(locale, "pokedex.statAttack"), entry.stats.attack),
+    renderStat(t(locale, "pokedex.statDefense"), entry.stats.defense),
+    renderStat(t(locale, "pokedex.statSpAtk"), entry.stats.specialAttack),
+    renderStat(t(locale, "pokedex.statSpDef"), entry.stats.specialDefense),
+    renderStat(t(locale, "pokedex.statSpeed"), entry.stats.speed),
+  ]
+    .map((line) => `<code>${escapeHtml(line)}</code>`)
+    .join("\n");
+
   const caption = [
-    t(locale, "pokedex.entryTitle", { id: String(entry.id).padStart(3, "0") }),
-    `*${entry.name.toUpperCase()}*`,
-    t(locale, "pokedex.typeLabel", { types: formattedTypes }),
-    t(locale, "pokedex.heightWeightLabel", {
-      height: entry.heightM.toFixed(1),
-      weight: entry.weightKg.toFixed(1),
-    }),
-    t(locale, "pokedex.abilityLabel", { ability: entry.ability }),
+    `${t(locale, "pokedex.entryTitle", { id: String(entry.id).padStart(3, "0") })} — <b>${escapeHtml(entry.name.toUpperCase())}</b>`,
     "",
-    t(locale, "pokedex.statusLabel", { status: ownedStatus }),
+    "<blockquote>" +
+      [
+        t(locale, "pokedex.typeLabel", { types: formattedTypes }),
+        t(locale, "pokedex.heightWeightLabel", {
+          height: entry.heightM.toFixed(1),
+          weight: entry.weightKg.toFixed(1),
+        }),
+        t(locale, "pokedex.abilityLabel", { ability: escapeHtml(entry.ability) }),
+        t(locale, "pokedex.statusLabel", { status: ownedStatus }),
+      ].join("\n") +
+      "</blockquote>",
     "",
-    `_"${escapeMarkdown(entry.flavorText)}"_`,
+    `<blockquote expandable><i>"${escapeHtml(entry.flavorText)}"</i></blockquote>`,
     "",
     t(locale, "pokedex.baseStatsHeader"),
-    `\`${renderStat(t(locale, "pokedex.statHp"), entry.stats.hp)}\``,
-    `\`${renderStat(t(locale, "pokedex.statAttack"), entry.stats.attack)}\``,
-    `\`${renderStat(t(locale, "pokedex.statDefense"), entry.stats.defense)}\``,
-    `\`${renderStat(t(locale, "pokedex.statSpAtk"), entry.stats.specialAttack)}\``,
-    `\`${renderStat(t(locale, "pokedex.statSpDef"), entry.stats.specialDefense)}\``,
-    `\`${renderStat(t(locale, "pokedex.statSpeed"), entry.stats.speed)}\``,
-    t(locale, "pokedex.totalLabel", { total: totalStats }),
+    `<blockquote>${statsLines}\n${t(locale, "pokedex.totalLabel", { total: totalStats })}</blockquote>`,
   ].join("\n");
 
   try {
     if (entry.spriteUrl) {
       await ctx.api.sendPhoto(ctx.chat!.id, entry.spriteUrl, {
         caption,
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
       return;
     }
@@ -96,5 +106,5 @@ export async function pokedexConversation(
     // photo delivery fallback
   }
 
-  await ctx.reply(caption, { parse_mode: "Markdown" });
+  await ctx.reply(caption, { parse_mode: "HTML" });
 }

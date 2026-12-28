@@ -102,7 +102,7 @@ describe("Group Settings Panel (/settings · /configuracion) Integration", () =>
     });
     const openMsg = client.getSentMessages().at(-1);
     expect(openMsg?.text).toContain("Group Settings");
-    expect(openMsg?.text).toContain("every *6h*");
+    expect(openMsg?.text).toContain("(6h)");
 
     // Navigate to Language tab and pin Spanish
     client.clear();
@@ -137,7 +137,7 @@ describe("Group Settings Panel (/settings · /configuracion) Integration", () =>
       isGroup: true,
       languageCode: "en",
     });
-    expect(client.getSentMessages().at(-1)?.text).toContain("Lista de comandos de @");
+    expect(client.getSentMessages().at(-1)?.text).toContain("Comandos de @");
 
     // Change spawn interval to 3h (minimum) and verify /spawns shows ~3h
     client.clear();
@@ -405,7 +405,7 @@ describe("Group Settings Panel (/settings · /configuracion) Integration", () =>
     });
     expect(client.getSentMessages().at(-1)?.text).toContain("5/10");
 
-    // Open Gameplay tab and verify shinyCap, evolveCap, Back, and Close buttons are rendered
+    // Open Gameplay tab (compact toggles + Costs sub-tab) then Costs sub-tab for presets
     client.clear();
     await dispatchCallback("cfg:tab:gameplay", {
       fromId: adminId,
@@ -420,12 +420,30 @@ describe("Group Settings Panel (/settings · /configuracion) Integration", () =>
     )
       .flat()
       .map((btn) => btn.callback_data);
-    expect(gameplayButtons).toContain("cfg:set:shinycap:5");
-    expect(gameplayButtons).toContain("cfg:set:shinycap:10");
-    expect(gameplayButtons).toContain("cfg:set:evolvecap:3");
-    expect(gameplayButtons).toContain("cfg:set:evolvecap:5");
+    expect(gameplayButtons).toContain("cfg:tab:costs");
     expect(gameplayButtons).toContain("cfg:tab:home");
     expect(gameplayButtons).toContain("cfg:close");
+
+    client.clear();
+    await dispatchCallback("cfg:tab:costs", {
+      fromId: adminId,
+      username: "capadmin",
+      chatId,
+      isGroup: true,
+    });
+    const costsEdit = client.getCalls("editMessageText").at(-1)?.payload;
+    const costsButtons = (
+      (costsEdit?.reply_markup as { inline_keyboard?: Array<Array<{ callback_data?: string }>> })
+        ?.inline_keyboard ?? []
+    )
+      .flat()
+      .map((btn) => btn.callback_data);
+    expect(costsButtons).toContain("cfg:set:shinycap:5");
+    expect(costsButtons).toContain("cfg:set:shinycap:10");
+    expect(costsButtons).toContain("cfg:set:evolvecap:3");
+    expect(costsButtons).toContain("cfg:set:evolvecap:5");
+    expect(costsButtons).toContain("cfg:tab:gameplay");
+    expect(costsButtons).toContain("cfg:close");
 
     // Admin updates shinyCap to 5 and evolveCap to 5 via gameplay settings callbacks
     client.clear();

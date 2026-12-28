@@ -101,13 +101,14 @@ describe("Inventory Service Unit Tests", () => {
     });
 
     const msg = formatBagMessage(user);
-    expect(msg).toContain("🎒 *Trainer's Bag* — @blue");
-    expect(msg).toContain("🔴 Pokéball: 25");
-    expect(msg).toContain("🔵 Great Ball: 5");
-    expect(msg).toContain("🟡 Ultra Ball: 3");
-    expect(msg).toContain("🟣 Master Ball: 1");
+    expect(msg).toContain("🎒 <b>Trainer's Bag</b>");
+    expect(msg).toContain("@blue");
+    expect(msg).toContain("🔴 Pokéball: <b>25</b>");
+    expect(msg).toContain("🔵 Great Ball: <b>5</b>");
+    expect(msg).toContain("🟡 Ultra Ball: <b>3</b>");
+    expect(msg).toContain("🟣 Master Ball: <b>1</b>");
     expect(msg).toContain("Ready to claim! (/daily)");
-    expect(msg).toContain("Streak: 4 day(s)");
+    expect(msg).toContain("<b>Streak:</b> 4 day(s)");
   });
 });
 
@@ -143,10 +144,11 @@ describe("Inventory Bot Commands Integration", () => {
     await botCtx.dispatchCommand("/bag", { fromId: 101, username: "misty" });
     const msgs = botCtx.client.getSentMessages();
     expect(msgs.length).toBe(1);
-    expect(msgs[0]?.text).toContain("🎒 *Trainer's Bag* — @misty");
-    expect(msgs[0]?.text).toContain("🔴 Pokéball: 12");
-    expect(msgs[0]?.text).toContain("🔵 Great Ball: 3");
-    expect(msgs[0]?.text).toContain("🟡 Ultra Ball: 1");
+    expect(msgs[0]?.text).toContain("🎒 <b>Trainer's Bag</b>");
+    expect(msgs[0]?.text).toContain("@misty");
+    expect(msgs[0]?.text).toContain("🔴 Pokéball: <b>12</b>");
+    expect(msgs[0]?.text).toContain("🔵 Great Ball: <b>3</b>");
+    expect(msgs[0]?.text).toContain("🟡 Ultra Ball: <b>1</b>");
   });
 
   it("/daily grants supplies and prevents claiming during cooldown", async () => {
@@ -170,8 +172,8 @@ describe("Inventory Bot Commands Integration", () => {
     // First claim
     await botCtx.dispatchCommand("/daily", { fromId: 102, username: "brock" });
     const msgs = botCtx.client.getSentMessages();
-    expect(msgs[0]?.text).toContain("🎁 *Daily Reward Claimed!*");
-    expect(msgs[0]?.text).toContain("Current Streak: 1 day(s)");
+    expect(msgs[0]?.text).toContain("🎁 <b>Daily Reward Claimed!</b>");
+    expect(msgs[0]?.text).toContain("<b>Streak:</b> 1 day(s)");
     expect(msgs[0]?.text).toContain("+5 🔴 Pokéballs");
     expect(msgs[0]?.text).toContain("+2 🔵 Great Balls");
 

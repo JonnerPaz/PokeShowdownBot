@@ -50,10 +50,9 @@ describe("Profile & Leaderboard Service Unit Tests", () => {
     });
 
     const card = formatProfileCard(user);
-    expect(card.text).toContain("🪪 *Trainer Card* — @red\\_kanto");
+    expect(card.text).toContain("🪪 <b>Trainer Card</b> — @red_kanto");
     expect(card.text).toContain("🥇 Ace Trainer");
-    expect(card.text).toContain("Record: 15W - 5L");
-    expect(card.text).toContain("Win Rate: 75%");
+    expect(card.text).toContain("<b>Record:</b> 15W - 5L (75%)");
     expect(card.text).toContain("charizard");
     expect(card.spriteUrl).toBeDefined();
   });
@@ -81,9 +80,9 @@ describe("Profile & Leaderboard Service Unit Tests", () => {
     });
 
     const board = formatLeaderboard([u1, u2], 222);
-    expect(board).toContain("🥇 *@ash* — 20W / 2L (90.9% WR)");
-    expect(board).toContain("🥈 *@gary* — 12W / 5L (70.6% WR)");
-    expect(board).toContain("Your Position:* #2 (@gary)");
+    expect(board).toContain("🥇 <b>@ash</b> — 20W/2L (90.9%)");
+    expect(board).toContain("🥈 <b>@gary</b> — 12W/5L (70.6%)");
+    expect(board).toContain("<b>Your Position:</b> #2 (@gary)");
   });
 
   it("reports no buddy when none is assigned", () => {
@@ -99,11 +98,11 @@ describe("Profile & Leaderboard Service Unit Tests", () => {
     });
 
     const card = formatProfileCard(user);
-    expect(card.text).toContain("_No buddy Pokémon assigned._");
+    expect(card.text).toContain("No buddy assigned");
     expect(card.spriteUrl).toBeUndefined();
 
     const board = formatLeaderboard([user], 100);
-    expect(board).toContain("🥇 *@ash* — 1W / 0L (100% WR)");
+    expect(board).toContain("🥇 <b>@ash</b> — 1W/0L (100%)");
     expect(board).not.toContain("pikachu");
   });
 
@@ -162,7 +161,7 @@ describe("Profile & Leaderboard Bot Commands Integration", () => {
     await botCtx.dispatchCommand("/profile", { fromId: 902, username: "blue_oak" });
     const sent = botCtx.client.getSentMessages();
     expect(sent.length).toBe(1);
-    expect(sent[0]?.text).toContain("🪪 *Trainer Card* — @blue\\_oak");
+    expect(sent[0]?.text).toContain("🪪 <b>Trainer Card</b> — @blue_oak");
     expect(sent[0]?.text).toContain("Gym Challenger");
     expect(sent[0]?.text).toContain("80%");
     expect(sent[0]?.text).toContain("squirtle");
@@ -235,10 +234,10 @@ describe("Profile & Leaderboard Bot Commands Integration", () => {
       isGroup: true,
     });
     const sent = botCtx.client.getSentMessages();
-    expect(sent[0]?.text).toContain("🥇 *@champion\\_cynthia* — 55W / 2L");
-    expect(sent[0]?.text).toContain("🥈 *@challenger\\_paul* — 10W / 8L");
-    expect(sent[0]?.text).toContain("Your Position:* #2");
-    expect(sent[0]?.text).not.toContain("outsider\\_lance");
+    expect(sent[0]?.text).toContain("🥇 <b>@champion_cynthia</b> — 55W/2L");
+    expect(sent[0]?.text).toContain("🥈 <b>@challenger_paul</b> — 10W/8L");
+    expect(sent[0]?.text).toContain("<b>Your Position:</b> #2");
+    expect(sent[0]?.text).not.toContain("outsider_lance");
   });
 
   it("/buddy inspects current buddy and sets new buddy pokemon", async () => {
@@ -259,7 +258,7 @@ describe("Profile & Leaderboard Bot Commands Integration", () => {
     // 1. Inspect without args
     await botCtx.dispatchCommand("/buddy", { fromId: 920 });
     let sent = botCtx.client.getSentMessages();
-    expect(sent[0]?.text).toContain("Your current buddy:* bulbasaur");
+    expect(sent[0]?.text).toContain("<b>Current buddy:</b> bulbasaur");
 
     // 2. Try non-existent pokemon
     botCtx.client.clear();
@@ -271,14 +270,14 @@ describe("Profile & Leaderboard Bot Commands Integration", () => {
     botCtx.client.clear();
     await botCtx.dispatchText("/buddy charmander", { fromId: 920 });
     sent = botCtx.client.getSentMessages();
-    expect(sent[0]?.text).toContain("set *charmander* as your buddy");
+    expect(sent[0]?.text).toContain("set <b>charmander</b> as your buddy");
 
     const updatedUser = await botCtx.userDataSource.findUserByTelegramId(920);
     expect(updatedUser?.buddyPokemonId).toBe(72);
   });
 
-  it("/buddy escapes Markdown characters in the current buddy nickname", async () => {
-    const mime = createMockPokemon("mr-mime", "psychic", { id: 80, nickname: "Mr_Mime*" });
+  it("/buddy escapes HTML characters in the current buddy nickname", async () => {
+    const mime = createMockPokemon("mr-mime", "psychic", { id: 80, nickname: "Mr_Mime <3 & *" });
     botCtx.userDataSource.seedUser(
       new UserEntity({
         id: 3,
@@ -294,6 +293,6 @@ describe("Profile & Leaderboard Bot Commands Integration", () => {
     await botCtx.dispatchCommand("/buddy", { fromId: 921 });
 
     const sent = botCtx.client.getSentMessages();
-    expect(sent[0]?.text).toContain("Mr\\_Mime\\*");
+    expect(sent[0]?.text).toContain("Mr_Mime &lt;3 &amp; *");
   });
 });

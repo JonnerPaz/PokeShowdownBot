@@ -2,7 +2,7 @@ import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { MAX_USER_POKEMONS } from "../../domain/data/constants.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
 export function getTrainerRankTitle(wins: number, locale: BotLocale = "en"): string {
   if (wins >= 50) return t(locale, "profile.rankChampion");
@@ -42,7 +42,7 @@ export function formatProfileCard(
 
   if (buddy) {
     const rawBuddyName = buddy.nickname ? `${buddy.nickname} (${buddy.name})` : buddy.name;
-    const buddyName = escapeMarkdown(rawBuddyName);
+    const buddyName = escapeHtml(rawBuddyName);
     const buddyLevel = Math.min(100, 20 + buddy.timesCaught * 5);
     const shinyMarker = buddy.isShiny ? " ✨" : "";
     buddySection = t(locale, "profile.buddySection", {
@@ -54,7 +54,7 @@ export function formatProfileCard(
     spriteUrl = buddy.isShiny ? buddy.sprites.frontShiny : buddy.sprites.frontDefault;
   }
 
-  const escapedUsername = escapeMarkdown(user.username);
+  const escapedUsername = escapeHtml(user.username);
 
   const text = t(locale, "profile.card", {
     username: escapedUsername,
@@ -83,7 +83,7 @@ export function formatLeaderboard(
   groupTitle?: string | null,
 ): string {
   const resolvedTitle = groupTitle
-    ? escapeMarkdown(groupTitle)
+    ? escapeHtml(groupTitle)
     : t(locale, "settings.groupTitleFallback");
 
   if (topUsers.length === 0) {
@@ -97,8 +97,8 @@ export function formatLeaderboard(
     const rankLabel = medals[index] ?? `${index + 1}.`;
     const winRate = calculateWinRate(u.wins, u.losses);
     const buddy = getBuddyPokemon(u);
-    const buddyStr = buddy ? ` • ${escapeMarkdown(buddy.name)}${buddy.isShiny ? " ✨" : ""}` : "";
-    const username = escapeMarkdown(u.username);
+    const buddyStr = buddy ? ` (${escapeHtml(buddy.name)}${buddy.isShiny ? " ✨" : ""})` : "";
+    const username = escapeHtml(u.username);
     lines.push(
       t(locale, "profile.leaderboardLine", {
         rankLabel,
@@ -118,7 +118,7 @@ export function formatLeaderboard(
     );
     if (callerRank !== -1) {
       const caller = topUsers[callerRank];
-      const callerUsername = caller ? escapeMarkdown(caller.username) : "";
+      const callerUsername = caller ? escapeHtml(caller.username) : "";
       footer = t(locale, "profile.leaderboardFooter", {
         rank: callerRank + 1,
         username: callerUsername,

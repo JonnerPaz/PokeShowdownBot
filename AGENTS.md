@@ -105,6 +105,7 @@
 - Return `{ next: true }` from every `.unless(...)` used to ignore commands in a text prompt so the command reaches its handler even if the conversation stops being parallel.
 - Everything returned by `conv.external` is a `structuredClone`: entities lose their prototype. Rehydrate with `Entity.fromObject(...)` before calling methods such as `spendForShiny`, and use plain properties (`user.pokemons`) instead of getters (`user.party`, `user.box`).
 - Delete temporary messages (`ctx.api.deleteMessage`) when flows complete to keep chats tidy.
+- Telegram message formatting uses `parse_mode: "HTML"` with `escapeHtml()` (`src/features/common/stringHelper.ts`). Avoid ASCII divider lines (`───`/`━━━`) and middle dots (`·`); use native `<blockquote>` and `<blockquote expandable>` cards.
 
 ---
 

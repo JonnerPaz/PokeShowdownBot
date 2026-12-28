@@ -23,7 +23,7 @@ export async function customStarsDonationConversation(
       ? `✏️ Escribe cuántas *Telegram Stars* deseas donar (un número entero entre *${MIN_STAR_AMOUNT}* y *${MAX_STAR_AMOUNT}*):`
       : `✏️ Enter how many *Telegram Stars* you would like to donate (a whole number between *${MIN_STAR_AMOUNT}* and *${MAX_STAR_AMOUNT}*):`,
     {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: cancelKeyboard,
     },
   );

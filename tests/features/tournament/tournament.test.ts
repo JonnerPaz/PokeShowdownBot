@@ -61,9 +61,9 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
       chatId: groupId,
       isGroup: true,
     });
-    expect(
-      bot.client.getSentMessages().some((m) => m.text?.includes("Group Tournament Registration")),
-    ).toBe(true);
+    expect(bot.client.getSentMessages().some((m) => m.text?.includes("Group Tournament"))).toBe(
+      true,
+    );
 
     const active = bot.mainBot.deps.tournamentService?.getActiveForChat(groupId);
     expect(active).not.toBeNull();
@@ -182,7 +182,7 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
     expect(
       bot.client
         .getSentMessages()
-        .some((m) => m.chatId === 11 && m.text?.includes("Declare & Lock Tournament Team")),
+        .some((m) => m.chatId === 11 && m.text?.includes("Declare &amp; Lock Tournament Team")),
     ).toBe(true);
   });
 

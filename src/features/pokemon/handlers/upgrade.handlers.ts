@@ -9,7 +9,7 @@ import type { CommandKeys } from "../../../presentation/controllers/commands.js"
 import { isGroupChat } from "../../common/chatHelper.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
 import { dismissMenuMessage } from "../../common/menuLifecycle.js";
-import { escapeMarkdown } from "../../common/stringHelper.js";
+import { escapeHtml } from "../../common/stringHelper.js";
 import { createEvolvePickKeyboard, createShinyPickKeyboard } from "../pokemon.keyboards.js";
 import {
   EVOLVE_PAGE_SIZE,
@@ -94,7 +94,7 @@ function registerPagedUpgradeFlow(
     if (!userId) return;
 
     if (!isGroupChat(ctx)) {
-      await ctx.reply(cfg.messages.groupOnlyCommand, { parse_mode: "Markdown" });
+      await ctx.reply(cfg.messages.groupOnlyCommand, { parse_mode: "HTML" });
       return;
     }
 
@@ -115,15 +115,15 @@ function registerPagedUpgradeFlow(
 
       const pokemon = cfg.findCandidate(user.pokemons, query, cap);
       if (!pokemon) {
-        await ctx.reply(cfg.messages.notFoundDirect(escapeMarkdown(query)), {
-          parse_mode: "Markdown",
+        await ctx.reply(cfg.messages.notFoundDirect(escapeHtml(query)), {
+          parse_mode: "HTML",
         });
         return;
       }
 
       const validationError = cfg.validateDirectCandidate(pokemon, cap);
       if (validationError) {
-        await ctx.reply(validationError, { parse_mode: "Markdown" });
+        await ctx.reply(validationError, { parse_mode: "HTML" });
         return;
       }
 
@@ -131,10 +131,10 @@ function registerPagedUpgradeFlow(
       try {
         const outcome = await cfg.execute(user, pokemon, cap);
         if (!outcome.ok) {
-          await ctx.reply(outcome.commandReply, { parse_mode: "Markdown" });
+          await ctx.reply(outcome.commandReply, { parse_mode: "HTML" });
           return;
         }
-        await ctx.reply(outcome.finalMessage(user), { parse_mode: "Markdown" });
+        await ctx.reply(outcome.finalMessage(user), { parse_mode: "HTML" });
       } finally {
         cfg.inFlight.delete(userId);
       }
@@ -143,12 +143,12 @@ function registerPagedUpgradeFlow(
 
     const eligible = cfg.getEligible(user, cap);
     if (eligible.length === 0) {
-      await ctx.reply(cfg.formatNoEligible(user, cap), { parse_mode: "Markdown" });
+      await ctx.reply(cfg.formatNoEligible(user, cap), { parse_mode: "HTML" });
       return;
     }
 
     const sent = await ctx.reply(cfg.formatMenu(user, eligible, 0, undefined, cap), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: cfg.createKeyboard(eligible, 0, userId),
     });
     menuLifecycle.schedule(ctx.api, sent.chat.id, sent.message_id);
@@ -184,7 +184,7 @@ function registerPagedUpgradeFlow(
       await ctx.answerCallbackQuery();
       await ctx
         .editMessageText(cfg.formatNoEligible(user, cap), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
@@ -200,7 +200,7 @@ function registerPagedUpgradeFlow(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(cfg.formatMenu(user, eligible, safePage, undefined, cap), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: cfg.createKeyboard(eligible, safePage, callerId),
       })
       .catch(() => {});
@@ -262,7 +262,7 @@ function registerPagedUpgradeFlow(
         }
         await ctx
           .editMessageText(outcome.finalMessage(refreshed), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: new InlineKeyboard(),
           })
           .catch(() => {});
@@ -277,7 +277,7 @@ function registerPagedUpgradeFlow(
 
       await ctx
         .editMessageText(cfg.formatMenu(refreshed, remaining, safePage, outcome.statusLine, cap), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: cfg.createKeyboard(remaining, safePage, callerId),
         })
         .catch(() => {});
@@ -322,14 +322,14 @@ export function registerUpgradeHandlers(
     isEligible: (pokemon, cap) => pokemon.timesCaught >= cap,
     validateDirectCandidate: (pokemon, cap) =>
       pokemon.timesCaught < cap
-        ? `❌ *${escapeMarkdown(pokemon.name)}* has ${pokemon.timesCaught}/${cap} catches — you need ${cap - pokemon.timesCaught} more to evolve it.`
+        ? `❌ *${escapeHtml(pokemon.name)}* has ${pokemon.timesCaught}/${cap} catches — you need ${cap - pokemon.timesCaught} more to evolve it.`
         : null,
     execute: async (user, pokemon, cap) => {
       const outcome = await rt.executeEvolution(user, pokemon, cap);
       if (!outcome.evolved) {
         return {
           ok: false,
-          commandReply: `ℹ️ *${escapeMarkdown(pokemon.name)}* can't evolve any further.`,
+          commandReply: `ℹ️ *${escapeHtml(pokemon.name)}* can't evolve any further.`,
           callbackAlert: `${pokemon.name} can't evolve anymore!`,
         };
       }
@@ -338,7 +338,7 @@ export function registerUpgradeHandlers(
       return {
         ok: true,
         alertText: `🧬 Evolved into ${evolvedCap}!`,
-        statusLine: `✅ *${escapeMarkdown(fromCap)}* evolved into *${escapeMarkdown(evolvedCap)}*!`,
+        statusLine: `✅ *${escapeHtml(fromCap)}* evolved into *${escapeHtml(evolvedCap)}*!`,
         finalMessage: (refreshed) => formatEvolveSuccessMessage(refreshed, pokemon, outcome.result),
       };
     },
@@ -372,10 +372,10 @@ export function registerUpgradeHandlers(
     isEligible: (pokemon, cap) => !pokemon.isShiny && pokemon.timesCaught >= cap,
     validateDirectCandidate: (pokemon, cap) => {
       if (pokemon.isShiny) {
-        return `✨ *${escapeMarkdown(pokemon.name)}* is already Shiny!`;
+        return `✨ *${escapeHtml(pokemon.name)}* is already Shiny!`;
       }
       if (pokemon.timesCaught < cap) {
-        return `❌ *${escapeMarkdown(pokemon.name)}* has ${pokemon.timesCaught}/${cap} catches — you need ${cap - pokemon.timesCaught} more to unlock Shiny.`;
+        return `❌ *${escapeHtml(pokemon.name)}* has ${pokemon.timesCaught}/${cap} catches — you need ${cap - pokemon.timesCaught} more to unlock Shiny.`;
       }
       return null;
     },
@@ -385,7 +385,7 @@ export function registerUpgradeHandlers(
       return {
         ok: true,
         alertText: `✨ ${capName} is now Shiny!`,
-        statusLine: `✨ *${escapeMarkdown(capName)}* is now Shiny!`,
+        statusLine: `✨ *${escapeHtml(capName)}* is now Shiny!`,
         finalMessage: (refreshed) => formatShinySuccessMessage(refreshed, pokemon),
       };
     },

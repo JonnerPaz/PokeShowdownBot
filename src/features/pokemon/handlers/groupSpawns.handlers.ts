@@ -158,7 +158,7 @@ export function registerGroupSpawnsHandlers(
           missed: group.consecutiveMissed,
           maxMissed: GROUP_SCHEDULED_MAX_MISSED,
         }),
-        { parse_mode: "Markdown" },
+        { parse_mode: "HTML" },
       );
       return;
     }
@@ -167,7 +167,7 @@ export function registerGroupSpawnsHandlers(
     const disable = rawArg === "off" || rawArg === "desactivar";
     if (!enable && !disable) {
       await ctx.reply(t(locale, "pokemon.spawnsUsage"), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
       return;
     }
@@ -187,11 +187,11 @@ export function registerGroupSpawnsHandlers(
 
     if (enable) {
       await ctx.reply(t(locale, "pokemon.spawnsEnabledMsg"), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
     } else {
       await ctx.reply(t(locale, "pokemon.spawnsDisabledMsg"), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
     }
   });

@@ -1,12 +1,12 @@
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { EVOLVE_CAP, SHINY_CAP } from "../../domain/data/constants.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { getPokemonLevel } from "./pokemon.carousel.js";
 
 export const EVOLVE_PAGE_SIZE = 6;
 export const SHINY_PAGE_SIZE = 6;
-export const RELEASE_PAGE_SIZE = 8;
+export const RELEASE_PAGE_SIZE = 6;
 export const POKEMON_MENU_TIMEOUT_MS = 2 * 60 * 1000;
 
 function formatPokemonDisplayName(pokemon: PokemonEntity): string {
@@ -39,11 +39,11 @@ export function findEvolveCandidate(
 export function formatNoEvolvableMessage(user: UserEntity, evolveCap: number = EVOLVE_CAP): string {
   const closest = [...user.pokemons].sort((a, b) => b.timesCaught - a.timesCaught)[0];
   const closestLine = closest
-    ? `\nClosest: *${escapeMarkdown(formatPokemonDisplayName(closest))}* (${closest.timesCaught}/${evolveCap} catches)`
+    ? `\nClosest: <b>${escapeHtml(formatPokemonDisplayName(closest))}</b> (${closest.timesCaught}/${evolveCap} catches)`
     : "";
   return (
-    `🧬 *No Pokémon ready to evolve yet.*\n` +
-    `Catch the same Pokémon at least *${evolveCap}* times to unlock evolution.${closestLine}`
+    `🧬 <b>No Pokémon ready to evolve yet.</b>\n` +
+    `Catch the same Pokémon at least <b>${evolveCap}</b> times to unlock evolution.${closestLine}`
   );
 }
 
@@ -60,23 +60,21 @@ export function formatEvolveMenuMessage(
   const pageTag = totalPages > 1 ? ` (${safePage + 1}/${totalPages})` : "";
 
   const lines = slice.map((p) => {
-    const label = escapeMarkdown(formatPokemonDisplayName(p));
+    const label = escapeHtml(formatPokemonDisplayName(p));
     const shiny = p.isShiny ? " ✨" : "";
     const level = getPokemonLevel(p.timesCaught);
-    const loc = p.isInParty ? "" : " · Box";
-    return `• *${label}*${shiny} (Lv. ${level} · ${p.timesCaught}x${loc})`;
+    const loc = p.isInParty ? "" : " [Box]";
+    return `• <b>${label}</b>${shiny} (Lv. ${level}, ${p.timesCaught}x${loc})`;
   });
 
   const statusBlock = statusLine ? `\n${statusLine}\n` : "";
 
   return (
-    `🧬 *Evolve Pokémon*${pageTag} — @${escapeMarkdown(user.username)}\n` +
-    `━━━━━━━━━━━━━━━━━━\n` +
-    `Tap a Pokémon to evolve it (costs *${evolveCap}* catches):\n\n` +
-    `${lines.join("\n")}\n` +
-    `━━━━━━━━━━━━━━━━━━` +
+    `🧬 <b>Evolve Pokémon</b>${pageTag}\n` +
+    `<i>@${escapeHtml(user.username)} — costs ${evolveCap} catches</i>\n\n` +
+    `<blockquote>${lines.join("\n")}</blockquote>` +
     `${statusBlock}\n` +
-    `💡 Quick evolve: \`/evolve <name>\``
+    `💡 <code>/evolve &lt;name&gt;</code>`
   );
 }
 
@@ -85,12 +83,12 @@ export function formatEvolveSuccessMessage(
   previous: PokemonEntity,
   evolved: PokemonEntity,
 ): string {
-  const fromName = escapeMarkdown(formatPokemonDisplayName(previous));
-  const toName = escapeMarkdown(evolved.name.charAt(0).toUpperCase() + evolved.name.slice(1));
+  const fromName = escapeHtml(formatPokemonDisplayName(previous));
+  const toName = escapeHtml(evolved.name.charAt(0).toUpperCase() + evolved.name.slice(1));
   const shiny = evolved.isShiny ? " ✨" : "";
   return (
-    `🧬 *Evolution Complete!* — @${escapeMarkdown(user.username)}\n` +
-    `*${fromName}* evolved into *${toName}*${shiny}!`
+    `🧬 <b>Evolution Complete!</b> — @${escapeHtml(user.username)}\n` +
+    `<b>${fromName}</b> evolved into <b>${toName}</b>${shiny}!`
   );
 }
 
@@ -126,15 +124,15 @@ export function formatNoShinyEligibleMessage(
 ): string {
   const nonShinies = user.pokemons.filter((p) => !p.isShiny);
   if (nonShinies.length === 0) {
-    return "✨ *All your Pokémon are already Shiny!*";
+    return "✨ <b>All your Pokémon are already Shiny!</b>";
   }
   const closest = [...nonShinies].sort((a, b) => b.timesCaught - a.timesCaught)[0];
   const closestLine = closest
-    ? `\nClosest: *${escapeMarkdown(formatPokemonDisplayName(closest))}* (${closest.timesCaught}/${shinyCap} catches)`
+    ? `\nClosest: <b>${escapeHtml(formatPokemonDisplayName(closest))}</b> (${closest.timesCaught}/${shinyCap} catches)`
     : "";
   return (
-    `✨ *No Pokémon ready to turn Shiny yet.*\n` +
-    `You need at least *${shinyCap}* catches of a non-Shiny Pokémon.${closestLine}`
+    `✨ <b>No Pokémon ready to turn Shiny yet.</b>\n` +
+    `You need at least <b>${shinyCap}</b> catches of a non-Shiny Pokémon.${closestLine}`
   );
 }
 
@@ -151,26 +149,24 @@ export function formatShinyMenuMessage(
   const pageTag = totalPages > 1 ? ` (${safePage + 1}/${totalPages})` : "";
 
   const lines = slice.map((p) => {
-    const label = escapeMarkdown(formatPokemonDisplayName(p));
+    const label = escapeHtml(formatPokemonDisplayName(p));
     const level = getPokemonLevel(p.timesCaught);
-    const loc = p.isInParty ? "" : " · Box";
-    return `• *${label}* (Lv. ${level} · ${p.timesCaught}x${loc})`;
+    const loc = p.isInParty ? "" : " [Box]";
+    return `• <b>${label}</b> (Lv. ${level}, ${p.timesCaught}x${loc})`;
   });
 
   const statusBlock = statusLine ? `\n${statusLine}\n` : "";
 
   return (
-    `✨ *Unlock Shiny*${pageTag} — @${escapeMarkdown(user.username)}\n` +
-    `━━━━━━━━━━━━━━━━━━\n` +
-    `Tap a Pokémon to make it Shiny (costs *${shinyCap}* catches):\n\n` +
-    `${lines.join("\n")}\n` +
-    `━━━━━━━━━━━━━━━━━━` +
+    `✨ <b>Unlock Shiny</b>${pageTag}\n` +
+    `<i>@${escapeHtml(user.username)} — costs ${shinyCap} catches</i>\n\n` +
+    `<blockquote>${lines.join("\n")}</blockquote>` +
     `${statusBlock}\n` +
-    `💡 Quick shiny: \`/shiny <name>\``
+    `💡 <code>/shiny &lt;name&gt;</code>`
   );
 }
 
 export function formatShinySuccessMessage(user: UserEntity, pokemon: PokemonEntity): string {
-  const label = escapeMarkdown(formatPokemonDisplayName(pokemon));
-  return `✨ *Shiny Unlocked!* — @${escapeMarkdown(user.username)}\n*${label}* is now Shiny! ✨`;
+  const label = escapeHtml(formatPokemonDisplayName(pokemon));
+  return `✨ <b>Shiny Unlocked!</b> — @${escapeHtml(user.username)}\n<b>${label}</b> is now Shiny! ✨`;
 }

@@ -102,7 +102,7 @@ export function registerBoxHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageMedia(
-        InputMediaBuilder.photo(view.spriteUrl, { caption: view.caption, parse_mode: "Markdown" }),
+        InputMediaBuilder.photo(view.spriteUrl, { caption: view.caption, parse_mode: "HTML" }),
         { reply_markup: view.reply_markup },
       )
       .catch(() => {});
@@ -140,7 +140,7 @@ export function registerBoxHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageMedia(
-        InputMediaBuilder.photo(view.spriteUrl, { caption: view.caption, parse_mode: "Markdown" }),
+        InputMediaBuilder.photo(view.spriteUrl, { caption: view.caption, parse_mode: "HTML" }),
         { reply_markup: view.reply_markup },
       )
       .catch(() => {});
@@ -166,7 +166,7 @@ export function registerBoxHandlers(
     await ctx
       .editMessageCaption({
         caption: t(locale, "pokemon.selectTypeCaption"),
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createBoxTypePickerKeyboard(user, filter, locale),
       })
       .catch(() => {});
@@ -205,7 +205,7 @@ export function registerBoxHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageMedia(
-        InputMediaBuilder.photo(view.spriteUrl, { caption: view.caption, parse_mode: "Markdown" }),
+        InputMediaBuilder.photo(view.spriteUrl, { caption: view.caption, parse_mode: "HTML" }),
         { reply_markup: view.reply_markup },
       )
       .catch(() => {});
@@ -241,7 +241,7 @@ export function registerBoxHandlers(
         .editMessageMedia(
           InputMediaBuilder.photo(view.spriteUrl, {
             caption: view.caption,
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           }),
           { reply_markup: view.reply_markup },
         )
@@ -249,7 +249,7 @@ export function registerBoxHandlers(
     } else {
       await ctx.replyWithPhoto(view.spriteUrl, {
         caption: view.caption,
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: view.reply_markup,
       });
     }
@@ -295,12 +295,10 @@ export function registerBoxHandlers(
     await ctx.answerCallbackQuery();
     if (ctx.callbackQuery.message?.photo) {
       await ctx
-        .editMessageCaption({ caption: previewText, parse_mode: "Markdown", reply_markup })
+        .editMessageCaption({ caption: previewText, parse_mode: "HTML", reply_markup })
         .catch(() => {});
     } else {
-      await ctx
-        .editMessageText(previewText, { parse_mode: "Markdown", reply_markup })
-        .catch(() => {});
+      await ctx.editMessageText(previewText, { parse_mode: "HTML", reply_markup }).catch(() => {});
     }
   });
 
@@ -372,14 +370,14 @@ export function registerBoxHandlers(
       await ctx
         .editMessageCaption({
           caption: resultText,
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
     } else {
       await ctx
         .editMessageText(resultText, {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
@@ -399,7 +397,7 @@ export function registerBoxHandlers(
     }
 
     if (user.box.length === 0) {
-      await ctx.reply(t(locale, "pokemon.boxEmptyMsg"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "pokemon.boxEmptyMsg"), { parse_mode: "HTML" });
       return;
     }
 
@@ -412,7 +410,7 @@ export function registerBoxHandlers(
           filterLabel: filterLabel || t(locale, "common.none"),
         }),
         {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: hasActiveBoxFilter(filter)
             ? new InlineKeyboard().text(
                 t(locale, "pokemon.btnResetFilters"),
@@ -426,7 +424,7 @@ export function registerBoxHandlers(
 
     await ctx.replyWithPhoto(view.spriteUrl, {
       caption: view.caption,
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: view.reply_markup,
     });
   });

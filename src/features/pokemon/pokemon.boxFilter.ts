@@ -2,7 +2,7 @@ import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { PokemonReleaseMetadata } from "../../presentation/services/pokeapi.service.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { formatBallRewardParts, getReleaseReward } from "./pokemon.release.js";
 
 export const KNOWN_POKEMON_TYPES = new Set([
@@ -137,9 +137,9 @@ export function formatBoxFilterSummary(filter: BoxFilter, locale: BotLocale = "e
     parts.push(t(locale, "pokemon.filterNonShiny"));
   }
   if (filter.query) {
-    parts.push(t(locale, "pokemon.filterSearch", { query: escapeMarkdown(filter.query) }));
+    parts.push(t(locale, "pokemon.filterSearch", { query: escapeHtml(filter.query) }));
   }
-  return parts.join(" • ");
+  return parts.join(", ");
 }
 
 export interface BatchReleasePlan {
@@ -215,7 +215,7 @@ export function formatBatchReleasePreview(
   const previewNames = plan.releasable.slice(0, 8).map((p) => {
     const cap = p.name.charAt(0).toUpperCase() + p.name.slice(1);
     const label = p.nickname ? `${p.nickname} (${cap})` : cap;
-    return `• ${escapeMarkdown(label)}${p.isShiny ? " ✨" : ""}`;
+    return `• ${escapeHtml(label)}${p.isShiny ? " ✨" : ""}`;
   });
   if (plan.releasable.length > 8) {
     previewNames.push(t(locale, "pokemon.batchAndMore", { count: plan.releasable.length - 8 }));
@@ -235,7 +235,7 @@ export function formatBatchReleasePreview(
   const shinyWarning = includeShinies ? t(locale, "pokemon.batchShinyWarning") : "";
   const protectedLine =
     protectedNotes.length > 0
-      ? t(locale, "pokemon.batchProtectedLine", { notes: protectedNotes.join(" • ") })
+      ? t(locale, "pokemon.batchProtectedLine", { notes: protectedNotes.join(", ") })
       : "";
 
   return t(locale, "pokemon.batchPreview", {

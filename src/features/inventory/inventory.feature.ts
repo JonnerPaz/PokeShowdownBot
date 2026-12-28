@@ -12,7 +12,7 @@ import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
 import { dismissMenuMessage, MenuAutoDeleteManager } from "../common/menuLifecycle.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
 import { getPokemonLevel } from "../pokemon/pokemon.service.js";
 import {
@@ -115,7 +115,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     const message = formatBagMessage(user, new Date(), locale);
     const reply_markup = buildBagKeyboard(user, ctx.from.id, locale);
     await ctx.reply(message, {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       ...(reply_markup ? { reply_markup } : {}),
     });
   });
@@ -184,7 +184,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
           greatballs: rewards.greatballs,
           bonusText,
         }),
-        { parse_mode: "Markdown" },
+        { parse_mode: "HTML" },
       );
     } finally {
       dailyInFlight.delete(userId);
@@ -203,7 +203,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     const parsed = parseShopPurchaseArgs(ctx.message?.text ?? "", locale);
     if (parsed.kind === "menu") {
       const sent = await ctx.reply(formatShopMessage(user, undefined, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: buildShopKeyboard(ctx.from.id, user, locale),
       });
       scheduleShopAutoDelete(ctx.api, sent.chat.id, sent.message_id);
@@ -244,7 +244,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
     const paymentText = formatPaymentSummary(purchase.plan, locale);
     await ctx.reply(formatShopPurchaseReceipt(purchase.user, item, quantity, locale, paymentText), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
     });
   });
 
@@ -345,12 +345,51 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
             itemLabel,
           }),
           locale,
+          item.category,
         ),
         {
-          parse_mode: "Markdown",
-          reply_markup: buildShopKeyboard(ctx.from.id, updated, locale),
+          parse_mode: "HTML",
+          reply_markup: buildShopKeyboard(ctx.from.id, updated, locale, item.category),
         },
       )
+      .catch(() => {});
+  });
+
+  feature.callbackQuery(/^shop:tab:(ball|item):(\d+)$/, async (ctx) => {
+    const category = ctx.match[1] as "ball" | "item";
+    const callerId = Number(ctx.match[2]);
+    if (!ctx.from) return;
+    const locale = resolveLocale(ctx);
+
+    if (ctx.from.id !== callerId) {
+      await ctx.answerCallbackQuery({
+        text: t(locale, "inventory.shopNotYoursAlert"),
+        show_alert: true,
+      });
+      return;
+    }
+
+    const user = await deps.userDataSource.findUserByTelegramId(ctx.from.id);
+    if (!user) {
+      await ctx.answerCallbackQuery({
+        text: t(locale, "common.notRegisteredShort"),
+        show_alert: true,
+      });
+      return;
+    }
+
+    const msgChatId = ctx.callbackQuery.message?.chat.id;
+    const msgId = ctx.callbackQuery.message?.message_id;
+    if (msgChatId !== undefined && msgId !== undefined) {
+      scheduleShopAutoDelete(ctx.api, msgChatId, msgId);
+    }
+
+    await ctx.answerCallbackQuery();
+    await ctx
+      .editMessageText(formatShopMessage(user, undefined, locale, category), {
+        parse_mode: "HTML",
+        reply_markup: buildShopKeyboard(ctx.from.id, user, locale, category),
+      })
       .catch(() => {});
   });
 
@@ -398,7 +437,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
       const nextCaught = pokemon.timesCaught + 1;
       await deps.pokemonDataSource.updatePokemon(pokemon, { timesCaught: nextCaught });
-      const displayName = escapeMarkdown(
+      const displayName = escapeHtml(
         pokemon.nickname
           ? `${pokemon.nickname} (${pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1)})`
           : pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1),
@@ -510,7 +549,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       }
       const res = await triggerIncenseInGroup(ctx, userId, user.username, locale);
       if (!res.ok) {
-        await ctx.reply(res.message, { parse_mode: "Markdown" });
+        await ctx.reply(res.message, { parse_mode: "HTML" });
       }
       return;
     }
@@ -527,7 +566,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
       if (!argRest) {
         await ctx.reply(t(locale, "inventory.useCandyPickPrompt", { count: user.rareCandies }), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: buildCandyPokemonKeyboard(user, userId, 0, locale),
         });
         return;
@@ -543,11 +582,11 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       }
 
       const res = await applyRareCandyToPokemon(userId, targetPokemon, locale);
-      await ctx.reply(res.text, { parse_mode: "Markdown" });
+      await ctx.reply(res.text, { parse_mode: "HTML" });
       return;
     }
 
-    await ctx.reply(t(locale, "inventory.useUsage"), { parse_mode: "Markdown" });
+    await ctx.reply(t(locale, "inventory.useUsage"), { parse_mode: "HTML" });
   });
 
   // Quick-use buttons from /bag
@@ -598,7 +637,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
     await ctx.answerCallbackQuery();
     await ctx.reply(t(locale, "inventory.useCandyPickPrompt", { count: user.rareCandies }), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: buildCandyPokemonKeyboard(user, ctx.from.id, 0, locale),
     });
   });
@@ -658,7 +697,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(res.text, {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: new InlineKeyboard(),
       })
       .catch(() => {});

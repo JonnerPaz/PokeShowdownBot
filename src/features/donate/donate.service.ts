@@ -2,7 +2,7 @@ import { InlineKeyboard } from "grammy";
 
 import type { AppContext } from "../../presentation/data/types.js";
 import { resolveLocale, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import {
   buildStarsPayload,
   hasAnyDonationMethod,
@@ -27,48 +27,46 @@ export function formatDonateMainMessage(locale: DonateLocale, config: DonationCo
 
   if (locale === "es") {
     return (
-      `💖 *Apoya a PokeBotShowdown* ⚡\n\n` +
-      `PokeBotShowdown es un proyecto independiente, gratuito y sin anuncios. Si disfrutas jugando, puedes contribuir de forma voluntaria para ayudar a mantenerlo activo.\n\n` +
-      `🛠️ *¿Para qué se utilizan los fondos?*\n` +
-      `• 🖥️ Servidores 24/7 y base de datos PostgreSQL\n` +
-      `• ⚔️ Infraestructura y disponibilidad de la Battle Arena (Mini App)\n` +
-      `• 🔧 Mantenimiento continuo, correcciones y nuevas funciones\n\n` +
-      `📜 *Transparencia y política:*\n` +
-      `Todas las donaciones son *100% voluntarias* y *no otorgan ninguna ventaja, objeto, Pokémon ni beneficio dentro del bot*. Todo el contenido sigue siendo completamente gratuito para todos los entrenadores.\n\n` +
-      `Elige abajo el método que prefieras:`
+      `💖 <b>Apoya a PokeBotShowdown</b> ⚡\n\n` +
+      `PokeBotShowdown es un proyecto independiente, gratuito y sin anuncios.\n\n` +
+      `🛠️ <b>¿Para qué se usan los fondos?</b>\n` +
+      `<blockquote>🖥️ Servidores 24/7 y base de datos PostgreSQL\n` +
+      `⚔️ Infraestructura de la Battle Arena (Mini App)\n` +
+      `🔧 Mantenimiento continuo y nuevas funciones</blockquote>\n\n` +
+      `📜 <b>Transparencia</b>\n` +
+      `<blockquote>Todas las donaciones son <b>100% voluntarias</b> y <b>no otorgan ninguna ventaja, objeto ni Pokémon</b>. Todo el contenido sigue siendo gratuito.</blockquote>\n\n` +
+      `<i>Elige abajo el método que prefieras:</i>`
     );
   }
 
   return (
-    `💖 *Support PokeBotShowdown* ⚡\n\n` +
-    `PokeBotShowdown is an independent, free, ad-free project. If you enjoy playing, you can voluntarily help keep the bot running.\n\n` +
-    `🛠️ *Where do donations go?*\n` +
-    `• 🖥️ 24/7 server hosting and PostgreSQL database\n` +
-    `• ⚔️ Battle Arena (Mini App) infrastructure and uptime\n` +
-    `• 🔧 Ongoing maintenance, bug fixes, and new features\n\n` +
-    `📜 *Transparency & Policy:*\n` +
-    `All donations are *100% voluntary* and *do not grant any in-game advantage, items, Pokémon, or perks*. Every feature stays completely free for all trainers.\n\n` +
-    `Choose your preferred method below:`
+    `💖 <b>Support PokeBotShowdown</b> ⚡\n\n` +
+    `PokeBotShowdown is an independent, free, ad-free project.\n\n` +
+    `🛠️ <b>Where do donations go?</b>\n` +
+    `<blockquote>🖥️ 24/7 server hosting and PostgreSQL database\n` +
+    `⚔️ Battle Arena (Mini App) infrastructure\n` +
+    `🔧 Ongoing maintenance and new features</blockquote>\n\n` +
+    `📜 <b>Transparency</b>\n` +
+    `<blockquote>All donations are <b>100% voluntary</b> and <b>grant no in-game advantage, items, or Pokémon</b>. Every feature stays free for all trainers.</blockquote>\n\n` +
+    `<i>Choose your preferred method below:</i>`
   );
 }
 
 export function formatDonateStarsMenuMessage(locale: DonateLocale): string {
   if (locale === "es") {
     return (
-      `⭐ *Donar con Telegram Stars*\n\n` +
-      `Usa el sistema oficial de Telegram Stars para apoyar los servidores directamente desde Telegram.\n\n` +
-      `• 100% voluntario — sin ventajas ni recompensas en el juego.\n` +
-      `• También puedes escribir \`/donar <cantidad>\` (entre ${MIN_STAR_AMOUNT} y ${MAX_STAR_AMOUNT} ⭐).\n\n` +
-      `Selecciona una cantidad:`
+      `⭐ <b>Donar con Telegram Stars</b>\n\n` +
+      `<blockquote>• 100% voluntario — sin ventajas ni recompensas.\n` +
+      `• También puedes escribir <code>/donar &lt;cantidad&gt;</code> (${MIN_STAR_AMOUNT}–${MAX_STAR_AMOUNT} ⭐).</blockquote>\n\n` +
+      `<i>Selecciona una cantidad:</i>`
     );
   }
 
   return (
-    `⭐ *Donate with Telegram Stars*\n\n` +
-    `Use Telegram's native Stars system to support server hosting right inside Telegram.\n\n` +
-    `• 100% voluntary — no in-game perks or advantages.\n` +
-    `• You can also send \`/donate <amount>\` (${MIN_STAR_AMOUNT}–${MAX_STAR_AMOUNT} ⭐).\n\n` +
-    `Select an amount:`
+    `⭐ <b>Donate with Telegram Stars</b>\n\n` +
+    `<blockquote>• 100% voluntary — no in-game perks or advantages.\n` +
+    `• You can also send <code>/donate &lt;amount&gt;</code> (${MIN_STAR_AMOUNT}–${MAX_STAR_AMOUNT} ⭐).</blockquote>\n\n` +
+    `<i>Select an amount:</i>`
   );
 }
 
@@ -76,7 +74,7 @@ export function formatDonateGroupDmSentMessage(
   locale: DonateLocale,
   username: string | undefined,
 ): string {
-  const mention = username ? ` @${escapeMarkdown(username)}` : "";
+  const mention = username ? ` @${escapeHtml(username)}` : "";
   if (locale === "es") {
     return `💖 Te envié las opciones de donación por mensaje privado,${mention}. ¡Gracias por apoyar el proyecto!`;
   }
@@ -87,7 +85,7 @@ export function formatDonateGroupDmFailedMessage(
   locale: DonateLocale,
   username: string | undefined,
 ): string {
-  const mention = username ? ` @${escapeMarkdown(username)}` : "";
+  const mention = username ? ` @${escapeHtml(username)}` : "";
   if (locale === "es") {
     return (
       `💖 No pude enviarte un mensaje privado,${mention}.\n` +
@@ -101,38 +99,38 @@ export function formatDonateGroupDmFailedMessage(
 }
 
 export function formatBinanceInfoMessage(locale: DonateLocale, config: DonationConfig): string {
-  const payId = config.binancePayId;
+  const payId = config.binancePayId ? escapeHtml(config.binancePayId) : null;
   if (locale === "es") {
     return (
-      `🟡 *Donar con Binance Pay*\n\n` +
+      `🟡 <b>Donar con Binance Pay</b>\n\n` +
       (payId
-        ? `Copia el siguiente *Binance Pay ID* (toca sobre el código para copiarlo):\n\`${payId}\`\n\n`
+        ? `Copia el <b>Binance Pay ID</b> (toca para copiar):\n<code>${payId}</code>\n\n`
         : "") +
-      `1️⃣ Abre la app de Binance → *Pay* → *Enviar*.\n` +
-      `2️⃣ Selecciona *Pay ID* y pega el código.\n\n` +
-      `📜 Recuerda que es una contribución *100% voluntaria* para mantener los servidores y no otorga ventajas en el bot.`
+      `<blockquote>1️⃣ Abre Binance → <b>Pay</b> → <b>Enviar</b>.\n` +
+      `2️⃣ Selecciona <b>Pay ID</b> y pega el código.</blockquote>\n\n` +
+      `📜 <i>Contribución 100% voluntaria; no otorga ventajas en el bot.</i>`
     );
   }
 
   return (
-    `🟡 *Donate with Binance Pay*\n\n` +
-    (payId ? `Tap the *Binance Pay ID* below to copy it:\n\`${payId}\`\n\n` : "") +
-    `1️⃣ Open the Binance app → *Pay* → *Send*.\n` +
-    `2️⃣ Choose *Pay ID* and paste the code.\n\n` +
-    `📜 Please note this is a *100% voluntary* contribution toward server costs and grants no in-game perks.`
+    `🟡 <b>Donate with Binance Pay</b>\n\n` +
+    (payId ? `Tap the <b>Binance Pay ID</b> below to copy:\n<code>${payId}</code>\n\n` : "") +
+    `<blockquote>1️⃣ Open Binance → <b>Pay</b> → <b>Send</b>.\n` +
+    `2️⃣ Choose <b>Pay ID</b> and paste the code.</blockquote>\n\n` +
+    `📜 <i>100% voluntary contribution; grants no in-game perks.</i>`
   );
 }
 
 export function formatDonationThankYouMessage(locale: DonateLocale, stars: number): string {
   if (locale === "es") {
     return (
-      `💖 *¡Muchísimas gracias por tu donación de ${stars} ⭐!*\n\n` +
+      `💖 <b>¡Muchísimas gracias por tu donación de ${stars} ⭐!</b>\n\n` +
       `Tu apoyo voluntario ayuda directamente a mantener los servidores y el desarrollo de PokeBotShowdown. ¡A atraparlos todos! ⚡`
     );
   }
 
   return (
-    `💖 *Thank you so much for your ${stars} ⭐ donation!*\n\n` +
+    `💖 <b>Thank you so much for your ${stars} ⭐ donation!</b>\n\n` +
     `Your voluntary support directly helps cover server hosting and keep PokeBotShowdown running. Catch 'em all! ⚡`
   );
 }
@@ -144,13 +142,13 @@ export function formatDonationAdminNotice(params: {
   chargeId: string;
 }): string {
   const donor = params.username
-    ? `@${escapeMarkdown(params.username)}`
-    : `ID \`${params.userId ?? "unknown"}\``;
+    ? `@${escapeHtml(params.username)}`
+    : `ID <code>${params.userId ?? "unknown"}</code>`;
   return (
-    `⭐ *New Telegram Stars Donation*\n\n` +
-    `• Donor: ${donor} (\`${params.userId ?? "unknown"}\`)\n` +
-    `• Amount: *${params.stars} XTR*\n` +
-    `• Charge ID: \`${escapeMarkdown(params.chargeId)}\``
+    `⭐ <b>New Telegram Stars Donation</b>\n\n` +
+    `<blockquote>Donor: ${donor} (<code>${params.userId ?? "unknown"}</code>)\n` +
+    `Amount: <b>${params.stars} XTR</b>\n` +
+    `Charge ID: <code>${escapeHtml(params.chargeId)}</code></blockquote>`
   );
 }
 
@@ -161,10 +159,7 @@ export function createDonateMainKeyboard(
   const kb = new InlineKeyboard();
 
   if (config.starsEnabled) {
-    kb.text(
-      locale === "es" ? "⭐ Donar con Telegram Stars" : "⭐ Donate with Telegram Stars",
-      "donate:stars:menu",
-    ).row();
+    kb.text(locale === "es" ? "⭐ Telegram Stars" : "⭐ Telegram Stars", "donate:stars:menu").row();
   }
 
   const externalRowCount = Number(Boolean(config.paypalUrl)) + Number(Boolean(config.kofiUrl));
@@ -197,7 +192,7 @@ export function createDonateStarsKeyboard(locale: DonateLocale): InlineKeyboard 
 
   kb.text(`⭐ ${STAR_PRESET_AMOUNTS[3]}`, `donate:stars:${STAR_PRESET_AMOUNTS[3]}`)
     .text(`⭐ ${STAR_PRESET_AMOUNTS[4]}`, `donate:stars:${STAR_PRESET_AMOUNTS[4]}`)
-    .text(locale === "es" ? "✏️ Otro monto" : "✏️ Custom", "donate:stars:custom")
+    .text(locale === "es" ? "✏️ Otro" : "✏️ Custom", "donate:stars:custom")
     .row();
 
   kb.text(locale === "es" ? "⬅️ Volver" : "⬅️ Back", "donate:menu");
@@ -210,7 +205,7 @@ export function createDonateGroupKeyboard(
   botUsername: string,
 ): InlineKeyboard {
   return new InlineKeyboard().url(
-    locale === "es" ? "💖 Abrir chat privado para donar" : "💖 Open Private Chat to Donate",
+    locale === "es" ? "💖 Abrir chat privado" : "💖 Open Private Chat",
     `https://t.me/${botUsername}?start=donate`,
   );
 }
@@ -222,7 +217,7 @@ export function createBinanceInfoKeyboard(
   const kb = new InlineKeyboard();
   if (config.binanceUrl) {
     kb.url(
-      locale === "es" ? "🔗 Abrir enlace de Binance Pay" : "🔗 Open Binance Pay Link",
+      locale === "es" ? "🔗 Abrir Binance Pay" : "🔗 Open Binance Pay",
       config.binanceUrl,
     ).row();
   }

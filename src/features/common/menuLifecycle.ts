@@ -62,7 +62,7 @@ export async function dismissMenuMessage(ctx: AppContext, fallbackText: string):
   } catch {
     await ctx
       .editMessageText(fallbackText, {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: new InlineKeyboard(),
       })
       .catch(() => {});

@@ -4,7 +4,7 @@ import type { AppContext } from "../../../presentation/data/types.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
 import { resolveLocale, t } from "../../common/i18n.js";
 import { dismissMenuMessage } from "../../common/menuLifecycle.js";
-import { escapeMarkdown } from "../../common/stringHelper.js";
+import { escapeHtml } from "../../common/stringHelper.js";
 import {
   buildBatchReleasePlan,
   filterBoxPokemons,
@@ -88,7 +88,7 @@ export function registerReleaseHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(formatReleasePickPrompt(locale, safePage, totalPages), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createReleasePickKeyboard(user, locale, safePage),
       })
       .catch(() => {});
@@ -152,11 +152,9 @@ export function registerReleaseHandlers(
 
     await ctx.answerCallbackQuery();
     if (viewMode === "list" || viewMode === "direct") {
-      await ctx.editMessageText(caption, { parse_mode: "Markdown", reply_markup }).catch(() => {});
+      await ctx.editMessageText(caption, { parse_mode: "HTML", reply_markup }).catch(() => {});
     } else {
-      await ctx
-        .editMessageCaption({ caption, parse_mode: "Markdown", reply_markup })
-        .catch(() => {});
+      await ctx.editMessageCaption({ caption, parse_mode: "HTML", reply_markup }).catch(() => {});
     }
   });
 
@@ -235,10 +233,10 @@ export function registerReleaseHandlers(
         await ctx
           .editMessageText(
             t(locale, "pokemon.releasedEditMsg", {
-              name: escapeMarkdown(pName),
+              name: escapeHtml(pName),
               rewardText: reward.text,
             }),
-            { parse_mode: "Markdown", reply_markup: new InlineKeyboard() },
+            { parse_mode: "HTML", reply_markup: new InlineKeyboard() },
           )
           .catch(() => {});
       } else {
@@ -249,7 +247,7 @@ export function registerReleaseHandlers(
         }
         await ctx
           .editMessageText(formatReleasePickPrompt(locale, safePage, totalPages), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createReleasePickKeyboard(refreshed, locale, safePage),
           })
           .catch(() => {});
@@ -281,7 +279,7 @@ export function registerReleaseHandlers(
     }
 
     if (user.pokemons.length <= 1) {
-      await ctx.reply(t(locale, "pokemon.cannotReleaseOnlyMsg"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "pokemon.cannotReleaseOnlyMsg"), { parse_mode: "HTML" });
       return;
     }
 
@@ -289,7 +287,7 @@ export function registerReleaseHandlers(
     const firstToken = tokens[0]?.toLowerCase();
     if (firstToken === "batch" || firstToken === "lote") {
       if (user.box.length === 0) {
-        await ctx.reply(t(locale, "pokemon.batchBoxEmptyMsg"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "pokemon.batchBoxEmptyMsg"), { parse_mode: "HTML" });
         return;
       }
 
@@ -298,13 +296,13 @@ export function registerReleaseHandlers(
       const metadataMap = await rt.resolveReleaseMetadataMap(matchedBox);
       const plan = buildBatchReleasePlan(user, filter, false, metadataMap);
       if (plan.releasable.length === 0 && plan.skippedShinies.length === 0) {
-        await ctx.reply(t(locale, "pokemon.batchNoMatchMsg"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "pokemon.batchNoMatchMsg"), { parse_mode: "HTML" });
         return;
       }
 
       const previewText = formatBatchReleasePreview(plan, filter, false, locale);
       const reply_markup = createBatchReleaseKeyboard(plan, filter, false, String(userId), locale);
-      await ctx.reply(previewText, { parse_mode: "Markdown", reply_markup });
+      await ctx.reply(previewText, { parse_mode: "HTML", reply_markup });
       return;
     }
 
@@ -313,8 +311,8 @@ export function registerReleaseHandlers(
       const targetPokemon = findReleaseCandidate(user.pokemons, query, user.buddyPokemonId);
       if (!targetPokemon || targetPokemon.id === null) {
         await ctx.reply(
-          `❌ Could not find *${escapeMarkdown(query)}* in your collection. Use /release to browse your Pokémon.`,
-          { parse_mode: "Markdown" },
+          `❌ Could not find *${escapeHtml(query)}* in your collection. Use /release to browse your Pokémon.`,
+          { parse_mode: "HTML" },
         );
         return;
       }
@@ -328,7 +326,7 @@ export function registerReleaseHandlers(
         String(userId),
         locale,
       );
-      const sent = await ctx.reply(caption, { parse_mode: "Markdown", reply_markup });
+      const sent = await ctx.reply(caption, { parse_mode: "HTML", reply_markup });
       menuLifecycle.schedule(ctx.api, sent.chat.id, sent.message_id);
       return;
     }
@@ -338,7 +336,7 @@ export function registerReleaseHandlers(
     const reply_markup = createReleasePickKeyboard(user, locale, 0);
 
     const sent = await ctx.reply(caption, {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup,
     });
     menuLifecycle.schedule(ctx.api, sent.chat.id, sent.message_id);

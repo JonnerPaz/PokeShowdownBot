@@ -8,7 +8,7 @@ import type { AppContext } from "../../../presentation/data/types.js";
 import { isGroupChat } from "../../common/chatHelper.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
 import { resolveLocale, t } from "../../common/i18n.js";
-import { escapeMarkdown } from "../../common/stringHelper.js";
+import { escapeHtml } from "../../common/stringHelper.js";
 import { getPokemonLevel } from "../pokemon.carousel.js";
 import { findTradePokemon, formatTradePokemonLabel } from "../pokemon.catch.js";
 import {
@@ -46,7 +46,7 @@ export function registerTradeGiftHandlers(
 
     const group = await rt.resolveGroup(ctx);
     if (group && !group.tradesEnabled) {
-      await ctx.reply(t(locale, "settings.disabled.trades"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "settings.disabled.trades"), { parse_mode: "HTML" });
       return;
     }
 
@@ -88,14 +88,14 @@ export function registerTradeGiftHandlers(
 
     if (initialPokemon) {
       await ctx.reply(formatTradeOfferMessage(session, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createTradeOfferKeyboard(session, locale),
       });
       return;
     }
 
     await ctx.reply(formatTradePickMessage(session, user, locale), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createTradePickKeyboard(session, user, locale),
     });
   });
@@ -146,7 +146,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery({ text: t(locale, "trade.cancelledAlert") });
       await ctx
         .editMessageText(t(locale, "trade.cancelledMsg"), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
@@ -206,7 +206,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery();
       await ctx
         .editMessageText(formatTradePickMessage(session, partner, locale), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createTradePickKeyboard(session, partner, locale),
         })
         .catch(() => {});
@@ -237,7 +237,7 @@ export function registerTradeGiftHandlers(
         await ctx.answerCallbackQuery();
         await ctx
           .editMessageText(formatTradePickMessage(session, user, locale), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createTradePickKeyboard(session, user, locale),
           })
           .catch(() => {});
@@ -263,7 +263,7 @@ export function registerTradeGiftHandlers(
         await ctx.answerCallbackQuery();
         await ctx
           .editMessageText(formatTradeOfferMessage(session, locale), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createTradeOfferKeyboard(session, locale),
           })
           .catch(() => {});
@@ -280,7 +280,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery();
       await ctx
         .editMessageText(formatTradeConfirmMessage(session, locale), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createTradeConfirmKeyboard(session, locale),
         })
         .catch(() => {});
@@ -315,7 +315,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery();
       await ctx
         .editMessageText(formatTradeConfirmMessage(session, locale), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createTradeConfirmKeyboard(session, locale),
         })
         .catch(() => {});
@@ -339,7 +339,7 @@ export function registerTradeGiftHandlers(
         });
         await ctx
           .editMessageText(t(locale, "trade.failedMsg"), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: new InlineKeyboard(),
           })
           .catch(() => {});
@@ -354,12 +354,12 @@ export function registerTradeGiftHandlers(
       await ctx
         .editMessageText(
           t(locale, "trade.completedMsg", {
-            reqUser: escapeMarkdown(session.initiatorUsername),
-            reqLabel: escapeMarkdown(session.initiatorPokemonLabel ?? ""),
-            resUser: escapeMarkdown(session.partnerUsername ?? ""),
-            resLabel: escapeMarkdown(session.partnerPokemonLabel ?? ""),
+            reqUser: escapeHtml(session.initiatorUsername),
+            reqLabel: escapeHtml(session.initiatorPokemonLabel ?? ""),
+            resUser: escapeHtml(session.partnerUsername ?? ""),
+            resLabel: escapeHtml(session.partnerPokemonLabel ?? ""),
           }),
-          { parse_mode: "Markdown", reply_markup: new InlineKeyboard() },
+          { parse_mode: "HTML", reply_markup: new InlineKeyboard() },
         )
         .catch(() => {});
     } catch {
@@ -367,7 +367,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery({ text: t(locale, "trade.failedMsg"), show_alert: true });
       await ctx
         .editMessageText(t(locale, "trade.failedMsg"), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
@@ -381,13 +381,13 @@ export function registerTradeGiftHandlers(
     if (!donorId || !ctx.chat) return;
 
     if (!isGroupChat(ctx)) {
-      await ctx.reply(t(locale, "gift.groupOnly"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "gift.groupOnly"), { parse_mode: "HTML" });
       return;
     }
 
     const group = await rt.resolveGroup(ctx);
     if (group && !group.tradesEnabled) {
-      await ctx.reply(t(locale, "settings.disabled.trades"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "settings.disabled.trades"), { parse_mode: "HTML" });
       return;
     }
 
@@ -425,8 +425,8 @@ export function registerTradeGiftHandlers(
       if (!recipient) {
         const display = replyFrom.username ?? replyFrom.first_name ?? "trainer";
         await ctx.reply(
-          t(locale, "gift.recipientNotRegistered", { username: escapeMarkdown(display) }),
-          { parse_mode: "Markdown" },
+          t(locale, "gift.recipientNotRegistered", { username: escapeHtml(display) }),
+          { parse_mode: "HTML" },
         );
         return;
       }
@@ -439,21 +439,21 @@ export function registerTradeGiftHandlers(
       if (!recipient) {
         await ctx.reply(
           t(locale, "gift.recipientNotRegistered", {
-            username: escapeMarkdown(parsed.targetUsername),
+            username: escapeHtml(parsed.targetUsername),
           }),
-          { parse_mode: "Markdown" },
+          { parse_mode: "HTML" },
         );
         return;
       }
     } else {
-      await ctx.reply(t(locale, "gift.usage"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "gift.usage"), { parse_mode: "HTML" });
       return;
     }
 
     if (!recipient.telegramId) {
       await ctx.reply(
-        t(locale, "gift.recipientNotRegistered", { username: escapeMarkdown(recipient.username) }),
-        { parse_mode: "Markdown" },
+        t(locale, "gift.recipientNotRegistered", { username: escapeHtml(recipient.username) }),
+        { parse_mode: "HTML" },
       );
       return;
     }
@@ -480,14 +480,14 @@ export function registerTradeGiftHandlers(
 
     if (initialPokemon) {
       await ctx.reply(formatGiftConfirmMessage(session, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createGiftConfirmKeyboard(session, locale),
       });
       return;
     }
 
     await ctx.reply(formatGiftPickMessage(session, donor, remainingDaily, locale), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createGiftPickKeyboard(session, donor, locale),
     });
   });
@@ -534,7 +534,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery({ text: t(locale, "gift.cancelledAlert") });
       await ctx
         .editMessageText(t(locale, "gift.cancelledMsg"), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
@@ -563,7 +563,7 @@ export function registerTradeGiftHandlers(
         await ctx.answerCallbackQuery();
         await ctx
           .editMessageText(formatGiftPickMessage(session, donor, remainingDaily, locale), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createGiftPickKeyboard(session, donor, locale),
           })
           .catch(() => {});
@@ -590,7 +590,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery();
       await ctx
         .editMessageText(formatGiftConfirmMessage(session, locale), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createGiftConfirmKeyboard(session, locale),
         })
         .catch(() => {});
@@ -625,7 +625,7 @@ export function registerTradeGiftHandlers(
       await ctx.answerCallbackQuery();
       await ctx
         .editMessageText(formatGiftConfirmMessage(session, locale), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createGiftConfirmKeyboard(session, locale),
         })
         .catch(() => {});
@@ -639,7 +639,7 @@ export function registerTradeGiftHandlers(
         const msg = t(locale, "gift.dailyLimitReached", { limit: GIFT_DAILY_LIMIT });
         await ctx.answerCallbackQuery({ text: msg, show_alert: true });
         await ctx
-          .editMessageText(msg, { parse_mode: "Markdown", reply_markup: new InlineKeyboard() })
+          .editMessageText(msg, { parse_mode: "HTML", reply_markup: new InlineKeyboard() })
           .catch(() => {});
         return;
       }
@@ -655,7 +655,7 @@ export function registerTradeGiftHandlers(
         await ctx.answerCallbackQuery({ text: t(locale, "gift.failedMsg"), show_alert: true });
         await ctx
           .editMessageText(t(locale, "gift.failedMsg"), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: new InlineKeyboard(),
           })
           .catch(() => {});
@@ -667,7 +667,7 @@ export function registerTradeGiftHandlers(
         const msg = t(locale, "gift.lonePokemonGuard");
         await ctx.answerCallbackQuery({ text: msg, show_alert: true });
         await ctx
-          .editMessageText(msg, { parse_mode: "Markdown", reply_markup: new InlineKeyboard() })
+          .editMessageText(msg, { parse_mode: "HTML", reply_markup: new InlineKeyboard() })
           .catch(() => {});
         return;
       }
@@ -684,12 +684,12 @@ export function registerTradeGiftHandlers(
       await ctx
         .editMessageText(
           t(locale, "gift.completedMsg", {
-            donor: escapeMarkdown(session.donorUsername),
-            recipient: escapeMarkdown(session.recipientUsername),
-            label: escapeMarkdown(session.pokemonLabel ?? ""),
+            donor: escapeHtml(session.donorUsername),
+            recipient: escapeHtml(session.recipientUsername),
+            label: escapeHtml(session.pokemonLabel ?? ""),
             note,
           }),
-          { parse_mode: "Markdown", reply_markup: new InlineKeyboard() },
+          { parse_mode: "HTML", reply_markup: new InlineKeyboard() },
         )
         .catch(() => {});
     } catch (error) {
@@ -700,7 +700,7 @@ export function registerTradeGiftHandlers(
           : t(locale, "gift.failedMsg");
       await ctx.answerCallbackQuery({ text: msg, show_alert: true });
       await ctx
-        .editMessageText(msg, { parse_mode: "Markdown", reply_markup: new InlineKeyboard() })
+        .editMessageText(msg, { parse_mode: "HTML", reply_markup: new InlineKeyboard() })
         .catch(() => {});
     }
   });

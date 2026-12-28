@@ -26,7 +26,16 @@ export interface SettingsFeatureDeps {
   groupSettingsService?: GroupSettingsService | undefined;
 }
 
-const VALID_TABS = new Set<SettingsTab>(["home", "lang", "spawns", "rewards", "gameplay", "reset"]);
+const VALID_TABS = new Set<SettingsTab>([
+  "home",
+  "lang",
+  "spawns",
+  "spawn_timing",
+  "rewards",
+  "gameplay",
+  "costs",
+  "reset",
+]);
 
 function effectiveLocaleForSettings(ctx: AppContext, language: GroupLanguageSetting): BotLocale {
   if (language === "en" || language === "es") return language;
@@ -51,7 +60,7 @@ function parseSettingUpdate(
     case "int": {
       const hours = Number(value);
       if ((ALLOWED_SPAWN_INTERVAL_HOURS as readonly number[]).includes(hours)) {
-        return { patch: { scheduledSpawnIntervalHours: hours }, tab: "spawns" };
+        return { patch: { scheduledSpawnIntervalHours: hours }, tab: "spawn_timing" };
       }
       return null;
     }
@@ -68,7 +77,7 @@ function parseSettingUpdate(
     case "timeout": {
       const mins = Number(value);
       if ((ALLOWED_ENCOUNTER_TIMEOUT_MINUTES as readonly number[]).includes(mins)) {
-        return { patch: { encounterTimeoutMinutes: mins }, tab: "spawns" };
+        return { patch: { encounterTimeoutMinutes: mins }, tab: "spawn_timing" };
       }
       return null;
     }
@@ -113,14 +122,14 @@ function parseSettingUpdate(
     case "shinycap": {
       const cap = Number(value);
       if ((SHINY_CAP_PRESETS as readonly number[]).includes(cap)) {
-        return { patch: { shinyCap: cap }, tab: "gameplay" };
+        return { patch: { shinyCap: cap }, tab: "costs" };
       }
       return null;
     }
     case "evolvecap": {
       const cap = Number(value);
       if ((EVOLVE_CAP_PRESETS as readonly number[]).includes(cap)) {
-        return { patch: { evolveCap: cap }, tab: "gameplay" };
+        return { patch: { evolveCap: cap }, tab: "costs" };
       }
       return null;
     }
@@ -142,7 +151,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): Composer<AppCo
     }
 
     if (!isGroupChat(ctx) || !ctx.chat) {
-      await ctx.reply(t(locale, "settings.groupOnly"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "settings.groupOnly"), { parse_mode: "HTML" });
       return;
     }
 
@@ -159,36 +168,39 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): Composer<AppCo
     const panelLocale = effectiveLocaleForSettings(ctx, settings.language);
 
     await ctx.reply(formatSettingsTab(settings, "home", panelLocale), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createSettingsKeyboard(settings, "home", panelLocale),
     });
   });
 
   // Tab navigation
-  feature.callbackQuery(/^cfg:tab:(home|lang|spawns|rewards|gameplay|reset)$/, async (ctx) => {
-    const tab = ctx.match[1] as SettingsTab;
-    const userId = ctx.from?.id;
-    const chatId = ctx.chat?.id;
-    if (!userId || !chatId || !deps.groupSettingsService || !VALID_TABS.has(tab)) return;
-    const locale = resolveLocale(ctx);
+  feature.callbackQuery(
+    /^cfg:tab:(home|lang|spawns|spawn_timing|rewards|gameplay|costs|reset)$/,
+    async (ctx) => {
+      const tab = ctx.match[1] as SettingsTab;
+      const userId = ctx.from?.id;
+      const chatId = ctx.chat?.id;
+      if (!userId || !chatId || !deps.groupSettingsService || !VALID_TABS.has(tab)) return;
+      const locale = resolveLocale(ctx);
 
-    if (!isGroupChat(ctx) || !(await isGroupAdmin(ctx, chatId, userId))) {
-      await ctx.answerCallbackQuery({ text: t(locale, "settings.adminOnly"), show_alert: true });
-      return;
-    }
+      if (!isGroupChat(ctx) || !(await isGroupAdmin(ctx, chatId, userId))) {
+        await ctx.answerCallbackQuery({ text: t(locale, "settings.adminOnly"), show_alert: true });
+        return;
+      }
 
-    const title = ctx.chat && "title" in ctx.chat ? ctx.chat.title : undefined;
-    const settings = await deps.groupSettingsService.ensureSettings(BigInt(chatId), title);
-    const panelLocale = effectiveLocaleForSettings(ctx, settings.language);
+      const title = ctx.chat && "title" in ctx.chat ? ctx.chat.title : undefined;
+      const settings = await deps.groupSettingsService.ensureSettings(BigInt(chatId), title);
+      const panelLocale = effectiveLocaleForSettings(ctx, settings.language);
 
-    await ctx.answerCallbackQuery();
-    await ctx
-      .editMessageText(formatSettingsTab(settings, tab, panelLocale), {
-        parse_mode: "Markdown",
-        reply_markup: createSettingsKeyboard(settings, tab, panelLocale),
-      })
-      .catch(() => {});
-  });
+      await ctx.answerCallbackQuery();
+      await ctx
+        .editMessageText(formatSettingsTab(settings, tab, panelLocale), {
+          parse_mode: "HTML",
+          reply_markup: createSettingsKeyboard(settings, tab, panelLocale),
+        })
+        .catch(() => {});
+    },
+  );
 
   // Setting mutation
   feature.callbackQuery(/^cfg:set:([a-z]+):([a-z0-9]+)$/, async (ctx) => {
@@ -224,7 +236,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): Composer<AppCo
     await ctx.answerCallbackQuery({ text: t(panelLocale, "settings.savedAlert") });
     await ctx
       .editMessageText(formatSettingsTab(updated, parsed.tab, panelLocale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createSettingsKeyboard(updated, parsed.tab, panelLocale),
       })
       .catch(() => {});
@@ -249,7 +261,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): Composer<AppCo
     await ctx.answerCallbackQuery({ text: t(panelLocale, "settings.resetDoneAlert") });
     await ctx
       .editMessageText(formatSettingsTab(reset, "home", panelLocale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createSettingsKeyboard(reset, "home", panelLocale),
       })
       .catch(() => {});

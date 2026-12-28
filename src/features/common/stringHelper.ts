@@ -7,15 +7,6 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * @deprecated Use `escapeHtml` with `parse_mode: "HTML"` instead.
- * Escapes special Markdown characters in raw text for Telegram legacy Markdown format.
- * Reserved characters: _, *, `, [, \
- */
-export function escapeMarkdown(text: string): string {
-  return text.replace(/([_*`\\[])/g, "\\$1");
-}
-
-/**
  * Normalizes a Telegram username/alias by trimming whitespace, stripping any
  * leading `@`, and lowercasing. Returns `null` when empty or unset.
  */

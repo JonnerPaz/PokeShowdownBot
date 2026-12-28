@@ -176,8 +176,8 @@ describe("Admin feature commands", () => {
       username: "admin_user",
     });
     const statsMsg = bot.client.getSentMessages().at(-1)?.text ?? "";
-    expect(statsMsg).toContain("Registered Trainers: *1*");
-    expect(statsMsg).toContain("Tracked Groups: *1*");
+    expect(statsMsg).toContain("Trainers: <b>1</b>");
+    expect(statsMsg).toContain("Groups: <b>1</b>");
   });
 
   it("separates user /help from admin /adminhelp and hides admin commands in groups", async () => {

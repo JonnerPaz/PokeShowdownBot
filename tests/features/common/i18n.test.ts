@@ -134,8 +134,8 @@ describe("Multi-Feature Spanish Localization Integration", () => {
 
     // 1. /ayuda (/help in Spanish)
     await dispatchCommand("/ayuda", { fromId: userId, username: "admin_es", languageCode: "es" });
-    expect(client.getSentMessages().at(-1)?.text).toContain("Lista de comandos de @");
-    expect(client.getSentMessages().at(-1)?.text).toContain("Comandos en español:");
+    expect(client.getSentMessages().at(-1)?.text).toContain("Comandos de @");
+    expect(client.getSentMessages().at(-1)?.text).toContain("Comandos en español");
 
     // 2. /bag with languageCode: "es"
     client.clear();
@@ -152,7 +152,7 @@ describe("Multi-Feature Spanish Localization Integration", () => {
     client.clear();
     await dispatchCommand("/tienda", { fromId: userId, username: "admin_es" });
     expect(client.getSentMessages().at(-1)?.text).toContain("Tienda Poké");
-    expect(client.getSentMessages().at(-1)?.text).toContain("Canje de Pokéballs");
+    expect(client.getSentMessages().at(-1)?.text).toContain("Pokéballs");
 
     // 5. /perfil & /ranking
     client.clear();
@@ -168,7 +168,7 @@ describe("Multi-Feature Spanish Localization Integration", () => {
       isGroup: true,
       languageCode: "es",
     });
-    expect(client.getSentMessages().at(-1)?.text).toContain("Clasificación —");
+    expect(client.getSentMessages().at(-1)?.text).toContain("Clasificación");
 
     // 6. /pokedex in Spanish
     client.clear();
@@ -178,14 +178,14 @@ describe("Multi-Feature Spanish Localization Integration", () => {
       languageCode: "es",
     });
     const pokedexCalls = client.getCalls("sendPhoto");
-    expect(String(pokedexCalls.at(-1)?.payload.caption ?? "")).toContain("Entrada Pokédex");
-    expect(String(pokedexCalls.at(-1)?.payload.caption ?? "")).toContain("Estadísticas base:");
+    expect(String(pokedexCalls.at(-1)?.payload.caption ?? "")).toContain("Pokédex #");
+    expect(String(pokedexCalls.at(-1)?.payload.caption ?? "")).toContain("Estadísticas base");
 
     // 7. /caja (/box) & /equipo (/team)
     client.clear();
     await dispatchCommand("/caja", { fromId: userId, username: "admin_es" });
     const boxPhoto = client.getCalls("sendPhoto").at(-1);
-    expect(String(boxPhoto?.payload.caption ?? "")).toContain("Tu Caja de Almacenamiento PC");
+    expect(String(boxPhoto?.payload.caption ?? "")).toContain("Caja de Almacenamiento PC");
 
     client.clear();
     await dispatchCommand("/equipo", { fromId: userId, username: "admin_es" });
@@ -264,7 +264,7 @@ describe("Multi-Feature Spanish Localization Integration", () => {
     tService.joinTournament(tournament.id, misty, "en");
 
     const lobbyText = formatTournamentLobby(tournament);
-    expect(lobbyText).toContain("Inscripción de Torneo Grupal");
+    expect(lobbyText).toContain("Torneo Grupal");
 
     const fakeMatch = {
       id: "m1",

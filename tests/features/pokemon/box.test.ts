@@ -56,7 +56,7 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
     const photoCalls = bot.client.getCalls("sendPhoto");
     expect(photoCalls.length).toBe(1);
     const caption = photoCalls[0]?.payload?.caption;
-    expect(caption).toContain("Your PC Storage Box");
+    expect(caption).toContain("PC Storage Box");
     expect(caption).toContain("Snorlax");
     expect(caption).toContain("Stored in Box");
   });
@@ -219,7 +219,7 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
     await bot.dispatchCallback(`pkmn:swap:pick:99:${userId}`, { fromId: userId });
     const captionCalls = bot.client.getCalls("editMessageCaption");
     expect(captionCalls.length).toBeGreaterThan(0);
-    expect(captionCalls[0]?.payload?.caption).toContain("Swap Pokémon with Battle Party");
+    expect(captionCalls[0]?.payload?.caption).toContain("Swap with Battle Party");
 
     // 2. Perform swap: Boxed Dragonite (99) with Party p1 (51)
     await bot.dispatchCallback(`pkmn:swap:do:99:51:${userId}`, { fromId: userId });
@@ -270,7 +270,7 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
     await bot.dispatchCommand("/release", { fromId: userId });
     const sent = bot.client.getSentMessages();
     expect(sent.length).toBe(1);
-    expect(sent[0]?.text).toContain("Release Pokémon into the Wild");
+    expect(sent[0]?.text).toContain("Release Pokémon");
     expect(sent[0]?.reply_markup).toBeDefined();
   });
 
@@ -296,7 +296,7 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
     await bot.dispatchCallback(`pkmn:rel:ask:81:0:party:${userId}`, { fromId: userId });
     const captionCalls = bot.client.getCalls("editMessageCaption");
     expect(captionCalls.length).toBeGreaterThan(0);
-    expect(captionCalls[0]?.payload?.caption).toContain("Release Pokémon Confirmation");
+    expect(captionCalls[0]?.payload?.caption).toContain("Release Confirmation");
     expect(captionCalls[0]?.payload?.caption).toContain("+3 🔴 Pokéballs");
 
     // 2. Confirm release

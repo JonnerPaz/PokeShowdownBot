@@ -5,7 +5,7 @@ import type { AppContext } from "../../presentation/data/types.js";
 import { maxTeamSizeForFormat } from "../arena/arena.service.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { resolveLocale, t, type BotLocale, type MessageKey } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import type { TournamentFeatureDeps } from "./tournament.feature.js";
 import { formatDmCustomTeamPrompt, formatDmTeamDeclarationPrompt } from "./tournament.format.js";
 import { createDmCustomTeamKeyboard, createDmTeamPickerKeyboard } from "./tournament.keyboards.js";
@@ -82,11 +82,11 @@ export function registerTournamentDmHandlers(
       await ctx
         .editMessageText(
           t(locale, "tournament.teamLockedMessage", {
-            label: escapeMarkdown(player.teamLabel ?? fallbackLabel ?? teamLabel),
+            label: escapeHtml(player.teamLabel ?? fallbackLabel ?? teamLabel),
             count: pokemonIds.length,
             id: tournament.id,
           }),
-          { parse_mode: "Markdown", reply_markup: new InlineKeyboard() },
+          { parse_mode: "HTML", reply_markup: new InlineKeyboard() },
         )
         .catch(() => {});
       await refreshGroupLobbyMessage(ctx, tournament);
@@ -142,7 +142,7 @@ export function registerTournamentDmHandlers(
         : [];
 
     await ctx.reply(formatDmTeamDeclarationPrompt(tournament, user, presets, locale), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createDmTeamPickerKeyboard(tournament.id, presets, locale),
     });
   });
@@ -280,7 +280,7 @@ export function registerTournamentDmHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(formatDmCustomTeamPrompt(tournament, user, selectedIds, maxSize, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createDmCustomTeamKeyboard(
           tournamentId,
           user.party,
@@ -338,7 +338,7 @@ export function registerTournamentDmHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(formatDmCustomTeamPrompt(tournament, user, current, maxSize, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createDmCustomTeamKeyboard(
           tournamentId,
           user.party,
@@ -422,7 +422,7 @@ export function registerTournamentDmHandlers(
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageText(formatDmTeamDeclarationPrompt(tournament, user, presets, locale), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createDmTeamPickerKeyboard(tournament.id, presets, locale),
       })
       .catch(() => {});

@@ -3,7 +3,7 @@ import { InlineKeyboard } from "grammy";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import { resolveLocale, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
 export type StartLocale = BotLocale;
 
@@ -16,96 +16,100 @@ export function formatPrivateStartMessage(
   user: UserEntity | null,
   botUsername: string,
 ): string {
-  const botTag = `@${escapeMarkdown(botUsername)}`;
+  const botTag = `@${escapeHtml(botUsername)}`;
 
   if (!user) {
     if (locale === "es") {
       return (
-        `🎮 *¡Bienvenido a PokeBotShowdown!* ⚡\n\n` +
-        `Captura, entrena, intercambia y combate con tus Pokémon directamente en Telegram.\n\n` +
-        `✨ *Características principales:*\n` +
-        `• 🌿 *Capturas salvajes en grupos:* Atrapa Pokémon que aparecen en tus chats grupales con Pokéballs, Great, Ultra y Master Balls.\n` +
-        `• 🎒 *Equipo y Caja PC:* Gestiona tu equipo de 6 Pokémon (/pokemons) y tu Caja (/box), evoluciona (/evolve) o hazlos Shiny (/shiny).\n` +
-        `• 🎁 *Economía diaria:* Reclama suministros con /daily y mejora tus balls en /shop.\n` +
-        `• ⚔️ *Battle Arena (Mini App):* Combates \`3v3\` / \`6v6\` en tiempo real contra amigos, Quick Match, CPU o en *Torneos Grupales* (/tournament).\n` +
-        `• 🔄 *Intercambios y Pokédex:* Cambia Pokémon en grupos (/trade) o consulta stats al instante con \`${botTag} pikachu\`.\n\n` +
-        `🚀 *Guía Rápida (3 pasos):*\n` +
-        `1️⃣ Pulsa *Registrarme* abajo (o escribe /register) para elegir tu Pokémon inicial y recibir *10 Pokéballs + 2 Great Balls*.\n` +
-        `2️⃣ Usa /daily para reclamar tus primeras recompensas diarias.\n` +
-        `3️⃣ Añádeme a un grupo para capturar Pokémon salvajes, intercambiar o abrir combates en la Arena (/battle).\n\n` +
-        `💖 ¿Te gusta el proyecto? Puedes apoyar los servidores de forma voluntaria con /donar.`
+        `🎮 <b>¡Bienvenido a PokeBotShowdown!</b> ⚡\n` +
+        `Captura, entrena, intercambia y combate con tus Pokémon en Telegram.\n\n` +
+        `✨ <b>Características</b>\n` +
+        `<blockquote expandable>` +
+        `🌿 <b>Capturas en grupos:</b> Atrapa Pokémon salvajes con Pokéballs, Great, Ultra y Master Balls.\n` +
+        `🎒 <b>Equipo y Caja PC:</b> Gestiona tu equipo (/pokemons), Caja (/box), evoluciones (/evolve) y Shinies (/shiny).\n` +
+        `🎁 <b>Economía diaria:</b> Reclama con /daily y mejora en /shop.\n` +
+        `⚔️ <b>Battle Arena (Mini App):</b> Combates <code>3v3</code> / <code>6v6</code>, Quick Match, CPU y <b>Torneos Grupales</b> (/tournament).\n` +
+        `🔄 <b>Intercambios y Pokédex:</b> Intercambia (/trade), regala (/gift) o consulta con <code>${botTag} pikachu</code>.` +
+        `</blockquote>\n\n` +
+        `🚀 <b>Guía Rápida</b>\n` +
+        `<blockquote>` +
+        `1️⃣ Pulsa <b>Registrarme</b> (o /register) para elegir tu inicial y recibir <b>10 🔴 + 2 🔵</b>.\n` +
+        `2️⃣ Reclama tus suministros con /daily.\n` +
+        `3️⃣ Añádeme a un grupo para capturar, intercambiar o combatir (/battle).` +
+        `</blockquote>\n\n` +
+        `💖 <i>¿Te gusta el proyecto? Apoya los servidores con /donar.</i>`
       );
     }
 
     return (
-      `🎮 *Welcome to PokeBotShowdown!* ⚡\n\n` +
+      `🎮 <b>Welcome to PokeBotShowdown!</b> ⚡\n` +
       `Catch, train, trade, and battle Pokémon right inside Telegram.\n\n` +
-      `✨ *Core Features:*\n` +
-      `• 🌿 *Wild Group Spawns:* Catch wild Pokémon that appear in your group chats using Pokéballs, Great, Ultra, and Master Balls.\n` +
-      `• 🎒 *Party & PC Box:* Manage your 6-slot battle party (/pokemons) and PC storage (/box), evolve (/evolve), or unlock Shinies (/shiny).\n` +
-      `• 🎁 *Daily Rewards & Shop:* Claim daily supplies with /daily and upgrade balls in /shop.\n` +
-      `• ⚔️ *Battle Arena (Mini App):* Real-time \`3v3\` / \`6v6\` battles vs friends, Quick Match, CPU, or *Group Tournaments* (/tournament).\n` +
-      `• 🔄 *Trading & Inline Pokédex:* Trade with friends in groups (/trade) or look up stats anywhere with \`${botTag} pikachu\`.\n\n` +
-      `🚀 *Quick Start (3 Steps):*\n` +
-      `1️⃣ Tap *Register & Pick Starter* below (or send /register) to choose your starter and receive *10 Pokéballs + 2 Great Balls*.\n` +
-      `2️⃣ Claim your first daily supplies with /daily.\n` +
-      `3️⃣ Add me to a group chat to catch wild spawns, trade, or start Arena battles (/battle).\n\n` +
-      `💖 Enjoying the bot? You can voluntarily help cover server costs with /donate.`
+      `✨ <b>Core Features</b>\n` +
+      `<blockquote expandable>` +
+      `🌿 <b>Wild Group Spawns:</b> Catch wild Pokémon in groups with Pokéballs, Great, Ultra, and Master Balls.\n` +
+      `🎒 <b>Party &amp; PC Box:</b> Manage your party (/pokemons), PC Box (/box), evolutions (/evolve), and Shinies (/shiny).\n` +
+      `🎁 <b>Daily &amp; Shop:</b> Claim with /daily and upgrade in /shop.\n` +
+      `⚔️ <b>Battle Arena (Mini App):</b> Real-time <code>3v3</code> / <code>6v6</code> duels, Quick Match, CPU, and <b>Group Tournaments</b> (/tournament).\n` +
+      `🔄 <b>Trades &amp; Pokédex:</b> Trade (/trade), gift (/gift), or look up stats with <code>${botTag} pikachu</code>.` +
+      `</blockquote>\n\n` +
+      `🚀 <b>Quick Start</b>\n` +
+      `<blockquote>` +
+      `1️⃣ Tap <b>Register &amp; Pick Starter</b> (or /register) to get <b>10 🔴 + 2 🔵</b>.\n` +
+      `2️⃣ Claim your daily supplies with /daily.\n` +
+      `3️⃣ Add me to a group to catch wild spawns, trade, or battle (/battle).` +
+      `</blockquote>\n\n` +
+      `💖 <i>Enjoying the bot? Voluntarily support hosting with /donate.</i>`
     );
   }
 
-  const trainer = escapeMarkdown(user.username);
+  const trainer = escapeHtml(user.username);
   const partyCount = user.party.length;
   const totalCount = user.pokemons.length;
 
   if (locale === "es") {
     return (
-      `👋 *¡Hola de nuevo, @${trainer}!* ⚡\n\n` +
-      `📊 *Tu resumen:*\n` +
-      `• 🐾 Equipo activo: *${partyCount}/6* (${totalCount} en total)\n` +
-      `• 🔴 Pokéballs: *${user.pokeballs}* | 🔵 Great: *${user.greatballs}* | 🟡 Ultra: *${user.ultraballs}* | 🟣 Master: *${user.masterballs}*\n` +
-      `• 🏆 Récord en Arena: *${user.wins}V - ${user.losses}D*\n\n` +
-      `🚀 *Accesos rápidos:*\n` +
-      `• /daily — Reclama tus Pokéballs diarias\n` +
-      `• /pokemons y /box — Gestiona tu equipo, presets (/team) y Caja PC\n` +
-      `• /battle — Abre una sala \`3v3\` / \`6v6\` en la Arena\n` +
-      `• /pokedex \`<nombre>\` — Consulta estadísticas base y lore\n\n` +
-      `Usa los botones de abajo o /help para ver todos los comandos.\n` +
-      `💖 ¿Quieres ayudar a mantener los servidores? Usa /donar.`
+      `👋 <b>¡Hola de nuevo, @${trainer}!</b> ⚡\n\n` +
+      `<blockquote>🐾 <b>Equipo:</b> ${partyCount}/6 (${totalCount} en total)\n` +
+      `🔴 <b>${user.pokeballs}</b>   🔵 <b>${user.greatballs}</b>   🟡 <b>${user.ultraballs}</b>   🟣 <b>${user.masterballs}</b>\n` +
+      `🏆 <b>Récord:</b> ${user.wins}V - ${user.losses}D</blockquote>\n\n` +
+      `🚀 <b>Accesos rápidos</b>\n` +
+      `<blockquote>/daily — Pokéballs diarias\n` +
+      `/pokemons y /box — Equipo, /team y Caja\n` +
+      `/battle — Sala <code>3v3</code> / <code>6v6</code> en la Arena\n` +
+      `/pokedex <code>&lt;nombre&gt;</code> — Stats y lore</blockquote>\n\n` +
+      `<i>Usa los botones de abajo, /help o /donar.</i>`
     );
   }
 
   return (
-    `👋 *Welcome back to PokeBotShowdown, @${trainer}!* ⚡\n\n` +
-    `📊 *Trainer Snapshot:*\n` +
-    `• 🐾 Active Party: *${partyCount}/6* (${totalCount} owned)\n` +
-    `• 🔴 Pokéballs: *${user.pokeballs}* | 🔵 Great: *${user.greatballs}* | 🟡 Ultra: *${user.ultraballs}* | 🟣 Master: *${user.masterballs}*\n` +
-    `• 🏆 Arena Record: *${user.wins}W - ${user.losses}L*\n\n` +
-    `🚀 *Quick Actions:*\n` +
-    `• /daily — Claim your daily Pokéballs & streak bonus\n` +
-    `• /pokemons & /box — Manage your party, presets (/team), and PC Box\n` +
-    `• /battle — Open a \`3v3\` / \`6v6\` Battle Arena room\n` +
-    `• /pokedex \`<name>\` — Look up base stats and lore\n\n` +
-    `Use the buttons below or /help to explore every command.\n` +
-    `💖 Want to help cover server costs? Use /donate.`
+    `👋 <b>Welcome back, @${trainer}!</b> ⚡\n\n` +
+    `<blockquote>🐾 <b>Party:</b> ${partyCount}/6 (${totalCount} owned)\n` +
+    `🔴 <b>${user.pokeballs}</b>   🔵 <b>${user.greatballs}</b>   🟡 <b>${user.ultraballs}</b>   🟣 <b>${user.masterballs}</b>\n` +
+    `🏆 <b>Record:</b> ${user.wins}W - ${user.losses}L</blockquote>\n\n` +
+    `🚀 <b>Quick Actions</b>\n` +
+    `<blockquote>/daily — Daily Pokéballs &amp; streak\n` +
+    `/pokemons &amp; /box — Party, /team &amp; PC Box\n` +
+    `/battle — Open a <code>3v3</code> / <code>6v6</code> Arena room\n` +
+    `/pokedex <code>&lt;name&gt;</code> — Base stats &amp; lore</blockquote>\n\n` +
+    `<i>Use the buttons below, /help, or /donate.</i>`
   );
 }
 
 export function formatGroupStartMessage(locale: StartLocale): string {
   if (locale === "es") {
     return (
-      `🎮 *PokeBotShowdown está listo en este grupo!* ⚡\n\n` +
-      `🌿 Mientras conversan aparecerán Pokémon salvajes para capturar.\n` +
-      `⚔️ Reta a otros entrenadores con /battle, organiza torneos con /tournament o intercambia con /trade.\n\n` +
-      `👉 ¿Eres nuevo? Abre el chat privado abajo y usa /register para elegir tu inicial.`
+      `🎮 <b>¡PokeBotShowdown está listo en este grupo!</b> ⚡\n\n` +
+      `<blockquote>🌿 Aparecerán Pokémon salvajes mientras conversan.\n` +
+      `⚔️ Reta con /battle, organiza torneos con /tournament o intercambia con /trade.</blockquote>\n\n` +
+      `👉 <i>¿Nuevo? Abre el chat privado abajo y usa /register.</i>`
     );
   }
 
   return (
-    `🎮 *PokeBotShowdown is ready in this group!* ⚡\n\n` +
-    `🌿 Wild Pokémon will spawn as trainers chat here.\n` +
-    `⚔️ Challenge friends with /battle, host brackets with /tournament, or trade with /trade.\n\n` +
-    `👉 New trainer? Open a private chat below and send /register to pick your starter!`
+    `🎮 <b>PokeBotShowdown is ready in this group!</b> ⚡\n\n` +
+    `<blockquote>🌿 Wild Pokémon spawn as trainers chat here.\n` +
+    `⚔️ Challenge with /battle, host brackets with /tournament, or trade with /trade.</blockquote>\n\n` +
+    `👉 <i>New trainer? Open a private chat below and send /register!</i>`
   );
 }
 
@@ -120,21 +124,21 @@ export function createPrivateStartKeyboard(
       locale === "es" ? "🎮 Registrarme y elegir inicial" : "🎮 Register & Pick Starter",
       "start:register",
     ).row();
-    kb.text(locale === "es" ? "📖 Comandos (/help)" : "📖 Commands (/help)", "start:help");
+    kb.text(locale === "es" ? "📖 Comandos" : "📖 Commands", "start:help");
     if (options.showDonate) {
-      kb.text(locale === "es" ? "💖 Apoyar el proyecto" : "💖 Support the Project", "start:donate");
+      kb.text(locale === "es" ? "💖 Apoyar" : "💖 Support", "start:donate");
     }
     return kb;
   }
 
-  kb.text(locale === "es" ? "🎁 Reclamar Diario" : "🎁 Claim Daily", "start:daily")
+  kb.text(locale === "es" ? "🎁 Diario" : "🎁 Daily", "start:daily")
     .text(locale === "es" ? "🎒 Mochila" : "🎒 Bag", "start:bag")
     .row();
 
   if (options.webAppUrl) {
-    kb.webApp(locale === "es" ? "⚔️ Abrir Arena" : "⚔️ Open Arena", options.webAppUrl);
+    kb.webApp(locale === "es" ? "⚔️ Arena" : "⚔️ Arena", options.webAppUrl);
   }
-  kb.text(locale === "es" ? "📖 Comandos (/help)" : "📖 Commands (/help)", "start:help");
+  kb.text(locale === "es" ? "📖 Comandos" : "📖 Commands", "start:help");
 
   if (options.showDonate) {
     kb.row().text(

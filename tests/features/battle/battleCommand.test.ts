@@ -168,12 +168,14 @@ describe("Battle Feature /battle command", () => {
         ...overrides,
       }) as unknown as ArenaRoom;
 
-    expect(formatArenaBattleResult(fakeRoom())).toContain("Ash* (Pikachu) defeated *Gary* (Eevee)");
+    expect(formatArenaBattleResult(fakeRoom())).toContain(
+      "<b>Ash</b> (Pikachu) defeated <b>Gary</b> (Eevee)",
+    );
     expect(formatArenaBattleResult(fakeRoom({ finishReason: "forfeit" }))).toContain(
-      "by forfeit in Arena `#ABC123`",
+      "by forfeit in Arena <code>#ABC123</code>",
     );
     expect(formatArenaBattleResult(fakeRoom({ finishReason: "abandoned" }))).toContain(
-      "by abandonment in Arena `#ABC123`",
+      "by abandonment in Arena <code>#ABC123</code>",
     );
     expect(formatArenaBattleResult(fakeRoom({ winnerTelegramId: null }))).toContain(
       "ended in a draw",

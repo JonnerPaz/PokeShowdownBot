@@ -1,33 +1,36 @@
 export const EN_SETTINGS_MESSAGES = {
   // Guards & errors
   "settings.groupOnly":
-    "⚙️ Group settings can only be configured inside a Telegram group chat.\nAdd me to a group and have a group admin run `/settings`.",
+    "⚙️ Group settings can only be configured inside a Telegram group chat.\nAdd me to a group and have a group admin run <code>/settings</code>.",
   "settings.adminOnly": "🚫 Only Telegram group administrators can view or change group settings.",
   "settings.notConfigured": "⚙️ Group settings are not available on this server.",
   "settings.savedAlert": "✅ Settings updated!",
   "settings.resetDoneAlert": "🔄 Group settings restored to defaults!",
   "settings.closedAlert": "Settings closed.",
-  "settings.closedMsg": "⚙️ *Group settings closed.*",
+  "settings.closedMsg": "⚙️ <b>Group settings closed.</b>",
   "settings.invalidValueAlert": "❌ Invalid setting value.",
 
   // Feature-disabled messages (when an admin turns off a module in this group)
-  "settings.disabled.battles": "🚫 Arena battles (`/battle`) are disabled by admins in this group.",
-  "settings.disabled.trades": "🚫 Pokémon trades (`/trade`) are disabled by admins in this group.",
+  "settings.disabled.battles":
+    "🚫 Arena battles (<code>/battle</code>) are disabled by admins in this group.",
+  "settings.disabled.trades":
+    "🚫 Pokémon trades (<code>/trade</code>) are disabled by admins in this group.",
   "settings.disabled.tournaments":
-    "🚫 Group tournaments (`/tournament`) are disabled by admins in this group.",
+    "🚫 Group tournaments (<code>/tournament</code>) are disabled by admins in this group.",
 
   // Localized group spawn captions (used when group language is set)
-  "settings.spawn.scheduledHeadline": "🌿 *A wild Pokémon wandered into the group!*",
-  "settings.spawn.messageHeadline": "🌿 *A wild Pokémon appeared!*",
-  "settings.spawn.incenseHeadline": "🌿 *@{username} lit an Incense and attracted a wild Pokémon!*",
+  "settings.spawn.scheduledHeadline": "🌿 <b>A wild Pokémon wandered into the group!</b>",
+  "settings.spawn.messageHeadline": "🌿 <b>A wild Pokémon appeared!</b>",
+  "settings.spawn.incenseHeadline":
+    "🌿 <b>@{username} lit an Incense and attracted a wild Pokémon!</b>",
   "settings.spawn.body":
-    "{headline}\n\nA wild *{name}*{shinyMark} jumped out of the tall grass!\nAny trainer in this group can throw a Pokéball to catch it!",
+    "{headline}\n\nA wild <b>{name}</b>{shinyMark} jumped out of the tall grass!\nAny trainer in this group can throw a Pokéball to catch it!",
   "settings.spawn.unattendedFlee":
-    "💨 The wild *{name}*{shinyMark} got tired of waiting and fled into the wild!",
+    "💨 The wild <b>{name}</b>{shinyMark} got tired of waiting and fled into the wild!",
   "settings.spawn.victory":
-    "🎉 *Gotcha!* @{username} caught the wild *{name}*{shinyMark} using a {ballName}!{destination}",
+    "🎉 <b>Gotcha!</b> @{username} caught the wild <b>{name}</b>{shinyMark} using a {ballName}!{destination}",
   "settings.spawn.fled":
-    "💨 *Oh no!* The wild *{name}* broke free from @{username}'s throw and fled into the wild!",
+    "💨 <b>Oh no!</b> The wild <b>{name}</b> broke free from @{username}'s throw and fled into the wild!",
 
   // Labels & value names
   "settings.val.on": "🟢 ON",
@@ -45,88 +48,103 @@ export const EN_SETTINGS_MESSAGES = {
 
   // Tab views
   "settings.home":
-    "⚙️ *Group Settings* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "🌐 *Language:* {language}\n" +
-    "🌿 *Periodic Spawns:* {periodic} (every *{interval}h*)\n" +
-    "💬 *Activity Spawns:* {activity} ({rate})\n" +
-    "⏱️ *Encounter Timeout:* *{timeout}m*\n" +
-    "🎁 *Tournament Prize:* {rewardTier}\n" +
-    "🏅 *Battle Rewards:* {battleRewards}\n" +
-    "🏟️ *Tournaments:* {tournaments} (default *{defaultFormat}*)\n" +
-    "⚔️ *Battles:* {battles} · *Announce:* {announce}\n" +
-    "🔄 *Trades:* {trades}\n" +
-    "✨ *Shiny Cost:* *{shinyCap}* · 🧬 *Evolve Cost:* *{evolveCap}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "_Select a tab below to customize this group:_",
+    "⚙️ <b>Group Settings</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>🌐 Language: <b>{language}</b>\n" +
+    "🌿 Periodic: <b>{periodic}</b> ({interval}h)\n" +
+    "💬 Activity: <b>{activity}</b> ({rate})\n" +
+    "⏱️ Timeout: <b>{timeout}m</b>\n" +
+    "🎁 Tournament Prize: <b>{rewardTier}</b>\n" +
+    "🏅 Battle Rewards: <b>{battleRewards}</b>\n" +
+    "🏟️ Tournaments: <b>{tournaments}</b> ({defaultFormat})\n" +
+    "⚔️ Battles: <b>{battles}</b>\n" +
+    "📣 Announce: <b>{announce}</b>\n" +
+    "🔄 Trades: <b>{trades}</b>\n" +
+    "✨ Shiny Cost: <b>{shinyCap}</b>\n" +
+    "🧬 Evolve Cost: <b>{evolveCap}</b></blockquote>\n\n" +
+    "<i>Select a tab below to customize this group:</i>",
 
   "settings.tabLang":
-    "🌐 *Group Language* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "Current: *{language}*\n\n" +
-    "• *Auto:* Each member gets replies in their own Telegram language.\n" +
-    "• *English / Español:* All bot messages in this group (spawns, tournaments, battle results, and replies) use the chosen language. Private DMs still follow each trainer's personal language.",
+    "🌐 <b>Group Language</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Current: <b>{language}</b></blockquote>\n\n" +
+    "• <b>Auto:</b> Each member gets replies in their own Telegram language.\n" +
+    "• <b>English / Español:</b> All bot messages in this group use the chosen language. Private DMs still follow each trainer's personal language.",
 
   "settings.tabSpawns":
-    "🌿 *Wild Spawns* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "• Periodic Spawns: *{periodic}*\n" +
-    "• Periodic Interval: *every {interval}h* _(minimum 3h)_\n" +
-    "• Activity Spawns: *{activity}*\n" +
-    "• Activity Pace: *{rate}*\n" +
-    "• Encounter Despawn: *{timeout} min*\n\n" +
-    "_Tap any option below to update:_",
+    "🌿 <b>Wild Spawns</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Periodic Spawns: <b>{periodic}</b>\n" +
+    "Interval: <b>every {interval}h</b> <i>(min 3h)</i>\n" +
+    "Activity Spawns: <b>{activity}</b>\n" +
+    "Activity Pace: <b>{rate}</b>\n" +
+    "Despawn Timeout: <b>{timeout} min</b></blockquote>\n\n" +
+    "<i>Toggle spawns or open Timing Presets below:</i>",
+
+  "settings.tabSpawnTiming":
+    "⏱️ <b>Spawn Timing Presets</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Periodic Interval: <b>every {interval}h</b> <i>(min 3h)</i>\n" +
+    "Encounter Despawn: <b>{timeout} min</b></blockquote>\n\n" +
+    "<i>Select a periodic interval or despawn timeout:</i>",
 
   "settings.tabRewards":
-    "🎁 *Group Rewards* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "• Tournament Champion Prize: *{rewardTier}*\n" +
-    "  – _Off:_ Prestige & champion title only\n" +
-    "  – _Standard:_ 4p `5🔴 2🔵 1🟡` · 8p `10🔴 4🔵 2🟡`\n" +
-    "  – _Generous:_ 4p `8🔴 3🔵 2🟡` · 8p `15🔴 6🔵 3🟡` _(24h cooldown per winner)_\n" +
-    "• Arena Battle Rewards: *{battleRewards}*\n\n" +
-    "_Reward caps protect global trainer balance across all Telegram groups._",
+    "🎁 <b>Group Rewards</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Tournament Prize: <b>{rewardTier}</b>\n" +
+    "Battle Rewards: <b>{battleRewards}</b></blockquote>\n\n" +
+    "• <i>Off:</i> Prestige &amp; champion title only\n" +
+    "• <i>Standard:</i> 4p <code>5🔴 2🔵 1🟡</code> / 8p <code>10🔴 4🔵 2🟡</code>\n" +
+    "• <i>Generous:</i> 4p <code>8🔴 3🔵 2🟡</code> / 8p <code>15🔴 6🔵 3🟡</code> <i>(24h cap)</i>",
 
   "settings.tabGameplay":
-    "⚔️ *Gameplay & Modules* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "• Group Tournaments (`/tournament`): *{tournaments}*\n" +
-    "• Default Tournament Format: *{defaultFormat}*\n" +
-    "• Arena Battles (`/battle`): *{battles}*\n" +
-    "• Announce Battle Results: *{announce}*\n" +
-    "• Pokémon Trades (`/trade`): *{trades}*\n" +
-    "• Shiny Cost (`/shiny`): *{shinyCap}* catches/candies\n" +
-    "• Evolution Cost (`/evolve`): *{evolveCap}* catches/candies\n\n" +
-    "_Toggle modules or adjust progression costs for this group:_",
+    "⚔️ <b>Gameplay &amp; Modules</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Tournaments (<code>/tournament</code>): <b>{tournaments}</b>\n" +
+    "Default Format: <b>{defaultFormat}</b>\n" +
+    "Arena Battles (<code>/battle</code>): <b>{battles}</b>\n" +
+    "Announce Results: <b>{announce}</b>\n" +
+    "Trades (<code>/trade</code>): <b>{trades}</b>\n" +
+    "Shiny Cost: <b>{shinyCap}</b> | Evolve Cost: <b>{evolveCap}</b></blockquote>\n\n" +
+    "<i>Toggle modules or open Upgrade Costs below:</i>",
+
+  "settings.tabCosts":
+    "✨ <b>Upgrade Costs</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>✨ Shiny Cost (<code>/shiny</code>): <b>{shinyCap}</b> catches\n" +
+    "🧬 Evolve Cost (<code>/evolve</code>): <b>{evolveCap}</b> catches</blockquote>\n\n" +
+    "<i>Select the catches/candies required in this group:</i>",
 
   "settings.resetConfirm":
-    "🔄 *Reset Group Settings?*\n\n" +
-    "This will restore *{groupTitle}* to all default values (Auto language, 6h periodic spawns, Standard rewards, all modules enabled).",
+    "🔄 <b>Reset Group Settings?</b>\n\n" +
+    "This will restore <b>{groupTitle}</b> to all default values (Auto language, 6h periodic spawns, Standard rewards, all modules enabled).",
 
   // Buttons
   "settings.btnTabLang": "🌐 Language",
   "settings.btnTabSpawns": "🌿 Spawns",
+  "settings.btnTabSpawnTiming": "⏱️ Timing Presets",
   "settings.btnTabRewards": "🎁 Rewards",
   "settings.btnTabGameplay": "⚔️ Gameplay",
-  "settings.btnReset": "🔄 Reset Defaults",
+  "settings.btnTabCosts": "✨ Upgrade Costs",
+  "settings.btnReset": "🔄 Reset",
   "settings.btnClose": "❌ Close",
   "settings.btnBack": "⬅️ Back",
   "settings.btnConfirmReset": "✅ Confirm Reset",
   "settings.btnCancel": "❌ Cancel",
-  "settings.btnPeriodic": "Periodic Spawns: {state}",
-  "settings.btnActivity": "Activity Spawns: {state}",
-  "settings.btnRateNormal": "Normal (20-40)",
-  "settings.btnRateRelaxed": "Relaxed (40-70)",
-  "settings.btnRateQuiet": "Quiet (70-120)",
+  "settings.btnPeriodic": "Periodic: {state}",
+  "settings.btnActivity": "Activity: {state}",
+  "settings.btnRateNormal": "Normal",
+  "settings.btnRateRelaxed": "Relaxed",
+  "settings.btnRateQuiet": "Quiet",
   "settings.btnRewardOff": "Off",
   "settings.btnRewardStandard": "Standard",
   "settings.btnRewardGenerous": "Generous",
-  "settings.btnBattleRewards": "Arena Battle Rewards: {state}",
+  "settings.btnBattleRewards": "Battle Rewards: {state}",
   "settings.btnTournaments": "Tournaments: {state}",
-  "settings.btnDefaultFormat": "Default Format: {format}",
-  "settings.btnBattles": "Battles (/battle): {state}",
-  "settings.btnAnnounce": "Announce Results: {state}",
-  "settings.btnTrades": "Trades (/trade): {state}",
+  "settings.btnDefaultFormat": "Format: {format}",
+  "settings.btnBattles": "Battles: {state}",
+  "settings.btnAnnounce": "Announce: {state}",
+  "settings.btnTrades": "Trades: {state}",
 } as const;
 
 export type SettingsMessageKey = keyof typeof EN_SETTINGS_MESSAGES;
@@ -134,37 +152,37 @@ export type SettingsMessageKey = keyof typeof EN_SETTINGS_MESSAGES;
 export const ES_SETTINGS_MESSAGES: Record<SettingsMessageKey, string> = {
   // Guards & errors
   "settings.groupOnly":
-    "⚙️ La configuración de grupo solo se puede usar dentro de un chat grupal de Telegram.\nAñádeme a un grupo y pide a un administrador que ejecute `/configuracion`.",
+    "⚙️ La configuración de grupo solo se puede usar dentro de un chat grupal de Telegram.\nAñádeme a un grupo y pide a un administrador que ejecute <code>/configuracion</code>.",
   "settings.adminOnly":
     "🚫 Solo los administradores del grupo de Telegram pueden ver o cambiar la configuración del grupo.",
   "settings.notConfigured": "⚙️ La configuración por grupo no está disponible en este servidor.",
   "settings.savedAlert": "✅ ¡Configuración actualizada!",
   "settings.resetDoneAlert": "🔄 ¡Configuración del grupo restablecida!",
   "settings.closedAlert": "Configuración cerrada.",
-  "settings.closedMsg": "⚙️ *Configuración del grupo cerrada.*",
+  "settings.closedMsg": "⚙️ <b>Configuración del grupo cerrada.</b>",
   "settings.invalidValueAlert": "❌ Valor de configuración inválido.",
 
   // Feature-disabled messages
   "settings.disabled.battles":
-    "🚫 Los combates de Arena (`/batalla`) están desactivados por los administradores en este grupo.",
+    "🚫 Los combates de Arena (<code>/batalla</code>) están desactivados por los administradores en este grupo.",
   "settings.disabled.trades":
-    "🚫 Los intercambios Pokémon (`/intercambiar`) están desactivados por los administradores en este grupo.",
+    "🚫 Los intercambios Pokémon (<code>/intercambiar</code>) están desactivados por los administradores en este grupo.",
   "settings.disabled.tournaments":
-    "🚫 Los torneos grupales (`/torneo`) están desactivados por los administradores en este grupo.",
+    "🚫 Los torneos grupales (<code>/torneo</code>) están desactivados por los administradores en este grupo.",
 
   // Localized group spawn captions
-  "settings.spawn.scheduledHeadline": "🌿 *¡Un Pokémon salvaje entró al grupo!*",
-  "settings.spawn.messageHeadline": "🌿 *¡Apareció un Pokémon salvaje!*",
+  "settings.spawn.scheduledHeadline": "🌿 <b>¡Un Pokémon salvaje entró al grupo!</b>",
+  "settings.spawn.messageHeadline": "🌿 <b>¡Apareció un Pokémon salvaje!</b>",
   "settings.spawn.incenseHeadline":
-    "🌿 *¡@{username} encendió un Incienso y atrajo a un Pokémon salvaje!*",
+    "🌿 <b>¡@{username} encendió un Incienso y atrajo a un Pokémon salvaje!</b>",
   "settings.spawn.body":
-    "{headline}\n\n¡Un *{name}*{shinyMark} salvaje saltó de la hierba alta!\n¡Cualquier entrenador de este grupo puede lanzar una Pokéball para atraparlo!",
+    "{headline}\n\n¡Un <b>{name}</b>{shinyMark} salvaje saltó de la hierba alta!\n¡Cualquier entrenador de este grupo puede lanzar una Pokéball para atraparlo!",
   "settings.spawn.unattendedFlee":
-    "💨 ¡El *{name}*{shinyMark} salvaje se cansó de esperar y huyó a la naturaleza!",
+    "💨 ¡El <b>{name}</b>{shinyMark} salvaje se cansó de esperar y huyó a la naturaleza!",
   "settings.spawn.victory":
-    "🎉 *¡Atrapado!* @{username} capturó al *{name}*{shinyMark} salvaje usando una {ballName}!{destination}",
+    "🎉 <b>¡Atrapado!</b> @{username} capturó al <b>{name}</b>{shinyMark} salvaje usando una {ballName}!{destination}",
   "settings.spawn.fled":
-    "💨 *¡Oh no!* ¡El *{name}* salvaje escapó del lanzamiento de @{username} y huyó a la naturaleza!",
+    "💨 <b>¡Oh no!</b> ¡El <b>{name}</b> salvaje escapó del lanzamiento de @{username} y huyó a la naturaleza!",
 
   // Labels & value names
   "settings.val.on": "🟢 ACTIVADO",
@@ -182,86 +200,101 @@ export const ES_SETTINGS_MESSAGES: Record<SettingsMessageKey, string> = {
 
   // Tab views
   "settings.home":
-    "⚙️ *Configuración del Grupo* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "🌐 *Idioma:* {language}\n" +
-    "🌿 *Spawns periódicos:* {periodic} (cada *{interval}h*)\n" +
-    "💬 *Spawns por actividad:* {activity} ({rate})\n" +
-    "⏱️ *Duración del encuentro:* *{timeout}m*\n" +
-    "🎁 *Premio de torneo:* {rewardTier}\n" +
-    "🏅 *Recompensas de combate:* {battleRewards}\n" +
-    "🏟️ *Torneos:* {tournaments} (formato *{defaultFormat}*)\n" +
-    "⚔️ *Combates:* {battles} · *Anuncios:* {announce}\n" +
-    "🔄 *Intercambios:* {trades}\n" +
-    "✨ *Costo Shiny:* *{shinyCap}* · 🧬 *Costo Evolución:* *{evolveCap}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "_Selecciona una pestaña abajo para personalizar este grupo:_",
+    "⚙️ <b>Configuración del Grupo</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>🌐 Idioma: <b>{language}</b>\n" +
+    "🌿 Periódicos: <b>{periodic}</b> ({interval}h)\n" +
+    "💬 Actividad: <b>{activity}</b> ({rate})\n" +
+    "⏱️ Duración: <b>{timeout}m</b>\n" +
+    "🎁 Premio torneo: <b>{rewardTier}</b>\n" +
+    "🏅 Premios combate: <b>{battleRewards}</b>\n" +
+    "🏟️ Torneos: <b>{tournaments}</b> ({defaultFormat})\n" +
+    "⚔️ Combates: <b>{battles}</b>\n" +
+    "📣 Anuncios: <b>{announce}</b>\n" +
+    "🔄 Intercambios: <b>{trades}</b>\n" +
+    "✨ Costo Shiny: <b>{shinyCap}</b>\n" +
+    "🧬 Costo Evolución: <b>{evolveCap}</b></blockquote>\n\n" +
+    "<i>Selecciona una pestaña abajo para personalizar este grupo:</i>",
 
   "settings.tabLang":
-    "🌐 *Idioma del Grupo* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "Actual: *{language}*\n\n" +
-    "• *Automático:* Cada miembro recibe respuestas en el idioma de su Telegram.\n" +
-    "• *English / Español:* Todos los mensajes del bot en este grupo (spawns, torneos, resultados y respuestas) usan el idioma elegido. Los mensajes privados (DM) siguen el idioma personal de cada entrenador.",
+    "🌐 <b>Idioma del Grupo</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Actual: <b>{language}</b></blockquote>\n\n" +
+    "• <b>Automático:</b> Cada miembro recibe respuestas en el idioma de su Telegram.\n" +
+    "• <b>English / Español:</b> Todos los mensajes del bot en este grupo usan el idioma elegido. Los mensajes privados (DM) siguen el idioma personal de cada entrenador.",
 
   "settings.tabSpawns":
-    "🌿 *Apariciones Salvajes* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "• Spawns periódicos: *{periodic}*\n" +
-    "• Intervalo periódico: *cada {interval}h* _(mínimo 3h)_\n" +
-    "• Spawns por mensajes: *{activity}*\n" +
-    "• Ritmo por actividad: *{rate}*\n" +
-    "• Tiempo de huida: *{timeout} min*\n\n" +
-    "_Toca cualquier opción abajo para actualizar:_",
+    "🌿 <b>Apariciones Salvajes</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Spawns periódicos: <b>{periodic}</b>\n" +
+    "Intervalo: <b>cada {interval}h</b> <i>(mín. 3h)</i>\n" +
+    "Spawns por mensajes: <b>{activity}</b>\n" +
+    "Ritmo: <b>{rate}</b>\n" +
+    "Tiempo de huida: <b>{timeout} min</b></blockquote>\n\n" +
+    "<i>Activa spawns o abre Tiempos abajo:</i>",
+
+  "settings.tabSpawnTiming":
+    "⏱️ <b>Tiempos de Aparición</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Intervalo periódico: <b>cada {interval}h</b> <i>(mín. 3h)</i>\n" +
+    "Tiempo de huida: <b>{timeout} min</b></blockquote>\n\n" +
+    "<i>Elige el intervalo periódico o el tiempo de huida:</i>",
 
   "settings.tabRewards":
-    "🎁 *Recompensas del Grupo* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "• Premio al campeón de torneo: *{rewardTier}*\n" +
-    "  – _Sin premio:_ Solo título y prestigio\n" +
-    "  – _Estándar:_ 4p `5🔴 2🔵 1🟡` · 8p `10🔴 4🔵 2🟡`\n" +
-    "  – _Generoso:_ 4p `8🔴 3🔵 2🟡` · 8p `15🔴 6🔵 3🟡` _(cooldown 24h por ganador)_\n" +
-    "• Recompensas en combates Arena: *{battleRewards}*\n\n" +
-    "_Los topes protegen el balance global entre todos los grupos de Telegram._",
+    "🎁 <b>Recompensas del Grupo</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Premio de torneo: <b>{rewardTier}</b>\n" +
+    "Premios en Arena: <b>{battleRewards}</b></blockquote>\n\n" +
+    "• <i>Sin premio:</i> Solo título y prestigio\n" +
+    "• <i>Estándar:</i> 4p <code>5🔴 2🔵 1🟡</code> / 8p <code>10🔴 4🔵 2🟡</code>\n" +
+    "• <i>Generoso:</i> 4p <code>8🔴 3🔵 2🟡</code> / 8p <code>15🔴 6🔵 3🟡</code> <i>(tope 24h)</i>",
 
   "settings.tabGameplay":
-    "⚔️ *Reglas y Módulos* — *{groupTitle}*\n" +
-    "━━━━━━━━━━━━━━━━━━\n" +
-    "• Torneos grupales (`/torneo`): *{tournaments}*\n" +
-    "• Formato por defecto de torneo: *{defaultFormat}*\n" +
-    "• Combates Arena (`/batalla`): *{battles}*\n" +
-    "• Anunciar resultados en el grupo: *{announce}*\n" +
-    "• Intercambios (`/intercambiar`): *{trades}*\n" +
-    "• Costo para Shiny (`/brillante`): *{shinyCap}* caramelos/capturas\n" +
-    "• Costo para Evolución (`/evolucionar`): *{evolveCap}* caramelos/capturas\n\n" +
-    "_Activa o desactiva módulos o ajusta costos de progresión en este grupo:_",
+    "⚔️ <b>Reglas y Módulos</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>Torneos (<code>/torneo</code>): <b>{tournaments}</b>\n" +
+    "Formato por defecto: <b>{defaultFormat}</b>\n" +
+    "Combates Arena (<code>/batalla</code>): <b>{battles}</b>\n" +
+    "Anunciar resultados: <b>{announce}</b>\n" +
+    "Intercambios (<code>/intercambiar</code>): <b>{trades}</b>\n" +
+    "Costo Shiny: <b>{shinyCap}</b> | Evolución: <b>{evolveCap}</b></blockquote>\n\n" +
+    "<i>Activa módulos o abre Costos de Mejora abajo:</i>",
+
+  "settings.tabCosts":
+    "✨ <b>Costos de Mejora</b>\n" +
+    "<i>{groupTitle}</i>\n\n" +
+    "<blockquote>✨ Costo Shiny (<code>/brillante</code>): <b>{shinyCap}</b> capturas\n" +
+    "🧬 Costo Evolución (<code>/evolucionar</code>): <b>{evolveCap}</b> capturas</blockquote>\n\n" +
+    "<i>Elige las capturas/caramelos necesarios en este grupo:</i>",
 
   "settings.resetConfirm":
-    "🔄 *¿Restablecer configuración del grupo?*\n\n" +
-    "Esto restaurará *{groupTitle}* a los valores por defecto (idioma automático, spawns cada 6h, premios estándar y todos los módulos activados).",
+    "🔄 <b>¿Restablecer configuración del grupo?</b>\n\n" +
+    "Esto restaurará <b>{groupTitle}</b> a los valores por defecto (idioma automático, spawns cada 6h, premios estándar y todos los módulos activados).",
 
   // Buttons
   "settings.btnTabLang": "🌐 Idioma",
   "settings.btnTabSpawns": "🌿 Spawns",
+  "settings.btnTabSpawnTiming": "⏱️ Tiempos",
   "settings.btnTabRewards": "🎁 Recompensas",
   "settings.btnTabGameplay": "⚔️ Reglas",
+  "settings.btnTabCosts": "✨ Costos",
   "settings.btnReset": "🔄 Restablecer",
   "settings.btnClose": "❌ Cerrar",
   "settings.btnBack": "⬅️ Volver",
   "settings.btnConfirmReset": "✅ Confirmar",
   "settings.btnCancel": "❌ Cancelar",
-  "settings.btnPeriodic": "Spawns periódicos: {state}",
-  "settings.btnActivity": "Spawns por mensajes: {state}",
-  "settings.btnRateNormal": "Normal (20-40)",
-  "settings.btnRateRelaxed": "Moderado (40-70)",
-  "settings.btnRateQuiet": "Tranquilo (70-120)",
+  "settings.btnPeriodic": "Periódicos: {state}",
+  "settings.btnActivity": "Actividad: {state}",
+  "settings.btnRateNormal": "Normal",
+  "settings.btnRateRelaxed": "Moderado",
+  "settings.btnRateQuiet": "Tranquilo",
   "settings.btnRewardOff": "Sin premio",
   "settings.btnRewardStandard": "Estándar",
   "settings.btnRewardGenerous": "Generoso",
-  "settings.btnBattleRewards": "Recompensas combate: {state}",
+  "settings.btnBattleRewards": "Premios combate: {state}",
   "settings.btnTournaments": "Torneos: {state}",
-  "settings.btnDefaultFormat": "Formato torneo: {format}",
-  "settings.btnBattles": "Combates (/batalla): {state}",
-  "settings.btnAnnounce": "Anunciar resultados: {state}",
+  "settings.btnDefaultFormat": "Formato: {format}",
+  "settings.btnBattles": "Combates: {state}",
+  "settings.btnAnnounce": "Anuncios: {state}",
   "settings.btnTrades": "Intercambios: {state}",
 };

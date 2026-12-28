@@ -113,27 +113,27 @@ export function createPokemonCarouselKeyboard(
       }
     }
 
+    keyboard.row();
+
     if (user.pokemons.length > 1) {
       keyboard.text(
         t(locale, "pokemon.btnRelease"),
         `pkmn:rel:ask:${currentPokemon.id}:${currentIndex}:${viewMode}:${userId}`,
       );
     }
-
-    keyboard.row();
   }
 
   // Row 3: View Mode Switch & Roster
   if (viewMode === "party") {
     if (user.box.length > 0) {
-      keyboard
-        .text(
-          t(locale, "pokemon.btnViewBox", { count: user.box.length }),
-          `pkmn:switch:box:0:${userId}`,
-        )
-        .row();
+      keyboard.text(
+        t(locale, "pokemon.btnViewBox", { count: user.box.length }),
+        `pkmn:switch:box:0:${userId}`,
+      );
     }
-    keyboard.text(t(locale, "pokemon.btnViewRoster"), `pkmn:roster:${currentIndex}:${userId}`);
+    keyboard
+      .row()
+      .text(t(locale, "pokemon.btnViewRoster"), `pkmn:roster:${currentIndex}:${userId}`);
   } else {
     keyboard.text(
       t(locale, "pokemon.btnViewParty", { count: user.party.length, max: MAX_PKMN_PARTY }),

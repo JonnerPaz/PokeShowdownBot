@@ -11,7 +11,7 @@ import type { RateLimiterService } from "../../presentation/services/rateLimiter
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { CONVERSATION_TIMEOUT_MS, MAX_PKMN_PARTY } from "../../domain/data/constants.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown, isAllowedDeveloperUsername } from "../common/stringHelper.js";
+import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
 import {
   buildPokemonSummaryCaption,
   executeCatchAttempt,
@@ -128,14 +128,14 @@ export async function pokemonSummaryConversation(
   try {
     const sprite = getPokemonFrontSprite(pokemon);
     if (sprite) {
-      await ctx.api.sendPhoto(ctx.chat!.id, sprite, { caption, parse_mode: "Markdown" });
+      await ctx.api.sendPhoto(ctx.chat!.id, sprite, { caption, parse_mode: "HTML" });
       return;
     }
   } catch {
     // Fall back to a text-only summary if the photo cannot be delivered.
   }
 
-  await ctx.reply(caption, { parse_mode: "Markdown" });
+  await ctx.reply(caption, { parse_mode: "HTML" });
 }
 
 export async function generatePokemonConversation(
@@ -184,7 +184,7 @@ export async function generatePokemonConversation(
   );
 
   const timeoutSec = Math.round(CONVERSATION_TIMEOUT_MS / 1000);
-  const escapedWildName = escapeMarkdown(currentPokemon.name);
+  const escapedWildName = escapeHtml(currentPokemon.name);
   const spriteUrl = getPokemonFrontSprite(currentPokemon);
   const photoMsg = spriteUrl
     ? await ctx.api.sendPhoto(ctx.chat!.id, spriteUrl).catch(() => null)
@@ -193,7 +193,7 @@ export async function generatePokemonConversation(
     t(locale, "pokemon.wildAppearedSolo", { name: escapedWildName, timeoutSec }),
     {
       reply_markup: createCatchKeyboard(user, locale),
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
     },
   );
 
@@ -346,7 +346,7 @@ export async function generatePokemonConversation(
         t(locale, "pokemon.brokeFreeSoloMsg", { name: escapedWildName, timeoutSec }),
         {
           reply_markup: createCatchKeyboard(user, locale),
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         },
       )
       .catch(() => {});

@@ -11,7 +11,7 @@ import { isGroupChat } from "../../common/chatHelper.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
 import { resolveLocale, t } from "../../common/i18n.js";
 import { dismissMenuMessage } from "../../common/menuLifecycle.js";
-import { escapeMarkdown } from "../../common/stringHelper.js";
+import { escapeHtml } from "../../common/stringHelper.js";
 import {
   createTeamEditorKeyboard,
   createTeamHubKeyboard,
@@ -50,17 +50,17 @@ export function registerTeamHandlers(
           ctx.from.id,
           formatTeamHubMessage(user, presets, statusLine, dmLocale),
           {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createTeamHubKeyboard(user, presets, dmLocale),
           },
         );
         await ctx.reply(formatTeamGroupDmSentMessage(groupLocale, ctx.from.username), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         });
         return;
       } catch {
         await ctx.reply(formatTeamGroupDmFailedMessage(groupLocale, ctx.from.username), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createTeamOpenDmKeyboard(groupLocale, ctx.me.username),
         });
         return;
@@ -68,7 +68,7 @@ export function registerTeamHandlers(
     }
 
     await ctx.reply(formatTeamHubMessage(user, presets, statusLine, groupLocale), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createTeamHubKeyboard(user, presets, groupLocale),
     });
   }
@@ -92,7 +92,7 @@ export function registerTeamHandlers(
 
     const parsed = parseTeamCommand(ctx.message?.text ?? "", locale);
     if (parsed.action === "error") {
-      await ctx.reply(parsed.message, { parse_mode: "Markdown" });
+      await ctx.reply(parsed.message, { parse_mode: "HTML" });
       return;
     }
 
@@ -102,7 +102,7 @@ export function registerTeamHandlers(
       const presets = await deps.teamPresetDataSource.findByUserId(user.id);
       const target = resolvePresetTarget(presets, parsed.target);
       if (!target || target.id === null) {
-        await ctx.reply(t(locale, "team.notFound"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "team.notFound"), { parse_mode: "HTML" });
         return;
       }
 
@@ -123,7 +123,7 @@ export function registerTeamHandlers(
         ? resolveLocale({ from: ctx.from, message: ctx.message })
         : locale;
       const statusLine = renamed
-        ? t(dmLocale, "team.renamedStatus", { name: escapeMarkdown(renamed.name) })
+        ? t(dmLocale, "team.renamedStatus", { name: escapeHtml(renamed.name) })
         : t(dmLocale, "team.renameFailed");
       await deliverTeamHub(ctx, user, statusLine);
       return;
@@ -182,7 +182,7 @@ export function registerTeamHandlers(
         const presets = await deps.teamPresetDataSource!.findByUserId(targetUser.id!);
         await ctx
           .editMessageText(formatTeamHubMessage(targetUser, presets, statusLine, locale), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createTeamHubKeyboard(targetUser, presets, locale),
           })
           .catch(() => {});
@@ -194,7 +194,7 @@ export function registerTeamHandlers(
       ) => {
         await ctx
           .editMessageText(formatTeamEditorMessage(user, draft, statusLine, locale), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createTeamEditorKeyboard(user, draft, locale),
           })
           .catch(() => {});
@@ -277,7 +277,7 @@ export function registerTeamHandlers(
         await renderHub(
           user,
           t(locale, "team.loadedStatus", {
-            name: escapeMarkdown(preset.name),
+            name: escapeHtml(preset.name),
             count: activatedIds.length,
           }),
         );
@@ -298,10 +298,7 @@ export function registerTeamHandlers(
         await ctx.answerCallbackQuery({
           text: t(locale, "team.deletedAlert", { name: preset.name }),
         });
-        await renderHub(
-          user,
-          t(locale, "team.deletedStatus", { name: escapeMarkdown(preset.name) }),
-        );
+        await renderHub(user, t(locale, "team.deletedStatus", { name: escapeHtml(preset.name) }));
         return;
       }
 
@@ -452,7 +449,7 @@ export function registerTeamHandlers(
         await renderHub(
           user,
           t(locale, "team.savedStatus", {
-            name: escapeMarkdown(saved.name),
+            name: escapeHtml(saved.name),
             count: saved.pokemonIds.length,
           }),
         );
@@ -521,11 +518,11 @@ export function registerTeamHandlers(
       formatTeamEditorMessage(
         user,
         updatedDraft,
-        t(locale, "team.renamedStatus", { name: escapeMarkdown(rawName) }),
+        t(locale, "team.renamedStatus", { name: escapeHtml(rawName) }),
         locale,
       ),
       {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createTeamEditorKeyboard(user, updatedDraft, locale),
       },
     );

@@ -49,7 +49,7 @@ describe("BattleService", () => {
     expect(battlePokemon.spriteUrl).toBe("https://example.com/charizard.png");
   });
 
-  it("escapes Markdown characters in the battle display name", () => {
+  it("escapes HTML characters in the battle display name", () => {
     const mockPokeApi = {
       getPokemonBaseStats: vi.fn(),
     } as unknown as PokeApiService;
@@ -60,11 +60,11 @@ describe("BattleService", () => {
       {} as unknown as PokemonDataSource,
     );
 
-    const pokemon = makePokemon({ nickname: "Mr_Mime*" });
+    const pokemon = makePokemon({ nickname: "Mr_Mime <3 & *" });
     const battlePokemon = battleService.resolveBattlePokemon(pokemon);
 
     expect(mockPokeApi.getPokemonBaseStats).not.toHaveBeenCalled();
-    expect(battlePokemon.name).toBe("Mr\\_Mime\\*");
+    expect(battlePokemon.name).toBe("Mr_Mime &lt;3 &amp; *");
   });
 
   it("awards victory by incrementing wins and timesCaught for the winning pokemon", async () => {

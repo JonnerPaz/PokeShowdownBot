@@ -5,7 +5,7 @@ import type { UserDataSource } from "../../domain/datasource/user.datasource.js"
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import {
   findPokemonForBuddy,
   formatLeaderboard,
@@ -35,15 +35,15 @@ export function createProfileFeature(deps: ProfileFeatureDeps): Composer<AppCont
       await ctx.api
         .sendPhoto(ctx.chat!.id, card.spriteUrl, {
           caption: card.text,
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
         })
         .catch(async () => {
-          await ctx.reply(card.text, { parse_mode: "Markdown" }).catch(async () => {
+          await ctx.reply(card.text, { parse_mode: "HTML" }).catch(async () => {
             await ctx.reply(card.text.replace(/[*_`\\[]/g, ""));
           });
         });
     } else {
-      await ctx.reply(card.text, { parse_mode: "Markdown" }).catch(async () => {
+      await ctx.reply(card.text, { parse_mode: "HTML" }).catch(async () => {
         await ctx.reply(card.text.replace(/[*_`\\[]/g, ""));
       });
     }
@@ -52,7 +52,7 @@ export function createProfileFeature(deps: ProfileFeatureDeps): Composer<AppCont
   registerFeatureCommand(commandGroup, "LEADERBOARD", async (ctx) => {
     const locale = resolveLocale(ctx);
     if (!isGroupChat(ctx) || !ctx.chat) {
-      await ctx.reply(t(locale, "profile.leaderboardGroupOnly"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "profile.leaderboardGroupOnly"), { parse_mode: "HTML" });
       return;
     }
 
@@ -64,7 +64,7 @@ export function createProfileFeature(deps: ProfileFeatureDeps): Composer<AppCont
     const groupTitle = "title" in ctx.chat ? ctx.chat.title : null;
     const topUsers = await deps.userDataSource.getGroupLeaderboard(chatId, 10);
     const text = formatLeaderboard(topUsers, ctx.from?.id, locale, groupTitle);
-    await ctx.reply(text, { parse_mode: "Markdown" });
+    await ctx.reply(text, { parse_mode: "HTML" });
   });
 
   registerFeatureCommand(commandGroup, "BUDDY", async (ctx) => {
@@ -83,14 +83,14 @@ export function createProfileFeature(deps: ProfileFeatureDeps): Composer<AppCont
     if (!query) {
       const currentBuddy = getBuddyPokemon(user);
       const buddyInfo = currentBuddy
-        ? escapeMarkdown(
+        ? escapeHtml(
             currentBuddy.nickname
               ? `${currentBuddy.nickname} (${currentBuddy.name})`
               : currentBuddy.name,
           )
         : t(locale, "common.none");
       await ctx.reply(t(locale, "profile.buddyCurrent", { buddyInfo }), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
       return;
     }
@@ -105,13 +105,13 @@ export function createProfileFeature(deps: ProfileFeatureDeps): Composer<AppCont
       buddyPokemonId: result.found.id,
     });
 
-    const displayName = escapeMarkdown(
+    const displayName = escapeHtml(
       result.found.nickname ? `${result.found.nickname} (${result.found.name})` : result.found.name,
     );
     const shinyStr = result.found.isShiny ? " ✨" : "";
 
     await ctx.reply(t(locale, "profile.buddySetSuccess", { displayName, shinyStr }), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
     });
   });
 

@@ -82,7 +82,7 @@ async function sendDmTeamDeclaration(
 
   try {
     await ctx.api.sendMessage(userId, text, {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup,
     });
     return true;
@@ -97,7 +97,7 @@ async function refreshGroupLobbyMessage(ctx: AppContext, tournament: Tournament)
   const reply_markup = createTournamentLobbyKeyboard(tournament, ctx.me.username);
   await ctx.api
     .editMessageText(tournament.chatId, tournament.messageId, text, {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup,
     })
     .catch(() => {});
@@ -126,12 +126,12 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     if (!userId) return;
 
     if (!isGroupChat(ctx)) {
-      await ctx.reply(t(locale, "tournament.groupOnly"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "tournament.groupOnly"), { parse_mode: "HTML" });
       return;
     }
 
     if (ctx.groupSettings?.tournamentsEnabled === false) {
-      await ctx.reply(t(locale, "settings.disabled.tournaments"), { parse_mode: "Markdown" });
+      await ctx.reply(t(locale, "settings.disabled.tournaments"), { parse_mode: "HTML" });
       return;
     }
 
@@ -147,11 +147,11 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       }
       if (active.status === "registration") {
         await ctx.reply(formatTournamentLobby(active), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createTournamentLobbyKeyboard(active, ctx.me.username),
         });
       } else {
-        await ctx.reply(formatTournamentBracket(active), { parse_mode: "Markdown" });
+        await ctx.reply(formatTournamentBracket(active), { parse_mode: "HTML" });
       }
       return;
     }
@@ -167,7 +167,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       }
       await deps.tournamentService.cancelTournament(active.id);
       await ctx.reply(t(active.locale, "tournament.cancelledByAdmin", { id: active.id }), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
       return;
     }
@@ -187,7 +187,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       }
       try {
         const started = await deps.tournamentService.startTournament(active.id);
-        await ctx.reply(formatTournamentBracket(started), { parse_mode: "Markdown" });
+        await ctx.reply(formatTournamentBracket(started), { parse_mode: "HTML" });
       } catch (err) {
         await ctx.reply(translateTournamentError(err, locale, "tournament.startFailed"));
       }
@@ -197,11 +197,11 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     if (active) {
       if (active.status === "registration") {
         await ctx.reply(formatTournamentLobby(active), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createTournamentLobbyKeyboard(active, ctx.me.username),
         });
       } else {
-        await ctx.reply(formatTournamentBracket(active), { parse_mode: "Markdown" });
+        await ctx.reply(formatTournamentBracket(active), { parse_mode: "HTML" });
       }
       return;
     }
@@ -213,7 +213,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
 
     if (args.length === 0) {
       await ctx.reply(t(locale, "tournament.hostPrompt"), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createTournamentSetupKeyboard(userId, locale),
       });
       return;
@@ -222,7 +222,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
     const parsedArgs = parseCreateArgs(args);
     if (!parsedArgs) {
       await ctx.reply(t(locale, "tournament.usage"), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
       });
       return;
     }
@@ -241,7 +241,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
         rewardTier,
       });
       const sent = await ctx.reply(formatTournamentLobby(tournament), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createTournamentLobbyKeyboard(tournament, ctx.me.username),
       });
       deps.tournamentService.setLobbyMessageId(tournament.id, sent.message_id);
@@ -286,7 +286,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       });
       await ctx.answerCallbackQuery({ text: t(locale, "tournament.createdAlert") });
       const msg = await ctx.editMessageText(formatTournamentLobby(tournament), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createTournamentLobbyKeyboard(tournament, ctx.me.username),
       });
       if (typeof msg === "object" && msg && "message_id" in msg) {
@@ -387,7 +387,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       await ctx.answerCallbackQuery({ text: t(locale, "tournament.startedAlert") });
       await ctx
         .editMessageText(formatTournamentBracket(started), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});
@@ -417,7 +417,7 @@ export function createTournamentFeature(deps: TournamentFeatureDeps): Composer<A
       await ctx.answerCallbackQuery({ text: t(locale, "tournament.cancelledAlert") });
       await ctx
         .editMessageText(t(cancelled.locale, "tournament.cancelledByAdmin", { id: cancelled.id }), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: new InlineKeyboard(),
         })
         .catch(() => {});

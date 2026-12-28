@@ -10,10 +10,10 @@ import {
 } from "../../domain/entities/teamPreset.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { getPokemonLevel } from "./pokemon.service.js";
 
-export const TEAM_BUILDER_PAGE_SIZE = 8;
+export const TEAM_BUILDER_PAGE_SIZE = 6;
 export const TEAM_DRAFT_TTL_MS = 15 * 60 * 1000;
 export const DEFAULT_NEW_TEAM_FORMAT: BattleFormat = "6v6";
 
@@ -289,13 +289,13 @@ export function formatTeamHubMessage(
     party.length > 0
       ? party
           .map((p, idx) => {
-            const name = escapeMarkdown(formatPokemonBaseName(p));
+            const name = escapeHtml(formatPokemonBaseName(p));
             const shiny = p.isShiny ? " ✨" : "";
             const level = getPokemonLevel(p.timesCaught);
             return `${idx + 1}. ${name}${shiny} (${lvLabel} ${level})`;
           })
           .join("\n")
-      : `_${t(locale, "team.empty")}_`;
+      : `<i>${t(locale, "team.empty")}</i>`;
 
   const pokemonById = new Map(user.pokemons.map((p) => [p.id, p]));
   const teamLines: string[] = [];
@@ -308,16 +308,16 @@ export function formatTeamHubMessage(
     const members = preset.pokemonIds
       .map((id) => pokemonById.get(id))
       .filter((p): p is PokemonEntity => Boolean(p))
-      .map((p) => `${escapeMarkdown(formatPokemonBaseName(p))}${p.isShiny ? " ✨" : ""}`);
+      .map((p) => `${escapeHtml(formatPokemonBaseName(p))}${p.isShiny ? " ✨" : ""}`);
     const memberStr =
       members.length > 0 ? members.join(", ") : t(locale, "team.noAvailablePokemon");
-    teamLines.push(`${i + 1}. *${escapeMarkdown(preset.name)}* — ${memberStr}`);
+    teamLines.push(`${i + 1}. <b>${escapeHtml(preset.name)}</b> — ${memberStr}`);
   }
 
   const statusBlock = statusLine ? `\n${statusLine}\n` : "";
 
   return t(locale, "team.hubMessage", {
-    username: escapeMarkdown(user.username),
+    username: escapeHtml(user.username),
     partyCount: party.length,
     maxParty: MAX_PKMN_PARTY,
     partyLines,
@@ -368,7 +368,7 @@ export function formatTeamEditorMessage(
   const title =
     draft.target.kind === "party"
       ? t(locale, "team.activePartyTitle")
-      : escapeMarkdown(draft.target.name);
+      : escapeHtml(draft.target.name);
 
   const pokemonById = new Map(user.pokemons.map((p) => [p.id, p]));
   const selectedLines =
@@ -377,7 +377,7 @@ export function formatTeamEditorMessage(
           .map((id, idx) => {
             const p = pokemonById.get(id);
             if (!p) return null;
-            const name = escapeMarkdown(formatPokemonBaseName(p));
+            const name = escapeHtml(formatPokemonBaseName(p));
             const shiny = p.isShiny ? " ✨" : "";
             const level = getPokemonLevel(p.timesCaught);
             return `${idx + 1}. ${name}${shiny} (${lvLabel} ${level})`;
@@ -472,12 +472,12 @@ export function createTeamEditorKeyboard(
 }
 
 export function formatTeamGroupDmSentMessage(locale: BotLocale, username?: string): string {
-  const mention = username ? `@${escapeMarkdown(username)}` : t(locale, "team.trainerFallback");
+  const mention = username ? `@${escapeHtml(username)}` : t(locale, "team.trainerFallback");
   return t(locale, "team.groupDmSent", { mention });
 }
 
 export function formatTeamGroupDmFailedMessage(locale: BotLocale, username?: string): string {
-  const mention = username ? `@${escapeMarkdown(username)}` : t(locale, "team.trainerFallback");
+  const mention = username ? `@${escapeHtml(username)}` : t(locale, "team.trainerFallback");
   return t(locale, "team.groupDmFailed", { mention });
 }
 

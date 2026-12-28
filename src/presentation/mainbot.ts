@@ -111,7 +111,7 @@ export class MainBot {
             : (room.locale ?? "en");
         const text = formatArenaBattleResult(room, resultLocale);
         if (!text) return;
-        await this.bot.api.sendMessage(room.chatId, text, { parse_mode: "Markdown" });
+        await this.bot.api.sendMessage(room.chatId, text, { parse_mode: "HTML" });
       },
     });
     this.deps = deps;

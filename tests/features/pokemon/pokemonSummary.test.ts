@@ -21,19 +21,19 @@ describe("pokemon summary formatting", () => {
     expect(getPokemonLevel(100)).toBe(100);
   });
 
-  it("escapes markdown in names and nicknames and totals base stats", () => {
-    const pokemon = createMockPokemon("mr-mime", "psychic", { nickname: "Mr_Mime*" });
+  it("escapes HTML in names and nicknames and totals base stats", () => {
+    const pokemon = createMockPokemon("mr-mime", "psychic", { nickname: "Mr_Mime <3 & *" });
     const caption = buildPokemonSummaryCaption(pokemon, BASE_STATS);
 
-    expect(caption).toContain("*Nickname:* Mr\\_Mime\\*");
-    expect(caption).toContain("*Name:* MR-MIME");
-    expect(caption).toContain("*Total:* 320");
+    expect(caption).toContain("<b>Nickname:</b> Mr_Mime &lt;3 &amp; *");
+    expect(caption).toContain("<b>Name:</b> MR-MIME");
+    expect(caption).toContain("<b>Total:</b> 320");
   });
 
   it("renders a placeholder nickname when none is set", () => {
     const pokemon = createMockPokemon("eevee", "normal");
     const caption = buildPokemonSummaryCaption(pokemon, BASE_STATS);
 
-    expect(caption).toContain("*Nickname:* None");
+    expect(caption).toContain("<b>Nickname:</b> None");
   });
 });

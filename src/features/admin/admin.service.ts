@@ -5,7 +5,7 @@ import { BALL_CONFIGS, type BallType } from "../../domain/items/ballTypes.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { MetricsSnapshot } from "../../presentation/services/metrics.service.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
 export type AdminBallTarget = BallType | "all";
 
@@ -120,14 +120,14 @@ export function formatUserInfoCard(user: UserEntity, locale: BotLocale = "en"): 
       ? user.pokemons.find((p) => p.id === user.buddyPokemonId)
       : undefined;
   const buddyLabel = buddy
-    ? `${escapeMarkdown(buddy.nickname ?? buddy.name)}${buddy.isShiny ? " ✨" : ""}`
+    ? `${escapeHtml(buddy.nickname ?? buddy.name)}${buddy.isShiny ? " ✨" : ""}`
     : t(locale, "common.none");
   const lastDaily = user.lastDailyAt
     ? user.lastDailyAt.toISOString()
     : t(locale, "admin.neverReset");
 
   return t(locale, "admin.userInfoCard", {
-    username: escapeMarkdown(user.username),
+    username: escapeHtml(user.username),
     dbId: user.id ?? "N/A",
     telegramId:
       user.telegramId !== null && user.telegramId !== undefined ? String(user.telegramId) : "N/A",
@@ -180,7 +180,7 @@ export function formatAdminStatsCard(
     const topStr =
       m.topCommands.length > 0
         ? m.topCommands
-            .map((c) => `/${escapeMarkdown(c.command)} (${c.count}, ~${c.avgMs}ms)`)
+            .map((c) => `/${escapeHtml(c.command)} (${c.count}, ~${c.avgMs}ms)`)
             .join(", ")
         : t(locale, "admin.noneYet");
     telemetrySection = t(locale, "admin.telemetrySection", {

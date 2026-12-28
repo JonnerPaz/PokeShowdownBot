@@ -1,7 +1,7 @@
 import type { TeamPresetEntity } from "../../domain/entities/teamPreset.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 import { formatTournamentRewardItems, hasTournamentReward } from "./tournament.rewards.js";
 import type { Tournament, TournamentMatch } from "./tournament.types.js";
 
@@ -13,7 +13,7 @@ function playerLabel(
   if (telegramId === null) return t(locale, "tournament.tbd");
   const player = tournament.players.find((p) => p.telegramId === telegramId);
   return player
-    ? `@${escapeMarkdown(player.username)}`
+    ? `@${escapeHtml(player.username)}`
     : t(locale, "tournament.trainerFallback", { id: telegramId });
 }
 
@@ -42,7 +42,7 @@ export function formatTournamentLobby(
             const status = p.team
               ? t(locale, "tournament.statusLocked")
               : t(locale, "tournament.statusDeclaring");
-            return `${idx + 1}. @${escapeMarkdown(p.username)} — ${status}`;
+            return `${idx + 1}. @${escapeHtml(p.username)} — ${status}`;
           })
           .join("\n");
 
@@ -70,14 +70,14 @@ export function formatTournamentBracket(
 ): string {
   const totalRounds = tournament.rounds.length;
   const sections = tournament.rounds.map((round, rIdx) => {
-    const header = `*${roundTitle(rIdx, totalRounds, locale)}*`;
+    const header = `<b>${roundTitle(rIdx, totalRounds, locale)}</b>`;
     const rows = round.map((match) => {
       const a = playerLabel(tournament, match.playerAId, locale);
       const b = playerLabel(tournament, match.playerBId, locale);
       if (match.status === "finished") {
         const winner = playerLabel(tournament, match.winnerId, locale);
         const tag = match.finishReason === "walkover" ? t(locale, "tournament.walkoverTag") : "";
-        return `• ${a} vs ${b} → ✅ *${winner}*${tag}`;
+        return `• ${a} vs ${b} → ✅ <b>${winner}</b>${tag}`;
       }
       if (match.status === "in_battle" && match.arenaRoomCode) {
         return t(locale, "tournament.matchInBattle", { a, b, code: match.arenaRoomCode });
@@ -112,11 +112,11 @@ export function formatDmTeamDeclarationPrompt(
   locale: BotLocale = "en",
 ): string {
   const groupName = tournament.chatTitle
-    ? escapeMarkdown(tournament.chatTitle)
+    ? escapeHtml(tournament.chatTitle)
     : t(locale, "tournament.groupFallback");
   const partyPreview = user.party
     .slice(0, tournament.format === "6v6" ? 6 : 3)
-    .map((p) => escapeMarkdown(p.nickname ?? p.name))
+    .map((p) => escapeHtml(p.nickname ?? p.name))
     .join(", ");
 
   const presetNote =
@@ -159,7 +159,7 @@ export function formatMatchReadyDm(
   const opponent = playerLabel(tournament, opponentId, locale);
   const title = roundTitle(match.roundIndex, tournament.rounds.length, locale);
   const groupName = tournament.chatTitle
-    ? escapeMarkdown(tournament.chatTitle)
+    ? escapeHtml(tournament.chatTitle)
     : t(locale, "tournament.yourGroupFallback");
   return t(locale, "tournament.matchReadyDm", {
     title,
@@ -184,7 +184,7 @@ export function formatDmCustomTeamPrompt(
       : selectedIds
           .map((id, idx) => {
             const mon = byId.get(id);
-            const name = mon ? escapeMarkdown(mon.nickname ?? mon.name) : `#${id}`;
+            const name = mon ? escapeHtml(mon.nickname ?? mon.name) : `#${id}`;
             return `${idx + 1}. ${name}${idx === 0 ? t(locale, "tournament.leadTag") : ""}`;
           })
           .join("\n");
@@ -204,7 +204,7 @@ export function formatPlayerUpNextDm(
 ): string {
   const title = roundTitle(nextRoundIndex, tournament.rounds.length, locale);
   const groupName = tournament.chatTitle
-    ? escapeMarkdown(tournament.chatTitle)
+    ? escapeHtml(tournament.chatTitle)
     : t(locale, "tournament.yourGroupFallback");
   return t(locale, "tournament.upNextDm", {
     title,

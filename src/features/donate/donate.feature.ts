@@ -68,11 +68,11 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
       if (userId) {
         try {
           await ctx.api.sendMessage(userId, formatDonateMainMessage(locale, donationConfig), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
             reply_markup: createDonateMainKeyboard(locale, donationConfig),
           });
           await ctx.reply(formatDonateGroupDmSentMessage(locale, username), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           });
           return;
         } catch (error) {
@@ -81,7 +81,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
       }
 
       await ctx.reply(formatDonateGroupDmFailedMessage(locale, username), {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: createDonateGroupKeyboard(locale, ctx.me.username),
       });
       return;
@@ -91,7 +91,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     if (arg) {
       if (!donationConfig.starsEnabled) {
         await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
-          parse_mode: "Markdown",
+          parse_mode: "HTML",
           reply_markup: createDonateMainKeyboard(locale, donationConfig),
         });
         return;
@@ -103,7 +103,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
           locale === "es"
             ? `❌ Indica una cantidad válida de Estrellas entre ${MIN_STAR_AMOUNT} y ${MAX_STAR_AMOUNT} (ej. \`/donar 50\`).`
             : `❌ Please enter a valid Stars amount between ${MIN_STAR_AMOUNT} and ${MAX_STAR_AMOUNT} (e.g. \`/donate 50\`).`,
-          { parse_mode: "Markdown" },
+          { parse_mode: "HTML" },
         );
         return;
       }
@@ -113,7 +113,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     }
 
     await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: createDonateMainKeyboard(locale, donationConfig),
     });
   });
@@ -123,8 +123,8 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     await ctx.answerCallbackQuery();
     const text = formatDonateMainMessage(locale, donationConfig);
     const reply_markup = createDonateMainKeyboard(locale, donationConfig);
-    await ctx.editMessageText(text, { parse_mode: "Markdown", reply_markup }).catch(async () => {
-      await ctx.reply(text, { parse_mode: "Markdown", reply_markup });
+    await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup }).catch(async () => {
+      await ctx.reply(text, { parse_mode: "HTML", reply_markup });
     });
   });
 
@@ -154,8 +154,8 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     await ctx.answerCallbackQuery();
     const text = formatDonateStarsMenuMessage(locale);
     const reply_markup = createDonateStarsKeyboard(locale);
-    await ctx.editMessageText(text, { parse_mode: "Markdown", reply_markup }).catch(async () => {
-      await ctx.reply(text, { parse_mode: "Markdown", reply_markup });
+    await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup }).catch(async () => {
+      await ctx.reply(text, { parse_mode: "HTML", reply_markup });
     });
   });
 
@@ -236,8 +236,8 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     await ctx.answerCallbackQuery();
     const text = formatBinanceInfoMessage(locale, donationConfig);
     const reply_markup = createBinanceInfoKeyboard(locale, donationConfig);
-    await ctx.editMessageText(text, { parse_mode: "Markdown", reply_markup }).catch(async () => {
-      await ctx.reply(text, { parse_mode: "Markdown", reply_markup });
+    await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup }).catch(async () => {
+      await ctx.reply(text, { parse_mode: "HTML", reply_markup });
     });
   });
 
@@ -279,7 +279,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     });
 
     await ctx.reply(formatDonationThankYouMessage(locale, stars), {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
     });
 
     if (deps.generateAllowedUsername) {
@@ -301,7 +301,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
               stars,
               chargeId: payment.telegram_payment_charge_id,
             }),
-            { parse_mode: "Markdown" },
+            { parse_mode: "HTML" },
           )
           .catch(() => {});
       }

@@ -15,7 +15,7 @@ import { registerFeatureCommand } from "../common/commandHelper.js";
 import { displayCommandError } from "../common/errorHandler.js";
 import { resolveLocale, t } from "../common/i18n.js";
 import { logInfo } from "../common/logger.js";
-import { escapeMarkdown, isAllowedDeveloperUsername } from "../common/stringHelper.js";
+import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
 import {
   buildBallDelta,
@@ -81,13 +81,13 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       } else if (isReply && args.length === 2) {
         [ballArg, amountArg] = args;
       } else {
-        await ctx.reply(t(locale, "admin.giveBallsUsage"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "admin.giveBallsUsage"), { parse_mode: "HTML" });
         return;
       }
 
       const ballTarget = parseBallTypeArg(ballArg);
       if (!ballTarget) {
-        await ctx.reply(t(locale, "admin.invalidBallType"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "admin.invalidBallType"), { parse_mode: "HTML" });
         return;
       }
 
@@ -110,19 +110,19 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       await ctx.reply(
         t(locale, "admin.giftedBallsReply", {
           giftLabel,
-          username: escapeMarkdown(updated.username),
+          username: escapeHtml(updated.username),
           pokeballs: updated.pokeballs,
           greatballs: updated.greatballs,
           ultraballs: updated.ultraballs,
           masterballs: updated.masterballs,
         }),
-        { parse_mode: "Markdown" },
+        { parse_mode: "HTML" },
       );
 
       if (ctx.from?.id && BigInt(target.telegramId) !== BigInt(ctx.from.id)) {
         await ctx.api
           .sendMessage(Number(target.telegramId), t(locale, "admin.giftedBallsDm", { giftLabel }), {
-            parse_mode: "Markdown",
+            parse_mode: "HTML",
           })
           .catch(() => {});
       }
@@ -158,7 +158,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       } else if (args.length >= 3) {
         [targetArg, speciesArg, shinyArg] = args;
       } else {
-        await ctx.reply(t(locale, "admin.givePokemonUsage"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "admin.givePokemonUsage"), { parse_mode: "HTML" });
         return;
       }
 
@@ -195,8 +195,8 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       );
 
       const shinyLabel = isShiny ? " ✨ (Shiny)" : "";
-      const escapedName = escapeMarkdown(pokemon.name);
-      const escapedUser = escapeMarkdown(target.username);
+      const escapedName = escapeHtml(pokemon.name);
+      const escapedUser = escapeHtml(target.username);
 
       if (existing) {
         await deps.pokemonDataSource.updatePokemon(existing, {
@@ -209,7 +209,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
             username: escapedUser,
             catches: existing.timesCaught + 1,
           }),
-          { parse_mode: "Markdown" },
+          { parse_mode: "HTML" },
         );
       } else {
         const goesToParty = target.party.length < MAX_PKMN_PARTY;
@@ -231,7 +231,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
             username: escapedUser,
             dest,
           }),
-          { parse_mode: "Markdown" },
+          { parse_mode: "HTML" },
         );
       }
 
@@ -251,7 +251,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
           .sendMessage(
             Number(target.telegramId),
             t(locale, "admin.giftedPokemonDm", { name: escapedName, shinyLabel }),
-            { parse_mode: "Markdown" },
+            { parse_mode: "HTML" },
           )
           .catch(() => {});
       }
@@ -269,11 +269,11 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       const [targetArg] = getCommandArgs(ctx);
       const target = await resolveTargetUser(ctx, targetArg, deps.userDataSource);
       if (!target) {
-        await ctx.reply(t(locale, "admin.userInfoNotFound"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "admin.userInfoNotFound"), { parse_mode: "HTML" });
         return;
       }
 
-      await ctx.reply(formatUserInfoCard(target, locale), { parse_mode: "Markdown" });
+      await ctx.reply(formatUserInfoCard(target, locale), { parse_mode: "HTML" });
     } catch (error) {
       await displayCommandError(error as Error, ctx);
     }
@@ -288,14 +288,14 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
       const [targetArg] = getCommandArgs(ctx);
       const target = await resolveTargetUser(ctx, targetArg, deps.userDataSource);
       if (!target) {
-        await ctx.reply(t(locale, "admin.resetDailyNotFound"), { parse_mode: "Markdown" });
+        await ctx.reply(t(locale, "admin.resetDailyNotFound"), { parse_mode: "HTML" });
         return;
       }
 
       await deps.userDataSource.updateUser(target, { lastDailyAt: null });
       await ctx.reply(
-        t(locale, "admin.resetDailySuccess", { username: escapeMarkdown(target.username) }),
-        { parse_mode: "Markdown" },
+        t(locale, "admin.resetDailySuccess", { username: escapeHtml(target.username) }),
+        { parse_mode: "HTML" },
       );
     } catch (error) {
       await displayCommandError(error as Error, ctx);
@@ -335,7 +335,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
           : undefined;
 
       await ctx.reply(card, {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
       });
     } catch (error) {
@@ -363,7 +363,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
 
       const msg = t(locale, "admin.helpCard", { enList, esList });
 
-      await ctx.reply(msg, { parse_mode: "Markdown" });
+      await ctx.reply(msg, { parse_mode: "HTML" });
     } catch (error) {
       await displayCommandError(error as Error, ctx);
     }

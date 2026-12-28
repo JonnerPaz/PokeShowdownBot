@@ -9,7 +9,7 @@ import type { UserDataSource } from "../../domain/datasource/user.datasource.js"
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
 export class BattleService {
   constructor(
@@ -32,7 +32,7 @@ export class BattleService {
     return {
       id: pokemon.id,
       // Escape once here so every Markdown render is entity-safe.
-      name: escapeMarkdown(pokemon.nickname ?? pokemon.name),
+      name: escapeHtml(pokemon.nickname ?? pokemon.name),
       nickname: pokemon.nickname,
       types: [...pokemon.types],
       primaryType,

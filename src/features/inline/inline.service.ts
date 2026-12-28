@@ -3,16 +3,14 @@ import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { getPokemonTypeDisplay, getPokemonLevel } from "../pokemon/pokemon.service.js";
 import { t, type BotLocale } from "../common/i18n.js";
-import { escapeMarkdown } from "../common/stringHelper.js";
+import { escapeHtml } from "../common/stringHelper.js";
 
 export function formatInlinePokedexCard(entry: PokedexEntryData, locale: BotLocale = "en"): string {
-  const titleName = escapeMarkdown(entry.name.charAt(0).toUpperCase() + entry.name.slice(1));
+  const titleName = escapeHtml(entry.name.charAt(0).toUpperCase() + entry.name.slice(1));
   const typesDisplay = getPokemonTypeDisplay(entry.types);
-  const abilityDisplay = escapeMarkdown(
-    entry.ability.charAt(0).toUpperCase() + entry.ability.slice(1),
-  );
+  const abilityDisplay = escapeHtml(entry.ability.charAt(0).toUpperCase() + entry.ability.slice(1));
   const flavorText = entry.flavorText
-    ? escapeMarkdown(entry.flavorText)
+    ? escapeHtml(entry.flavorText)
     : t(locale, "inline.noFlavorText");
 
   return t(locale, "inline.pokedexCard", {
@@ -37,17 +35,15 @@ export function formatInlineBuddyCard(
   buddy: PokemonEntity,
   locale: BotLocale = "en",
 ): string {
-  const username = escapeMarkdown(user.username);
+  const username = escapeHtml(user.username);
   const rawDisplayName = buddy.nickname
     ? `${buddy.nickname} (${buddy.name.charAt(0).toUpperCase() + buddy.name.slice(1)})`
     : buddy.name.charAt(0).toUpperCase() + buddy.name.slice(1);
-  const displayName = escapeMarkdown(rawDisplayName);
+  const displayName = escapeHtml(rawDisplayName);
   const shinyBadge = buddy.isShiny ? " ✨" : "";
   const level = getPokemonLevel(buddy.timesCaught);
   const typesDisplay = getPokemonTypeDisplay(buddy.types);
-  const abilityDisplay = escapeMarkdown(
-    buddy.ability.charAt(0).toUpperCase() + buddy.ability.slice(1),
-  );
+  const abilityDisplay = escapeHtml(buddy.ability.charAt(0).toUpperCase() + buddy.ability.slice(1));
 
   const totalBattles = user.wins + user.losses;
   const winRate =
@@ -70,7 +66,7 @@ export function formatInlineBuddyCard(
 }
 
 export function formatInlineTeamCard(user: UserEntity, locale: BotLocale = "en"): string {
-  const username = escapeMarkdown(user.username);
+  const username = escapeHtml(user.username);
   const party = user.party.slice(0, 6);
 
   if (user.pokemons.length === 0) {
@@ -85,7 +81,7 @@ export function formatInlineTeamCard(user: UserEntity, locale: BotLocale = "en")
     const isBuddy = user.buddyPokemonId === pkmn.id;
     const buddyBadge = isBuddy ? "⭐ " : "";
     const shiny = pkmn.isShiny ? " ✨" : "";
-    const name = escapeMarkdown(
+    const name = escapeHtml(
       pkmn.nickname
         ? `${pkmn.nickname} (${pkmn.name.charAt(0).toUpperCase() + pkmn.name.slice(1)})`
         : pkmn.name.charAt(0).toUpperCase() + pkmn.name.slice(1),
@@ -93,7 +89,7 @@ export function formatInlineTeamCard(user: UserEntity, locale: BotLocale = "en")
     const level = getPokemonLevel(pkmn.timesCaught);
     const types = getPokemonTypeDisplay(pkmn.types);
     const lvLabel = locale === "es" ? "Nv." : "Lv.";
-    return `${idx + 1}. ${buddyBadge}*${name}*${shiny} (${lvLabel} ${level}) — ${types}`;
+    return `${idx + 1}. ${buddyBadge}<b>${name}</b>${shiny} (${lvLabel} ${level}) — ${types}`;
   });
 
   return t(locale, "inline.teamCard", {

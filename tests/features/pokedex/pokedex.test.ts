@@ -9,10 +9,10 @@ describe("Pokedex Feature Integration (/pokedex)", () => {
     await dispatchCommand("/pokedex pikachu", { fromId: 701 });
 
     const sent = client.getSentMessages();
-    expect(
-      sent.some((m) => m.text?.includes("Pokédex Entry #025") || m.text?.includes("PIKACHU")),
-    ).toBe(true);
-    expect(sent.some((m) => m.text?.includes("Base Stats:"))).toBe(true);
+    expect(sent.some((m) => m.text?.includes("Pokédex #025") || m.text?.includes("PIKACHU"))).toBe(
+      true,
+    );
+    expect(sent.some((m) => m.text?.includes("Base Stats"))).toBe(true);
   });
 
   it("indicates when the trainer already owns the pokemon in their bag", async () => {
@@ -37,7 +37,7 @@ describe("Pokedex Feature Integration (/pokedex)", () => {
     expect(sent.some((m) => m.text?.includes("In your bag (Caught: 4x)"))).toBe(true);
   });
 
-  it("escapes Markdown characters in flavor text", async () => {
+  it("escapes HTML characters in flavor text", async () => {
     const { dispatchCommand, client, pokeApi } = await createTestBot();
 
     vi.spyOn(pokeApi, "getPokedexEntry").mockResolvedValue({
@@ -47,7 +47,7 @@ describe("Pokedex Feature Integration (/pokedex)", () => {
       heightM: 0.4,
       weightKg: 6,
       ability: "static",
-      flavorText: "It stores _electricity* in its cheeks.",
+      flavorText: "It stores <electricity> & sparks in its cheeks.",
       spriteUrl: "",
       stats: {
         hp: 35,
@@ -64,9 +64,11 @@ describe("Pokedex Feature Integration (/pokedex)", () => {
     await dispatchCommand("/pokedex pikachu", { fromId: 705 });
 
     const sent = client.getSentMessages();
-    expect(sent.some((m) => m.text?.includes("It stores \\_electricity\\* in its cheeks."))).toBe(
-      true,
-    );
+    expect(
+      sent.some((m) =>
+        m.text?.includes("It stores &lt;electricity&gt; &amp; sparks in its cheeks."),
+      ),
+    ).toBe(true);
   });
 
   it("handles unknown pokemon gracefully with helpful error message", async () => {

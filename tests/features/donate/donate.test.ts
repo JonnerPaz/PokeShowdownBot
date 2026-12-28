@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
@@ -23,19 +23,25 @@ function getInlineButtons(replyMarkup: unknown): InlineButton[] {
 
 describe("Donation Configuration", () => {
   it("enables Telegram Stars by default and validates HTTPS URLs and Binance Pay ID", () => {
-    const config = resolveDonationConfig({
-      DONATE_PAYPAL_URL: "https://paypal.me/trainer/",
-      DONATE_BINANCE_URL: "http://insecure.example.com",
-      DONATE_BINANCE_PAY_ID: "123456789",
-      DONATE_KOFI_URL: "https://ko-fi.com/trainer",
-    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const config = resolveDonationConfig({
+        DONATE_PAYPAL_URL: "https://paypal.me/trainer/",
+        DONATE_BINANCE_URL: "http://insecure.example.com",
+        DONATE_BINANCE_PAY_ID: "123456789",
+        DONATE_KOFI_URL: "https://ko-fi.com/trainer",
+      });
 
-    expect(config.starsEnabled).toBe(true);
-    expect(config.paypalUrl).toBe("https://paypal.me/trainer");
-    expect(config.binanceUrl).toBeUndefined();
-    expect(config.binancePayId).toBe("123456789");
-    expect(config.kofiUrl).toBe("https://ko-fi.com/trainer");
-    expect(hasAnyDonationMethod(config)).toBe(true);
+      expect(config.starsEnabled).toBe(true);
+      expect(config.paypalUrl).toBe("https://paypal.me/trainer");
+      expect(config.binanceUrl).toBeUndefined();
+      expect(config.binancePayId).toBe("123456789");
+      expect(config.kofiUrl).toBe("https://ko-fi.com/trainer");
+      expect(hasAnyDonationMethod(config)).toBe(true);
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 
   it("can disable all methods cleanly", () => {
@@ -116,20 +122,28 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
   });
 
   it("falls back to a group prompt with private deep-link when the DM fails", async () => {
-    const { dispatchCommand, client } = await createTestBot({ donationConfig: fullConfig });
-    client.blockSendMessageTo(711);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { dispatchCommand, client } = await createTestBot({ donationConfig: fullConfig });
+      client.blockSendMessageTo(711);
 
-    await dispatchCommand("/donar", {
-      fromId: 711,
-      username: "red",
-      chatId: -100556,
-      isGroup: true,
-    });
+      await dispatchCommand("/donar", {
+        fromId: 711,
+        username: "red",
+        chatId: -100556,
+        isGroup: true,
+      });
 
-    const groupReply = client.getSentMessages().find((m) => m.chatId === -100556);
-    expect(groupReply?.text).toContain("No pude enviarte un mensaje privado");
-    const buttons = getInlineButtons(groupReply?.reply_markup);
-    expect(buttons.some((b) => b.url === "https://t.me/pokeshowdown_bot?start=donate")).toBe(true);
+      const groupReply = client.getSentMessages().find((m) => m.chatId === -100556);
+      expect(groupReply?.text).toContain("No pude enviarte un mensaje privado");
+      const buttons = getInlineButtons(groupReply?.reply_markup);
+      expect(buttons.some((b) => b.url === "https://t.me/pokeshowdown_bot?start=donate")).toBe(
+        true,
+      );
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 
   it("opens the donation panel via /start donate deep-link and via start:donate button", async () => {

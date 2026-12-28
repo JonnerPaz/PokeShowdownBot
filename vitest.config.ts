@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     test: {
+      isolate: false,
+      fsModuleCache: true,
       exclude: ["**/node_modules/**", "**/dist/**", "tests/integration/postgres/**"],
       coverage: {
         provider: "v8",

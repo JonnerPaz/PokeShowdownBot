@@ -170,9 +170,6 @@ export async function executeCatchAttempt(
 
   const attempt = rollCatchAttempt(captureRate, ballType);
   if (attempt.caught) {
-    params.onCaught?.();
-    metrics?.recordEvent("catch.success");
-
     const existing =
       existingForStack ??
       (await pokemonDataSource.findUserPokemonByNameAndVariant(
@@ -184,6 +181,8 @@ export async function executeCatchAttempt(
     if (existing) {
       const nextCount = existing.timesCaught + 1;
       await pokemonDataSource.updatePokemon(existing, { timesCaught: nextCount });
+      params.onCaught?.();
+      metrics?.recordEvent("catch.success");
       return {
         status: "caught",
         stacked: true,
@@ -197,6 +196,8 @@ export async function executeCatchAttempt(
     pokemon.isInParty = goesToParty;
     try {
       const created = await pokemonDataSource.createPokemon(pokemon, user);
+      params.onCaught?.();
+      metrics?.recordEvent("catch.success");
       return {
         status: "caught",
         stacked: false,

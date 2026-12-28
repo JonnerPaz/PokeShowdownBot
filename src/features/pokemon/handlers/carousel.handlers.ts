@@ -148,8 +148,12 @@ export function registerCarouselHandlers(
     user.buddyPokemonId = pokemonId;
     await deps.userDataSource.updateUser(user, { buddyPokemonId: pokemonId });
 
+    const effectiveMode: "party" | "box" =
+      viewMode === "box" && user.box.length === 0 ? "party" : viewMode;
     const list =
-      viewMode === "party" ? (user.party.length > 0 ? user.party : user.pokemons) : user.box;
+      effectiveMode === "party" ? (user.party.length > 0 ? user.party : user.pokemons) : user.box;
+    if (list.length === 0) return;
+
     const safeIndex = ((currentIndex % list.length) + list.length) % list.length;
     const currentPokemon = list[safeIndex]!;
     const caption = formatPokemonCarouselCard(
@@ -157,13 +161,13 @@ export function registerCarouselHandlers(
       user,
       safeIndex,
       list.length,
-      viewMode,
+      effectiveMode,
       locale,
     );
     const reply_markup = createPokemonCarouselKeyboard(
       user,
       safeIndex,
-      viewMode,
+      effectiveMode,
       undefined,
       undefined,
       locale,

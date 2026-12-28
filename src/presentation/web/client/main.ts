@@ -390,6 +390,7 @@ function enterRoom(room: ArenaRoomDto): void {
   lastPlayedEventRevision = room.revision;
   state.room = room;
   state.view = "room";
+  state.reactions = [];
   state.confirmLeave = false;
   state.copiedCode = false;
   state.logOpen = false;
@@ -703,18 +704,25 @@ async function sendSpectatorReaction(rawMessage: string): Promise<void> {
   }
 }
 
+function canRerenderForReaction(): boolean {
+  if (state.reactionsHidden || state.playback !== null) return false;
+  const active = document.activeElement;
+  if (active instanceof HTMLInputElement && active.name === "reaction") return false;
+  return true;
+}
+
 function pushFloatingReaction(reaction: SpectatorReaction): void {
   const nowMs = Date.now();
   const active = state.reactions.filter(
     (item) => item.expiresAt > nowMs && item.id !== reaction.id,
   );
   state.reactions = [...active.slice(-7), { ...reaction, expiresAt: nowMs + 4_500 }];
-  if (!state.reactionsHidden) render();
+  if (canRerenderForReaction()) render();
 
   window.setTimeout(() => {
     const before = state.reactions.length;
     state.reactions = state.reactions.filter((item) => item.id !== reaction.id);
-    if (state.reactions.length !== before && !state.reactionsHidden) render();
+    if (state.reactions.length !== before && canRerenderForReaction()) render();
   }, 4_600);
 }
 
@@ -886,6 +894,7 @@ function goHome(): void {
   stopStream = null;
   state.room = null;
   state.draftTeamIds = [];
+  state.reactions = [];
   state.view = "home";
   state.streamStatus = "off";
   state.notice = null;

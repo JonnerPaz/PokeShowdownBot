@@ -558,6 +558,7 @@ export class BattleEngine {
     // 0. Flinch check (blocks slower Pokemon after a flinching hit earlier this turn).
     if (attacker.flinched) {
       attacker.flinched = false;
+      attacker.protectStreak = 0;
       events.push({
         kind: "flinched",
         trainerId: actorTrainer.id,
@@ -570,6 +571,7 @@ export class BattleEngine {
     if (attacker.status === "sleep") {
       attacker.sleepTurns = Math.max(0, attacker.sleepTurns - 1);
       if (attacker.sleepTurns > 0) {
+        attacker.protectStreak = 0;
         events.push({
           kind: "status_blocked",
           trainerId: actorTrainer.id,
@@ -587,6 +589,7 @@ export class BattleEngine {
       });
     } else if (attacker.status === "freeze") {
       if (rng() >= FREEZE_THAW_CHANCE) {
+        attacker.protectStreak = 0;
         events.push({
           kind: "status_blocked",
           trainerId: actorTrainer.id,
@@ -603,6 +606,7 @@ export class BattleEngine {
         status: "freeze",
       });
     } else if (attacker.status === "paralysis" && rng() < PARALYSIS_IMMOBILIZE_CHANCE) {
+      attacker.protectStreak = 0;
       events.push({
         kind: "status_blocked",
         trainerId: actorTrainer.id,
@@ -622,6 +626,7 @@ export class BattleEngine {
           pokemonName: attacker.name,
         });
       } else if (rng() < CONFUSION_SELF_HIT_CHANCE) {
+        attacker.protectStreak = 0;
         const atk = getEffectiveStat(attacker.attack, attacker.stages.attack);
         const def = getEffectiveStat(attacker.defense, attacker.stages.defense);
         const selfDamage = Math.max(

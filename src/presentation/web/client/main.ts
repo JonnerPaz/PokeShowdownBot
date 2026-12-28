@@ -533,10 +533,12 @@ function stopQuickMatchPolling(): void {
 
 function startQuickMatchPolling(): void {
   if (quickMatchPollTimer !== null) window.clearInterval(quickMatchPollTimer);
-  quickMatchPollTimer = window.setInterval(() => {
+  const timerId = window.setInterval(() => {
     void (async () => {
       try {
         const res = await api.getQuickMatchStatus();
+        // Ignore stale responses if polling was stopped or restarted while in flight.
+        if (quickMatchPollTimer !== timerId) return;
         if (res.status === "matched") {
           stopQuickMatchPolling();
           haptic("success");
@@ -551,6 +553,7 @@ function startQuickMatchPolling(): void {
       }
     })();
   }, 2_000);
+  quickMatchPollTimer = timerId;
 }
 
 async function createRoom(): Promise<void> {
@@ -865,6 +868,8 @@ async function resyncActiveRoom(): Promise<void> {
   const code = state.room.code;
   try {
     const latest = await api.getRoom(code);
+    // Drop stale response if the user left or switched rooms while fetching.
+    if (state.view !== "room" || state.room?.code !== code) return;
     applyRoom(latest);
     if (latest.status !== "finished" && state.streamStatus !== "live") {
       attachStream(latest.code);

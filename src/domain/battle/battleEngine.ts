@@ -1,300 +1,57 @@
 import {
   checkContactAbility,
   checkDefenseAbility,
-  checkSwitchInAbility,
   getAttackAbilityMultiplier,
   hasSturdySurvival,
-  normalizeAbility,
 } from "./abilities.js";
 import {
-  getHeldItemDamageMultiplier,
-  getHeldItemName,
-  getHeldItemSpeedMultiplier,
-  hasFocusSashSurvival,
-  isChoiceItem,
-} from "./heldItems.js";
-import { createStruggleMove } from "./moveCatalog.js";
+  actionPriority,
+  applyStageChange,
+  BASE_CRIT_CHANCE,
+  canInflictStatus,
+  cloneHazards,
+  clonePokemon,
+  cloneTrainer,
+  CONFUSION_SELF_HIT_CHANCE,
+  createEmptyHazards,
+  createEmptyStages,
+  DEFAULT_WEATHER_TURNS,
+  formatEventMessage,
+  FREEZE_THAW_CHANCE,
+  getEffectiveSpeed,
+  getEffectiveStat,
+  getSelectedMove,
+  getStatStageMultiplier,
+  hasAlivePokemon,
+  HIGH_CRIT_CHANCE,
+  MAX_SPIKES_LAYERS,
+  PARALYSIS_IMMOBILIZE_CHANCE,
+  rollMultiHitCount,
+  sideHazardsFor,
+  weatherDamageMultiplier,
+  type MutableBattleField,
+} from "./engine/helpers.js";
+import { applyMoveEffects } from "./engine/moveEffects.js";
+import { applyEntryHazards, triggerSwitchInAbility } from "./engine/switchEffects.js";
+import { getHeldItemDamageMultiplier, hasFocusSashSurvival, isChoiceItem } from "./heldItems.js";
 import { getTypeEffectiveness } from "./typeEffectiveness.js";
 import type {
   BattleAction,
   BattleEvent,
   BattleFormat,
-  BattleMove,
   BattlePokemonStats,
   BattleState,
-  BattleWeather,
   RoundResolution,
-  SideHazards,
-  StatStageKey,
-  StatStages,
-  StatusCondition,
   TrainerBattleProfile,
-  WeatherType,
 } from "./types.js";
 
-const MIN_STAGE = -6;
-const MAX_STAGE = 6;
-const BASE_CRIT_CHANCE = 0.0625;
-const HIGH_CRIT_CHANCE = 0.125;
-const PARALYSIS_IMMOBILIZE_CHANCE = 0.25;
-const FREEZE_THAW_CHANCE = 0.2;
-const CONFUSION_SELF_HIT_CHANCE = 1 / 3;
-const DEFAULT_WEATHER_TURNS = 5;
-const MAX_SPIKES_LAYERS = 3;
-
-interface MutableBattleField {
-  weather: BattleWeather | null;
-  hazards: {
-    trainerA: SideHazards;
-    trainerB: SideHazards;
-  };
-  trainerAId: string | number;
-}
-
-function createEmptyHazards(): SideHazards {
-  return { stealthRock: false, spikes: 0 };
-}
-
-function cloneHazards(hazards: BattleState["hazards"]): {
-  trainerA: SideHazards;
-  trainerB: SideHazards;
-} {
-  return {
-    trainerA: hazards?.trainerA ? { ...hazards.trainerA } : createEmptyHazards(),
-    trainerB: hazards?.trainerB ? { ...hazards.trainerB } : createEmptyHazards(),
-  };
-}
-
-function sideHazardsFor(field: MutableBattleField, trainer: TrainerBattleProfile): SideHazards {
-  return String(trainer.id) === String(field.trainerAId)
-    ? field.hazards.trainerA
-    : field.hazards.trainerB;
-}
-
-function rollMultiHitCount(min: number, max: number, rng: () => number): number {
-  if (min >= max) return min;
-  if (min === 2 && max === 5) {
-    const r = rng();
-    if (r < 0.35) return 2;
-    if (r < 0.7) return 3;
-    if (r < 0.85) return 4;
-    return 5;
-  }
-  return min + Math.floor(rng() * (max - min + 1));
-}
-
-function isGrounded(pokemon: BattlePokemonStats): boolean {
-  const types = pokemon.types.map((t) => t.toLowerCase());
-  if (types.includes("flying")) return false;
-  if (normalizeAbility(pokemon.ability) === "levitate") return false;
-  return true;
-}
-
-function weatherDamageMultiplier(weather: WeatherType | null, moveType: string): number {
-  const lowered = moveType.toLowerCase();
-  if (weather === "sun") {
-    if (lowered === "fire") return 1.5;
-    if (lowered === "water") return 0.5;
-  }
-  if (weather === "rain") {
-    if (lowered === "water") return 1.5;
-    if (lowered === "fire") return 0.5;
-  }
-  return 1.0;
-}
-
-export function createEmptyStages(): StatStages {
-  return {
-    attack: 0,
-    defense: 0,
-    specialAttack: 0,
-    specialDefense: 0,
-    speed: 0,
-  };
-}
-
-export function getStatStageMultiplier(stage: number): number {
-  const clamped = Math.max(MIN_STAGE, Math.min(MAX_STAGE, Math.trunc(stage)));
-  return clamped >= 0 ? (2 + clamped) / 2 : 2 / (2 - clamped);
-}
-
-export function getEffectiveStat(base: number, stage: number): number {
-  return Math.max(1, Math.floor(base * getStatStageMultiplier(stage)));
-}
-
-export function getEffectiveSpeed(pokemon: BattlePokemonStats): number {
-  const staged = getEffectiveStat(pokemon.speed, pokemon.stages.speed);
-  const itemBoosted = Math.max(1, Math.floor(staged * getHeldItemSpeedMultiplier(pokemon)));
-  return pokemon.status === "paralysis" ? Math.max(1, Math.floor(itemBoosted * 0.5)) : itemBoosted;
-}
-
-export function canInflictStatus(target: BattlePokemonStats, status: StatusCondition): boolean {
-  if (target.currentHp <= 0 || target.status !== null) return false;
-  const types = target.types.map((t) => t.toLowerCase());
-  if (status === "burn" && types.includes("fire")) return false;
-  if (status === "paralysis" && types.includes("electric")) return false;
-  if (status === "poison" && (types.includes("poison") || types.includes("steel"))) return false;
-  if (status === "freeze" && types.includes("ice")) return false;
-  return true;
-}
-
-function cloneMove(move: BattleMove): BattleMove {
-  return {
-    ...move,
-    ...(move.effect
-      ? {
-          effect: {
-            ...move.effect,
-            ...(move.effect.inflictStatus
-              ? { inflictStatus: { ...move.effect.inflictStatus } }
-              : {}),
-            ...(move.effect.statChanges
-              ? { statChanges: move.effect.statChanges.map((c) => ({ ...c })) }
-              : {}),
-          },
-        }
-      : {}),
-  };
-}
-
-function clonePokemon(pokemon: BattlePokemonStats): BattlePokemonStats {
-  return {
-    ...pokemon,
-    types: [...pokemon.types],
-    moves: pokemon.moves.map(cloneMove),
-    stages: { ...pokemon.stages },
-  };
-}
-
-function cloneTrainer(trainer: TrainerBattleProfile): TrainerBattleProfile {
-  return {
-    ...trainer,
-    team: trainer.team.map(clonePokemon),
-  };
-}
-
-function applyStageChange(target: BattlePokemonStats, stat: StatStageKey, delta: number): number {
-  const before = target.stages[stat];
-  const after = Math.max(MIN_STAGE, Math.min(MAX_STAGE, before + delta));
-  target.stages[stat] = after;
-  return after - before;
-}
-
-function hasAlivePokemon(trainer: TrainerBattleProfile): boolean {
-  return trainer.team.some((mon) => mon.currentHp > 0);
-}
-
-function getSelectedMove(
-  pokemon: BattlePokemonStats,
-  moveIndex: number,
-): {
-  move: BattleMove;
-  isStruggle: boolean;
-} {
-  if (isChoiceItem(pokemon.heldItem) && !pokemon.heldItemConsumed && pokemon.lockedMoveId) {
-    const locked = pokemon.moves.find((m) => m.id === pokemon.lockedMoveId && m.pp > 0);
-    if (locked) {
-      return { move: locked, isStruggle: false };
-    }
-    return { move: createStruggleMove(), isStruggle: true };
-  }
-
-  const hasAnyPp = pokemon.moves.some((m) => m.pp > 0);
-  if (!hasAnyPp) {
-    return { move: createStruggleMove(), isStruggle: true };
-  }
-  const chosen = pokemon.moves[moveIndex];
-  if (!chosen || chosen.pp <= 0) {
-    const fallback = pokemon.moves.find((m) => m.pp > 0);
-    return fallback
-      ? { move: fallback, isStruggle: false }
-      : { move: createStruggleMove(), isStruggle: true };
-  }
-  return { move: chosen, isStruggle: false };
-}
-
-function actionPriority(trainer: TrainerBattleProfile, action: BattleAction): number {
-  if (action.type === "switch") return 6;
-  const active = BattleEngine.getActivePokemon(trainer);
-  const { move } = getSelectedMove(active, action.moveIndex);
-  return move.priority;
-}
-
-function formatEventMessage(event: BattleEvent): string {
-  switch (event.kind) {
-    case "switched":
-      return `${event.trainerName} sent out ${event.pokemonName}!`;
-    case "ability_triggered":
-      return `${event.pokemonName}'s ${event.ability} ${event.detail}!`;
-    case "status_blocked":
-      if (event.status === "sleep") return `${event.pokemonName} is fast asleep!`;
-      if (event.status === "freeze") return `${event.pokemonName} is frozen solid!`;
-      return `${event.pokemonName} is paralyzed and can't move!`;
-    case "status_cured":
-      if (event.status === "sleep") return `${event.pokemonName} woke up!`;
-      return `${event.pokemonName} thawed out!`;
-    case "move_used":
-      return `${event.pokemonName} used ${event.moveName}!`;
-    case "missed":
-      return `${event.pokemonName}'s ${event.moveName} missed!`;
-    case "protected":
-      return `${event.pokemonName} protected itself!`;
-    case "immune":
-      return `It doesn't affect ${event.targetName}...`;
-    case "damage": {
-      const notes: string[] = [];
-      if (event.hitCount && event.hitCount > 1) notes.push(`${event.hitCount} hits`);
-      if (event.isCritical) notes.push("critical hit");
-      if (event.typeMultiplier >= 2) notes.push("super effective");
-      else if (event.typeMultiplier > 0 && event.typeMultiplier < 1) {
-        notes.push("not very effective");
-      }
-      if (event.sturdySaved) notes.push("endured with Sturdy");
-      if (event.focusSashSaved) notes.push("hung on with Focus Sash");
-      const suffix = notes.length > 0 ? ` (${notes.join(", ")})` : "";
-      return `${event.targetName} took ${event.damage} damage${suffix}.`;
-    }
-    case "status_inflicted":
-      return `${event.targetName} was afflicted with ${event.status}!`;
-    case "stat_change": {
-      const dir = event.stages > 0 ? "rose" : "fell";
-      const amount = Math.abs(event.stages) >= 2 ? " sharply" : "";
-      return `${event.targetName}'s ${event.stat}${amount} ${dir}!`;
-    }
-    case "heal":
-      return `${event.pokemonName} restored ${event.amount} HP!`;
-    case "recoil":
-      return `${event.pokemonName} took ${event.damage} recoil damage!`;
-    case "status_damage":
-      return `${event.pokemonName} took ${event.damage} damage from ${event.status}!`;
-    case "fainted":
-      return `${event.pokemonName} fainted!`;
-    case "weather_changed":
-      return `The weather changed to ${event.weather}!`;
-    case "weather_ended":
-      return `The ${event.weather} subsided.`;
-    case "weather_damage":
-      return `${event.pokemonName} is buffeted by the ${event.weather} (${event.damage} damage)!`;
-    case "hazard_set":
-      return event.hazard === "stealth-rock"
-        ? "Pointed stones float around the opposing team!"
-        : `Spikes were scattered around the opposing team (layer ${event.layers ?? 1})!`;
-    case "hazard_damage":
-      return `${event.pokemonName} took ${event.damage} damage from ${event.hazard === "stealth-rock" ? "Stealth Rock" : "Spikes"}!`;
-    case "hazard_cleared":
-      return `${event.pokemonName} blew away the entry hazards!`;
-    case "item_triggered":
-      return `${event.pokemonName}'s ${getHeldItemName(event.item)} ${event.detail}!`;
-    case "flinched":
-      return `${event.pokemonName} flinched and couldn't move!`;
-    case "confusion_inflicted":
-      return `${event.targetName} became confused!`;
-    case "confusion_hit":
-      return `${event.pokemonName} hurt itself in its confusion (${event.damage} damage)!`;
-    case "confusion_cured":
-      return `${event.pokemonName} snapped out of confusion!`;
-  }
-}
+export {
+  canInflictStatus,
+  createEmptyStages,
+  getEffectiveSpeed,
+  getEffectiveStat,
+  getStatStageMultiplier,
+};
 
 export class BattleEngine {
   public static getActivePokemon(trainer: TrainerBattleProfile): BattlePokemonStats {
@@ -773,46 +530,7 @@ export class BattleEngine {
     field: MutableBattleField,
     events: BattleEvent[],
   ): void {
-    const incoming = BattleEngine.getActivePokemon(incomingTrainer);
-    if (incoming.currentHp <= 0) return;
-
-    const sideHazards = sideHazardsFor(field, incomingTrainer);
-    if (sideHazards.stealthRock) {
-      const mult = getTypeEffectiveness("rock", incoming.types);
-      const damage = Math.max(1, Math.floor((incoming.maxHp / 8) * mult));
-      incoming.currentHp = Math.max(0, incoming.currentHp - damage);
-      events.push({
-        kind: "hazard_damage",
-        trainerId: incomingTrainer.id,
-        pokemonName: incoming.name,
-        hazard: "stealth-rock",
-        damage,
-        remainingHp: incoming.currentHp,
-        maxHp: incoming.maxHp,
-      });
-      if (incoming.currentHp <= 0) {
-        events.push({ kind: "fainted", trainerId: incomingTrainer.id, pokemonName: incoming.name });
-        return;
-      }
-    }
-
-    if (sideHazards.spikes > 0 && isGrounded(incoming)) {
-      const divisor = sideHazards.spikes === 1 ? 8 : sideHazards.spikes === 2 ? 6 : 4;
-      const damage = Math.max(1, Math.floor(incoming.maxHp / divisor));
-      incoming.currentHp = Math.max(0, incoming.currentHp - damage);
-      events.push({
-        kind: "hazard_damage",
-        trainerId: incomingTrainer.id,
-        pokemonName: incoming.name,
-        hazard: "spikes",
-        damage,
-        remainingHp: incoming.currentHp,
-        maxHp: incoming.maxHp,
-      });
-      if (incoming.currentHp <= 0) {
-        events.push({ kind: "fainted", trainerId: incomingTrainer.id, pokemonName: incoming.name });
-      }
-    }
+    applyEntryHazards(incomingTrainer, field, events);
   }
 
   private static triggerSwitchInAbility(
@@ -821,53 +539,7 @@ export class BattleEngine {
     field: MutableBattleField,
     events: BattleEvent[],
   ): void {
-    const incoming = BattleEngine.getActivePokemon(incomingTrainer);
-    const opponent = BattleEngine.getActivePokemon(opponentTrainer);
-    if (incoming.currentHp <= 0 || opponent.currentHp <= 0) return;
-
-    const abilityRes = checkSwitchInAbility(incoming);
-    if (!abilityRes) return;
-
-    if (abilityRes.opponentStatChange) {
-      const applied = applyStageChange(
-        opponent,
-        abilityRes.opponentStatChange.stat,
-        abilityRes.opponentStatChange.stages,
-      );
-      if (applied !== 0) {
-        events.push({
-          kind: "ability_triggered",
-          trainerId: incomingTrainer.id,
-          pokemonName: incoming.name,
-          ability: abilityRes.ability,
-          detail: abilityRes.detail ?? "",
-        });
-        events.push({
-          kind: "stat_change",
-          targetTrainerId: opponentTrainer.id,
-          targetName: opponent.name,
-          stat: abilityRes.opponentStatChange.stat,
-          stages: applied,
-        });
-      }
-    }
-
-    if (abilityRes.setWeather && field.weather?.type !== abilityRes.setWeather) {
-      field.weather = { type: abilityRes.setWeather, turnsLeft: DEFAULT_WEATHER_TURNS };
-      events.push({
-        kind: "ability_triggered",
-        trainerId: incomingTrainer.id,
-        pokemonName: incoming.name,
-        ability: abilityRes.ability,
-        detail: abilityRes.detail ?? "",
-      });
-      events.push({
-        kind: "weather_changed",
-        weather: abilityRes.setWeather,
-        turns: DEFAULT_WEATHER_TURNS,
-        sourceName: incoming.name,
-      });
-    }
+    triggerSwitchInAbility(incomingTrainer, opponentTrainer, field, events);
   }
 
   private static performMove(
@@ -1391,140 +1063,13 @@ export class BattleEngine {
   private static applyMoveEffects(
     actorTrainer: TrainerBattleProfile,
     defenderTrainer: TrainerBattleProfile,
-    move: BattleMove,
+    move: BattlePokemonStats["moves"][number],
     damageDealt: number,
     field: MutableBattleField,
     rng: () => number,
     events: BattleEvent[],
   ): void {
-    const effect = move.effect;
-    if (!effect) return;
-
-    const attacker = BattleEngine.getActivePokemon(actorTrainer);
-    const defender = BattleEngine.getActivePokemon(defenderTrainer);
-
-    if (effect.clearOwnHazards && attacker.currentHp > 0) {
-      const ownHazards = sideHazardsFor(field, actorTrainer);
-      if (ownHazards.stealthRock || ownHazards.spikes > 0) {
-        ownHazards.stealthRock = false;
-        ownHazards.spikes = 0;
-        events.push({
-          kind: "hazard_cleared",
-          trainerId: actorTrainer.id,
-          pokemonName: attacker.name,
-        });
-      }
-    }
-
-    if (effect.healRatio && attacker.currentHp > 0) {
-      const heal = Math.max(1, Math.floor(attacker.maxHp * effect.healRatio));
-      const before = attacker.currentHp;
-      attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + heal);
-      const actual = attacker.currentHp - before;
-      if (actual > 0) {
-        events.push({
-          kind: "heal",
-          trainerId: actorTrainer.id,
-          pokemonName: attacker.name,
-          amount: actual,
-          remainingHp: attacker.currentHp,
-          maxHp: attacker.maxHp,
-        });
-      }
-    }
-
-    if (effect.drainRatio && damageDealt > 0 && attacker.currentHp > 0) {
-      const drain = Math.max(1, Math.floor(damageDealt * effect.drainRatio));
-      const before = attacker.currentHp;
-      attacker.currentHp = Math.min(attacker.maxHp, attacker.currentHp + drain);
-      const actual = attacker.currentHp - before;
-      if (actual > 0) {
-        events.push({
-          kind: "heal",
-          trainerId: actorTrainer.id,
-          pokemonName: attacker.name,
-          amount: actual,
-          remainingHp: attacker.currentHp,
-          maxHp: attacker.maxHp,
-        });
-      }
-    }
-
-    if (effect.recoilRatio && damageDealt > 0 && attacker.currentHp > 0) {
-      const recoil = Math.max(1, Math.floor(damageDealt * effect.recoilRatio));
-      attacker.currentHp = Math.max(0, attacker.currentHp - recoil);
-      events.push({
-        kind: "recoil",
-        trainerId: actorTrainer.id,
-        pokemonName: attacker.name,
-        damage: recoil,
-        remainingHp: attacker.currentHp,
-        maxHp: attacker.maxHp,
-      });
-    }
-
-    if (effect.inflictStatus && defender.currentHp > 0) {
-      const { status, chance } = effect.inflictStatus;
-      const sunBlocksFreeze = status === "freeze" && field.weather?.type === "sun";
-      if (
-        !sunBlocksFreeze &&
-        canInflictStatus(defender, status) &&
-        (chance >= 1 || rng() < chance)
-      ) {
-        defender.status = status;
-        if (status === "sleep") {
-          defender.sleepTurns = 1 + Math.floor(rng() * 3); // 1-3 turns
-        }
-        events.push({
-          kind: "status_inflicted",
-          targetTrainerId: defenderTrainer.id,
-          targetName: defender.name,
-          status,
-        });
-      }
-    }
-
-    if (
-      effect.confuseChance &&
-      defender.currentHp > 0 &&
-      !(defender.confusionTurns && defender.confusionTurns > 0) &&
-      (effect.confuseChance >= 1 || rng() < effect.confuseChance)
-    ) {
-      defender.confusionTurns = 2 + Math.floor(rng() * 3); // 2-4 turns
-      events.push({
-        kind: "confusion_inflicted",
-        targetTrainerId: defenderTrainer.id,
-        targetName: defender.name,
-      });
-    }
-
-    if (effect.flinchChance && damageDealt > 0 && defender.currentHp > 0) {
-      if (effect.flinchChance >= 1 || rng() < effect.flinchChance) {
-        defender.flinched = true;
-      }
-    }
-
-    if (effect.statChanges) {
-      for (const change of effect.statChanges) {
-        if (change.chance !== undefined && change.chance < 1 && rng() >= change.chance) {
-          continue;
-        }
-        const targetTrainer = change.target === "self" ? actorTrainer : defenderTrainer;
-        const targetMon = BattleEngine.getActivePokemon(targetTrainer);
-        if (targetMon.currentHp <= 0) continue;
-
-        const applied = applyStageChange(targetMon, change.stat, change.stages);
-        if (applied !== 0) {
-          events.push({
-            kind: "stat_change",
-            targetTrainerId: targetTrainer.id,
-            targetName: targetMon.name,
-            stat: change.stat,
-            stages: applied,
-          });
-        }
-      }
-    }
+    applyMoveEffects(actorTrainer, defenderTrainer, move, damageDealt, field, rng, events);
   }
 
   /**

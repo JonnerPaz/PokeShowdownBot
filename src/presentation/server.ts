@@ -4,6 +4,7 @@ import express from "express";
 import type { Express, RequestHandler } from "express";
 import { Bot, BotError, GrammyError, HttpError, webhookCallback } from "grammy";
 import type { AppContext } from "./data/types.js";
+import { logError, logInfo } from "../features/common/logger.js";
 
 export type ServerMode = "webhook" | "polling";
 
@@ -60,13 +61,16 @@ export class Server {
         });
       } catch (error) {
         if (error instanceof GrammyError) {
-          console.error("Webhook registration failed:", error.description);
+          logError("server.webhook.register_failed", {
+            kind: "grammy",
+            description: error.description,
+          });
         } else if (error instanceof HttpError) {
-          console.error("Could not contact Telegram:", error);
+          logError("server.webhook.register_failed", { kind: "http", error });
         } else if (error instanceof BotError) {
-          console.error("Error associate with BotError:", error);
+          logError("server.webhook.register_failed", { kind: "bot", error });
         } else {
-          console.error("Unknown error while registering webhook:", error);
+          logError("server.webhook.register_failed", { kind: "unknown", error });
         }
         throw error;
       }
@@ -90,7 +94,7 @@ export class Server {
 
     await new Promise<void>((resolve) => {
       this.httpServer = this.app.listen(this.port, () => {
-        console.log(`Server running on port ${this.port} (${this.mode} mode)`);
+        logInfo("server.listening", { port: this.port, mode: this.mode });
         resolve();
       });
     });

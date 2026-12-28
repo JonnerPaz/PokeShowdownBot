@@ -14,7 +14,7 @@ import { createAuthFeature } from "../features/auth/auth.feature.js";
 import { createBattleFeature, formatArenaBattleResult } from "../features/battle/battle.feature.js";
 import type { BattleService } from "../features/battle/battle.service.js";
 import { resolveLocale, t } from "../features/common/i18n.js";
-import { logError, logInfo } from "../features/common/logger.js";
+import { logError, logInfo, logWarn } from "../features/common/logger.js";
 import type { DonationConfig } from "../features/donate/donate.config.js";
 import { createDonateFeature } from "../features/donate/donate.feature.js";
 import { createInlineFeature } from "../features/inline/inline.feature.js";
@@ -69,7 +69,6 @@ export interface MainBotOptions {
 export class MainBot {
   public readonly bot: Bot<AppContext>;
   public readonly deps: AppDeps;
-  public static instance: MainBot;
 
   constructor(apiKey: string = process.env.API_KEY as string, options: MainBotOptions = {}) {
     this.bot = new Bot<AppContext>(apiKey, options.botConfig);
@@ -447,7 +446,7 @@ export class MainBot {
         logError("bot.middleware.error", { username, chatType: ctx.chat?.type, error: err });
         if (ctx.chat) {
           await ctx.reply(t(ctx, "common.genericError")).catch((replyError) => {
-            console.error("failed to notify user of error", { username, error: replyError });
+            logError("bot.middleware.reply_failed", { username, error: replyError });
           });
         }
       }
@@ -460,7 +459,7 @@ export class MainBot {
 
       if (ctx.chat) {
         ctx.reply(t(ctx, "common.genericError")).catch((replyError) => {
-          console.error("bot.catch: failed to notify user", { username, error: replyError });
+          logError("bot.catch.reply_failed", { username, error: replyError });
         });
       }
     });
@@ -507,7 +506,7 @@ export class MainBot {
         // The developer may not have opened a private chat with the bot yet;
         // never fail bot startup over a chat-scoped menu registration.
         await call.catch((error) => {
-          console.warn("failed to register developer private command menu", {
+          logWarn("bot.commands.dev_menu_failed", {
             chatId: registration.scope.type === "chat" ? registration.scope.chat_id : undefined,
             error,
           });

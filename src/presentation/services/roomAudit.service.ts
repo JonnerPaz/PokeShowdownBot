@@ -1,3 +1,4 @@
+import { logWarn } from "../../features/common/logger.js";
 import { SlidingWindowStore } from "./slidingWindowStore.js";
 
 export type RoomAuditEventType =
@@ -125,7 +126,7 @@ export class RoomAuditService {
       this.events = this.events.slice(-MAX_AUDIT_EVENTS);
     }
     if (event.severity === "warn") {
-      console.warn("room.audit.alert", event);
+      logWarn("room.audit.alert", { ...event });
     }
   }
 }

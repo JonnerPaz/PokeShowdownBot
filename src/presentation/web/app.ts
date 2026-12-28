@@ -5,6 +5,7 @@ import express, { Router } from "express";
 import type { ErrorRequestHandler } from "express";
 import type { ArenaService } from "../../features/arena/arena.service.js";
 import type { AppDeps } from "../deps.js";
+import { logError } from "../../features/common/logger.js";
 import { sendApiError } from "./errors.js";
 import { requireTelegramUser } from "./middleware/auth.js";
 import { createWebRateLimiter } from "./middleware/rateLimit.js";
@@ -164,7 +165,7 @@ export function createWebApp(options: WebAppOptions): Router {
       next(error);
       return;
     }
-    console.error("web request failed", { error });
+    logError("web.request.failed", { error });
     sendApiError(res, 500, "internal_error", "Unexpected server error");
   };
   router.use(errorHandler);

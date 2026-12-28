@@ -573,7 +573,10 @@ export class ArenaService {
       return cpuRematch;
     }
 
-    const nextRoom = this.createRoom(user, finishedRoom.chatId, finishedRoom.format);
+    const nextRoom = this.createRoom(user, finishedRoom.chatId, finishedRoom.format, "pvp", {
+      rewardsEnabled: finishedRoom.rewardsEnabled,
+      locale: finishedRoom.locale,
+    });
     finishedRoom.rematchCode = nextRoom.code;
     this.touch(finishedRoom);
     this.emit({ type: "room", room: finishedRoom });

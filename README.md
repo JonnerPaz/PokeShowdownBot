@@ -11,7 +11,9 @@
 
 **A competitive Pokémon experience inside Telegram.**
 
-Catch, evolve, trade, and battle other trainers without leaving the chat.
+Catch, evolve, trade, gift, and battle other trainers together in Telegram groups.
+
+📖 **Documentation:** [English](/docs/en/README.md) · [Español](/docs/es/README.md)
 
 </div>
 
@@ -27,19 +29,24 @@ Catch, evolve, trade, and battle other trainers without leaving the chat.
 
 ## What you can do
 
-- **Catch and collect** wild Pokémon in private chats or in spontaneous group
-  encounters, with authentic ball tiers and catch mechanics.
-- **Battle in the Mini App Arena** with visual sprites, live HP, turn deadlines,
-  battle logs, automatic rankings, and group result announcements.
-- **Build your team** with a six-member party, PC Storage Box, withdrawals,
-  deposits, swaps, and release rewards.
-- **Complete the Pokédex** with all 1025 species, lore, artwork, and stat
-  breakdowns.
-- **Climb the leaderboard** through trainer profiles, win rates, rank titles, and
-  a global top 10.
-- **Trade, evolve, and customize** Pokémon with secure trades, evolution chains,
-  shiny forms, and nicknames.
-- **Play together** in group chats with shared spawns and multiplayer catching.
+- **Catch and collect in groups** through activity-triggered and periodic wild
+  encounters, authentic Pokéball tiers, anti-farm rules, and a 100-unique
+  Pokémon collection cap.
+- **Battle in the Mini App Arena** with Singles `3v3`/`6v6` duels, Quick Match,
+  Practice vs CPU, live spectators & reactions, visual VFX/SFX, and automatic
+  group announcements.
+- **Host 4/8-player group tournaments** with private DM team locking, automated
+  brackets, check-in timers, and champion rewards.
+- **Build your team** with a six-member party, filterable PC Storage Box,
+  private-chat interactive Team Builder (`/team`), and dynamic Pokéball rewards
+  on `/release`.
+- **Complete the Pokédex** with all 1025 species (Gen 1–9), lore, artwork, and
+  stat breakdowns.
+- **Climb group leaderboards** through trainer profiles, win rates, rank titles,
+  and group-scoped Top 10 rankings.
+- **Trade, gift, shop, and customize** with concurrent photo-free `/trade` and
+  `/gift`, `/shop` (Balls, Rare Candies, Incense), evolutions, shiny forms,
+  nicknames, and admin `/settings`.
 - **Share anywhere** with inline Pokédex cards, buddy showcases, and team cards.
 
 ## Quickstart
@@ -67,8 +74,8 @@ pnpm dev
 
 `pnpm dev` starts the bot and the Vite Mini App watcher. The web layer is
 optional: set `WEBAPP_URL` to a public HTTPS origin to enable the Arena. See
-[Local development](docs/local-development.md) for the full setup, including the
-optional HTTPS setup and troubleshooting.
+[Local development](/docs/en/local-development.md) ([Español](/docs/es/local-development.md))
+for the full setup, including the optional HTTPS setup and troubleshooting.
 
 > [!IMPORTANT]
 > **Arena state lives in memory.** Run one replica while using the Arena; a
@@ -76,17 +83,19 @@ optional HTTPS setup and troubleshooting.
 
 ## Documentation
 
-| Guide                                          | What it covers                                                    |
-| :--------------------------------------------- | :---------------------------------------------------------------- |
-| [Architecture](docs/architecture.md)           | Layers, runtime flow, services, data model, and Arena internals   |
-| [Local development](docs/local-development.md) | Environment, database, dev server, Mini App, and troubleshooting  |
-| [Gameplay](docs/gameplay.md)                   | Encounters, catching, party/box, progression, and social features |
-| [Commands](docs/commands.md)                   | Every bot command in English and Spanish                          |
-| [Mini App Arena](docs/mini-app-arena.md)       | Rules, REST API, SSE, authentication, and limits                  |
-| [Testing](docs/testing.md)                     | Vitest suites, harness, CI gates, and test-writing guidance       |
-| [Operations](docs/operations.md)               | Runtime modes, environment variables, health, and shutdown        |
-| [Deployment](docs/deployment.md)               | Provider-neutral production deployment guidance                   |
-| [Contributing](CONTRIBUTING.md)                | Workflow, commit conventions, and quality gates                   |
+Full documentation is available in **[English](/docs/en/README.md)** and
+**[Español](/docs/es/README.md)** (see [docs/README.md](/docs/README.md)).
+
+| Guide                                              | Español                                           | What it covers                                                    |
+| :------------------------------------------------- | :------------------------------------------------ | :---------------------------------------------------------------- |
+| [Architecture](/docs/en/architecture.md)           | [Arquitectura](/docs/es/architecture.md)          | Layers, runtime flow, services, data model, and Arena internals   |
+| [Local development](/docs/en/local-development.md) | [Desarrollo local](/docs/es/local-development.md) | Environment, database, dev server, Mini App, and troubleshooting  |
+| [Gameplay](/docs/en/gameplay.md)                   | [Jugabilidad](/docs/es/gameplay.md)               | Encounters, catching, party/box, progression, and social features |
+| [Commands](/docs/en/commands.md)                   | [Comandos](/docs/es/commands.md)                  | Every bot command in English and Spanish                          |
+| [Mini App Arena](/docs/en/mini-app-arena.md)       | [Mini App Arena](/docs/es/mini-app-arena.md)      | Rules, REST API, SSE, authentication, and limits                  |
+| [Testing](/docs/en/testing.md)                     | [Pruebas](/docs/es/testing.md)                    | Vitest suites, harness, CI gates, and test-writing guidance       |
+| [Operations](/docs/en/operations.md)               | [Operaciones](/docs/es/operations.md)             | Runtime modes, environment variables, health, and shutdown        |
+| [Contributing](/CONTRIBUTING.md)                   | —                                                 | Workflow, commit conventions, and quality gates                   |
 
 ## Tech stack
 
@@ -102,13 +111,13 @@ optional HTTPS setup and troubleshooting.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the
+Contributions are welcome. Read [CONTRIBUTING.md](/CONTRIBUTING.md) for the
 branching model, commit conventions, architecture guidelines, and required
 checks.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](/LICENSE).
 
 ## Acknowledgements
 

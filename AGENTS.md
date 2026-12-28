@@ -169,11 +169,13 @@
 
 ## 13. Documentation & Messaging
 
-- `README.md` is the short entry point. Human-facing detail lives in `docs/`:
+- `README.md` is the short entry point (English, with an EN/ES docs switcher).
+  Human-facing detail lives in `docs/en/` (English) and `docs/es/` (Spanish):
   architecture, local development, gameplay, commands, Mini App Arena, testing,
-  operations, and a sanitized deployment guide.
-- Keep `docs/architecture.md` and `docs/mini-app-arena.md` in sync with runtime
-  behavior, routes, and environment variables.
+  and operations.
+- Keep both `docs/en/` and `docs/es/` (especially `architecture.md` and
+  `mini-app-arena.md`) in sync with runtime behavior, routes, and environment
+  variables.
 - Keep AGENTS.md around ~150 lines; append new knowledge instead of rewriting
   entire sections.
 - Mention manual steps or data migrations in PR descriptions so future agents

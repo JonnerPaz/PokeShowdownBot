@@ -8,7 +8,7 @@ Please take a moment to review this document to ensure a smooth, professional, a
 
 ## Code of Conduct
 
-This project and everyone participating in it is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.
+This project and everyone participating in it is governed by the [Code of Conduct](/CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.
 
 ---
 
@@ -43,7 +43,7 @@ Before setting up the project locally, ensure you have:
 
 3. **Configure the environment and database**:
 
-   Follow [Local development](docs/local-development.md) for the full setup.
+   Follow [Local development](/docs/en/local-development.md) ([Español](/docs/es/local-development.md)) for the full setup.
    In short:
 
    ```bash
@@ -113,8 +113,9 @@ test(battle): add test case for type effectiveness multipliers
 
 ## Architecture & Code Guidelines
 
-- **Architecture overview**: See [docs/architecture.md](docs/architecture.md) for
-  layers, runtime flows, persistence, and the Mini App API.
+- **Architecture overview**: See [docs/en/architecture.md](/docs/en/architecture.md)
+  ([Español](/docs/es/architecture.md)) for layers, runtime flows, persistence,
+  and the Mini App API.
 - **Vertical Slice Architecture**: Features live under `src/features/<feature>/`
   (`arena`, `auth`, `battle`, `inline`, `inventory`, `pokedex`, `pokemon`,
   `profile`, `system`). Each slice exports a composer factory

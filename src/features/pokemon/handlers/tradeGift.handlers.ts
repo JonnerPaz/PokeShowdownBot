@@ -135,6 +135,13 @@ export function registerTradeGiftHandlers(
         });
         return;
       }
+      if (session.isExecuting) {
+        await ctx.answerCallbackQuery({
+          text: t(locale, "trade.alreadyBusyAlert"),
+          show_alert: false,
+        });
+        return;
+      }
       tradeSessionStore.delete(tradeId);
       await ctx.answerCallbackQuery({ text: t(locale, "trade.cancelledAlert") });
       await ctx
@@ -181,6 +188,12 @@ export function registerTradeGiftHandlers(
           text: t(locale, "pokemon.noPokemonsYet"),
           show_alert: true,
         });
+        return;
+      }
+      // Re-check status after awaiting DB lookup to prevent two trainers from
+      // concurrently claiming the same open trade offer.
+      if (session.status !== "open_offer") {
+        await ctx.answerCallbackQuery({ text: t(locale, "trade.expiredAlert"), show_alert: true });
         return;
       }
 
@@ -508,6 +521,13 @@ export function registerTradeGiftHandlers(
     if (action === "cx") {
       if (callerId !== session.donorId && callerId !== session.recipientId) {
         await ctx.answerCallbackQuery({ text: t(locale, "gift.notYoursAlert"), show_alert: true });
+        return;
+      }
+      if (session.isExecuting) {
+        await ctx.answerCallbackQuery({
+          text: t(locale, "gift.alreadyBusyAlert"),
+          show_alert: false,
+        });
         return;
       }
       giftSessionStore.delete(giftId);

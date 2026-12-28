@@ -445,9 +445,7 @@ function renderPartyPicker(
 ): string {
   const maxTeam = room.format === "6v6" ? 6 : 3;
   const maxSelectable = Math.min(maxTeam, profile.party.length);
-  const myId = profile.user.telegramId;
-  const me = room.participants.find((participant) => participant.telegramId === myId) ?? null;
-  const selectedIds = state.draftTeamIds.length > 0 ? state.draftTeamIds : (me?.pokemonIds ?? []);
+  const selectedIds = state.draftTeamIds;
 
   const cards = profile.party.map((pokemon) => {
     const order = pokemon.id !== null ? selectedIds.indexOf(pokemon.id) : -1;

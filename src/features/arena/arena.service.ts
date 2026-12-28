@@ -1,13 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 
 import { BattleEngine } from "../../domain/battle/battleEngine.js";
-import {
-  calculateBattleReward,
-  hasAnyBallReward,
-  PVP_PAIR_COOLDOWN_MS,
-  rewardBucketForMode,
-  type BallRewardDelta,
-} from "../../domain/battle/battleRewards.js";
+import type { BallRewardDelta } from "../../domain/battle/battleRewards.js";
 import {
   buildCpuTeam,
   chooseCpuAction,
@@ -22,9 +16,10 @@ import type {
   TrainerBattleProfile,
 } from "../../domain/battle/types.js";
 import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
-import { BattleMatchEntity } from "../../domain/entities/battleMatch.entity.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
+import { QuickMatchQueue } from "./arena.matchmaking.js";
+import { ArenaSettlementService } from "./arena.settlement.js";
 import { ArenaRoomStore } from "./arena.store.js";
 import {
   ArenaError,
@@ -55,12 +50,6 @@ export type QuickMatchResult =
   | { status: "queued"; format: BattleFormat }
   | { status: "matched"; room: ArenaRoom }
   | { status: "idle" };
-
-interface QuickMatchEntry {
-  telegramId: number;
-  user: UserEntity;
-  queuedAt: number;
-}
 
 const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ROOM_CODE_LENGTH = 6;
@@ -115,12 +104,10 @@ export interface ArenaServiceOptions {
 export class ArenaService {
   private readonly store = new ArenaRoomStore();
   private readonly listeners = new Map<string, Set<ArenaListener>>();
-  private readonly quickMatchQueue = new Map<BattleFormat, QuickMatchEntry[]>();
-  private readonly dailyRewardCounts = new Map<string, number>();
-  private readonly pairRewardCooldowns = new Map<string, number>();
+  private readonly quickMatch: QuickMatchQueue;
+  private readonly settlement: ArenaSettlementService;
   private readonly spectatorReactionCooldowns = new Map<string, number>();
   private readonly battleService: ArenaBattlePort;
-  private readonly battleMatchDataSource?: BattleMatchDataSource | undefined;
   private readonly rng: () => number;
   private readonly now: () => number;
   private readonly turnTimeoutMs: number;
@@ -163,13 +150,19 @@ export class ArenaService {
 
   constructor(options: ArenaServiceOptions) {
     this.battleService = options.battleService;
-    this.battleMatchDataSource = options.battleMatchDataSource;
     this.rng = options.rng ?? Math.random;
     this.now = options.now ?? Date.now;
     this.turnTimeoutMs = options.turnTimeoutMs ?? ARENA_DEFAULT_TURN_TIMEOUT_MS;
     this.logger = options.logger ?? console;
     this.onBattleStarted = options.onBattleStarted;
     this.onFinished = options.onFinished;
+    this.quickMatch = new QuickMatchQueue({ ttlMs: ARENA_QUEUE_TTL_MS, now: this.now });
+    this.settlement = new ArenaSettlementService({
+      battleService: this.battleService,
+      battleMatchDataSource: options.battleMatchDataSource,
+      now: this.now,
+      logger: this.logger,
+    });
 
     const sweepIntervalMs = options.sweepIntervalMs ?? ARENA_SWEEP_INTERVAL_MS;
     if (sweepIntervalMs > 0) {
@@ -322,31 +315,21 @@ export class ArenaService {
     }
 
     this.leaveQuickMatch(telegramId);
-    const queue = this.quickMatchQueue.get(format) ?? [];
-
-    while (queue.length > 0) {
-      const rival = queue.shift()!;
-      if (rival.telegramId === telegramId) continue;
-      if (this.store.getActiveRoom(rival.telegramId)) continue;
-      if (this.now() - rival.queuedAt >= ARENA_QUEUE_TTL_MS) continue;
-
-      this.quickMatchQueue.set(format, queue);
+    const rival = this.quickMatch.popEligibleRival(format, telegramId, (id) =>
+      Boolean(this.store.getActiveRoom(id)),
+    );
+    if (rival) {
       const room = this.createRoom(rival.user, null, format, "quick");
       this.joinRoom(room.code, user);
       return { status: "matched", room };
     }
 
-    queue.push({ telegramId, user, queuedAt: this.now() });
-    this.quickMatchQueue.set(format, queue);
+    this.quickMatch.enqueue(format, telegramId, user);
     return { status: "queued", format };
   }
 
   public leaveQuickMatch(telegramId: number): void {
-    for (const [format, queue] of this.quickMatchQueue) {
-      const filtered = queue.filter((entry) => entry.telegramId !== telegramId);
-      if (filtered.length === 0) this.quickMatchQueue.delete(format);
-      else this.quickMatchQueue.set(format, filtered);
-    }
+    this.quickMatch.remove(telegramId);
   }
 
   public getQuickMatchStatus(telegramId: number): QuickMatchResult {
@@ -354,10 +337,9 @@ export class ArenaService {
     if (active) {
       return { status: "matched", room: active };
     }
-    for (const [format, queue] of this.quickMatchQueue) {
-      if (queue.some((entry) => entry.telegramId === telegramId)) {
-        return { status: "queued", format };
-      }
+    const format = this.quickMatch.findQueuedFormat(telegramId);
+    if (format) {
+      return { status: "queued", format };
     }
     return { status: "idle" };
   }
@@ -895,9 +877,8 @@ export class ArenaService {
       this.clearTurnTimer(room);
     }
     this.listeners.clear();
-    this.quickMatchQueue.clear();
-    this.dailyRewardCounts.clear();
-    this.pairRewardCooldowns.clear();
+    this.quickMatch.clear();
+    this.settlement.clear();
     this.spectatorReactionCooldowns.clear();
     this.store.clear();
   }
@@ -1049,7 +1030,7 @@ export class ArenaService {
           activePokemonId ?? undefined,
         );
         room.rankingRecorded = true;
-        const parsed = this.extractOutcomeSummary(outcome);
+        const parsed = this.settlement.extractOutcomeSummary(outcome);
         winnerNewTotalWins = parsed.winnerWins;
         mvpPokemonName = parsed.upgradedPokemonName ?? activePokemon?.name;
       } catch (error) {
@@ -1057,13 +1038,19 @@ export class ArenaService {
       }
     }
 
-    await this.applyVictoryRewards(room, reason, winnerTelegramId, loser?.telegramId ?? null, {
-      winnerNewTotalWins,
-      mvpPokemonName,
-      mvpCatchBoost: shouldRank && room.rankingRecorded ? 1 : 0,
-    });
+    await this.settlement.applyVictoryRewards(
+      room,
+      reason,
+      winnerTelegramId,
+      loser?.telegramId ?? null,
+      {
+        winnerNewTotalWins,
+        mvpPokemonName,
+        mvpCatchBoost: shouldRank && room.rankingRecorded ? 1 : 0,
+      },
+    );
 
-    await this.recordFinishedMatch(room, reason, winnerTelegramId);
+    await this.settlement.recordFinishedMatch(room, reason, winnerTelegramId);
 
     this.emit({ type: "finished", room });
 
@@ -1074,154 +1061,6 @@ export class ArenaService {
         this.logger.error("arena onFinished hook failed", { error, code: room.code });
       }
     }
-  }
-
-  private extractOutcomeSummary(outcome: unknown): {
-    winnerWins?: number | undefined;
-    upgradedPokemonName?: string | undefined;
-  } {
-    if (typeof outcome !== "object" || outcome === null) return {};
-    const record = outcome as {
-      winner?: { wins?: unknown } | null;
-      upgradedPokemon?: { name?: unknown; nickname?: unknown } | null;
-    };
-    const winnerWins = typeof record.winner?.wins === "number" ? record.winner.wins : undefined;
-    const upgradedPokemonName =
-      typeof record.upgradedPokemon?.nickname === "string" && record.upgradedPokemon.nickname
-        ? record.upgradedPokemon.nickname
-        : typeof record.upgradedPokemon?.name === "string"
-          ? record.upgradedPokemon.name
-          : undefined;
-    return { winnerWins, upgradedPokemonName };
-  }
-
-  private async recordFinishedMatch(
-    room: ArenaRoom,
-    reason: ArenaFinishReason,
-    winnerTelegramId: number | null,
-  ): Promise<void> {
-    if (!this.battleMatchDataSource) return;
-    const p1 = room.participants[0];
-    const p2 = room.participants[1];
-    if (!p1 || !p2) return;
-
-    const toSnapshot = (team: ArenaParticipant["team"]) =>
-      (team ?? []).map((mon) => ({
-        name: mon.name,
-        nickname: mon.nickname ?? null,
-        isShiny: Boolean(mon.isShiny),
-      }));
-
-    const winnerSide =
-      winnerTelegramId === null
-        ? null
-        : winnerTelegramId === p1.telegramId
-          ? "player1"
-          : winnerTelegramId === p2.telegramId
-            ? "player2"
-            : null;
-
-    try {
-      await this.battleMatchDataSource.recordMatch(
-        new BattleMatchEntity({
-          roomCode: room.code,
-          format: room.format,
-          isCpu: room.mode === "cpu",
-          player1TelegramId: BigInt(p1.telegramId),
-          player1Username: p1.username,
-          player1Team: toSnapshot(p1.team),
-          player2TelegramId: room.mode === "cpu" ? null : BigInt(p2.telegramId),
-          player2Username: p2.username,
-          player2Team: toSnapshot(p2.team),
-          winnerTelegramId:
-            winnerTelegramId !== null && (room.mode !== "cpu" || winnerTelegramId === p1.telegramId)
-              ? BigInt(winnerTelegramId)
-              : null,
-          winnerSide,
-          finishReason: reason,
-          turnsPlayed: room.state?.turnCount ?? 0,
-          finishedAt: new Date(room.updatedAt || this.now()),
-        }),
-      );
-    } catch (error) {
-      this.logger.error("arena battle match history insert failed", { error, code: room.code });
-    }
-  }
-
-  private async applyVictoryRewards(
-    room: ArenaRoom,
-    reason: ArenaFinishReason,
-    winnerTelegramId: number | null,
-    loserTelegramId: number | null,
-    meta: {
-      winnerNewTotalWins?: number | undefined;
-      mvpPokemonName?: string | undefined;
-      mvpCatchBoost: number;
-    },
-  ): Promise<void> {
-    if (room.rewardsEnabled === false) {
-      room.reward = null;
-      return;
-    }
-
-    const now = this.now();
-    const isDraw = winnerTelegramId === null;
-    const isCpuWinner = winnerTelegramId === CPU_TRAINER_TELEGRAM_ID;
-    const dailyKey =
-      winnerTelegramId !== null && !isCpuWinner
-        ? this.dailyRewardKey(winnerTelegramId, room.mode, now)
-        : null;
-    const dailyRewardsUsed = dailyKey ? (this.dailyRewardCounts.get(dailyKey) ?? 0) : 0;
-
-    const pairKey =
-      room.mode !== "cpu" && winnerTelegramId !== null && loserTelegramId !== null && !isCpuWinner
-        ? `${winnerTelegramId}:${loserTelegramId}`
-        : null;
-    const lastPairRewardAt = pairKey ? this.pairRewardCooldowns.get(pairKey) : undefined;
-    const pairOnCooldown =
-      lastPairRewardAt !== undefined && now - lastPairRewardAt < PVP_PAIR_COOLDOWN_MS;
-
-    const reward = calculateBattleReward({
-      mode: room.mode,
-      format: room.format,
-      finishReason: reason,
-      turnCount: room.state?.turnCount ?? 0,
-      isDraw,
-      isCpuWinner,
-      winnerNewTotalWins: meta.winnerNewTotalWins,
-      mvpPokemonName: meta.mvpPokemonName,
-      mvpCatchBoost: meta.mvpCatchBoost,
-      dailyRewardsUsed,
-      pairOnCooldown,
-    });
-
-    if (reward.granted && winnerTelegramId !== null && hasAnyBallReward(reward.balls)) {
-      try {
-        if (this.battleService.awardBattleBalls) {
-          await this.battleService.awardBattleBalls(winnerTelegramId, reward.balls);
-        }
-        if (dailyKey) {
-          this.dailyRewardCounts.set(dailyKey, dailyRewardsUsed + 1);
-        }
-        if (pairKey) {
-          this.pairRewardCooldowns.set(pairKey, now);
-        }
-      } catch (error) {
-        this.logger.error("arena reward payout failed", { error, code: room.code });
-        room.reward = null;
-        return;
-      }
-    }
-
-    room.reward = reward;
-  }
-
-  private utcDayKey(timestampMs: number): string {
-    return new Date(timestampMs).toISOString().slice(0, 10);
-  }
-
-  private dailyRewardKey(telegramId: number, mode: ArenaRoomMode, timestampMs: number): string {
-    return `${this.utcDayKey(timestampMs)}:${telegramId}:${rewardBucketForMode(mode)}`;
   }
 
   private transitionToFinished(
@@ -1292,24 +1131,8 @@ export class ArenaService {
       }
     }
 
-    for (const [format, queue] of this.quickMatchQueue) {
-      const fresh = queue.filter((entry) => now - entry.queuedAt < ARENA_QUEUE_TTL_MS);
-      if (fresh.length === 0) this.quickMatchQueue.delete(format);
-      else this.quickMatchQueue.set(format, fresh);
-    }
-
-    const todayPrefix = `${this.utcDayKey(now)}:`;
-    for (const key of this.dailyRewardCounts.keys()) {
-      if (!key.startsWith(todayPrefix)) {
-        this.dailyRewardCounts.delete(key);
-      }
-    }
-
-    for (const [pairKey, rewardedAt] of this.pairRewardCooldowns) {
-      if (now - rewardedAt >= PVP_PAIR_COOLDOWN_MS) {
-        this.pairRewardCooldowns.delete(pairKey);
-      }
-    }
+    this.quickMatch.sweep(now);
+    this.settlement.sweep(now);
 
     for (const [key, reactedAt] of this.spectatorReactionCooldowns) {
       if (now - reactedAt >= SPECTATOR_REACTION_COOLDOWN_MS) {

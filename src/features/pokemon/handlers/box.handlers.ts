@@ -4,6 +4,7 @@ import type { UserEntity } from "../../../domain/entities/users.entity.js";
 import type { AppContext } from "../../../presentation/data/types.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
 import { resolveLocale, t, type BotLocale } from "../../common/i18n.js";
+import { dismissMenuMessage } from "../../common/menuLifecycle.js";
 import {
   buildBatchReleasePlan,
   decodeBoxFilter,
@@ -75,6 +76,14 @@ export function registerBoxHandlers(
         text: t(locale, "pokemon.notYourStorageBox"),
         show_alert: true,
       });
+      return;
+    }
+
+    // When triggered from a text-only `/release batch` prompt (no photo), dismiss
+    // the prompt instead of attempting an invalid `editMessageMedia` call.
+    if (!ctx.callbackQuery.message?.photo) {
+      await ctx.answerCallbackQuery({ text: t(locale, "pokemon.releaseCancelledAlert") });
+      await dismissMenuMessage(ctx, t(locale, "pokemon.releaseCancelledMsg"));
       return;
     }
 

@@ -67,14 +67,16 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
     newName: string,
   ): Promise<TeamPresetEntity | null> {
     const cleanName = newName.trim();
-    const existing = await prisma.teamPreset.findFirst({ where: { id, userId } });
-    if (!existing) return null;
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.teamPreset.findFirst({ where: { id, userId } });
+      if (!existing) return null;
 
-    const updated = await prisma.teamPreset.update({
-      where: { id },
-      data: { name: cleanName, updatedAt: new Date() },
+      const updated = await tx.teamPreset.update({
+        where: { id },
+        data: { name: cleanName, updatedAt: new Date() },
+      });
+      return TeamPresetEntity.fromObject(updated);
     });
-    return TeamPresetEntity.fromObject(updated);
   }
 
   public async deletePreset(id: number, userId: number): Promise<boolean> {

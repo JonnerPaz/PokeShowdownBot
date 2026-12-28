@@ -130,14 +130,35 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
   }
 
   public async migrateChatId(oldChatId: bigint, newChatId: bigint): Promise<void> {
-    const existingNew = await prisma.groupChat.findUnique({ where: { chatId: newChatId } });
-    if (existingNew) {
-      await prisma.groupChat.deleteMany({ where: { chatId: oldChatId } });
-      return;
-    }
-    await prisma.groupChat.updateMany({
-      where: { chatId: oldChatId },
-      data: { chatId: newChatId },
+    await prisma.$transaction(async (tx) => {
+      const existingNew = await tx.groupChat.findUnique({ where: { chatId: newChatId } });
+      if (existingNew) {
+        await tx.groupChat.deleteMany({ where: { chatId: oldChatId } });
+      } else {
+        await tx.groupChat.updateMany({
+          where: { chatId: oldChatId },
+          data: { chatId: newChatId },
+        });
+      }
+
+      // Migrate GroupMember rows too, dropping any members already tracked
+      // under `newChatId` so the `(chatId, telegramId)` unique constraint holds.
+      const existingMembers = await tx.groupMember.findMany({
+        where: { chatId: newChatId },
+        select: { telegramId: true },
+      });
+      if (existingMembers.length > 0) {
+        await tx.groupMember.deleteMany({
+          where: {
+            chatId: oldChatId,
+            telegramId: { in: existingMembers.map((m) => m.telegramId) },
+          },
+        });
+      }
+      await tx.groupMember.updateMany({
+        where: { chatId: oldChatId },
+        data: { chatId: newChatId },
+      });
     });
   }
 

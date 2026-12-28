@@ -7,6 +7,7 @@ import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { MAX_PKMN_PARTY, MAX_USER_POKEMONS } from "../../domain/data/constants.js";
 import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
 import { prisma } from "../../data/postgres/index.js";
+import { hydratePokemonRow } from "./mappers.js";
 
 export class PokemonDataSourceImpl implements PokemonDataSource {
   async findUserPokemonByNameAndVariant(
@@ -23,15 +24,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     });
 
     if (!pokemon) return null;
-
-    const { nickname, ...pokemonData } = pokemon;
-    const pokemonSprites = JSON.parse(JSON.stringify(pokemon.sprites));
-
-    return PokemonEntity.fromObject({
-      ...pokemonData,
-      sprites: pokemonSprites,
-      ...(nickname && { nickname }),
-    });
+    return hydratePokemonRow(pokemon);
   }
 
   async updatePokemon(
@@ -43,12 +36,6 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     if (!pokemon.id) {
       throw new Error("Pokemon ID is required to update a pokemon");
     }
-
-    const dbPokemon = await prisma.pokemon.findUnique({
-      where: { id: pokemon.id },
-    });
-
-    if (!dbPokemon) throw new Error("Pokemon not found in db");
 
     const updateData: {
       name?: string;
@@ -78,31 +65,33 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
       updateData.isInParty = data.isInParty;
     }
 
+    // Only issue a read when no fields changed; otherwise update in a single
+    // round-trip and translate Prisma's P2025 (record not found) error.
     if (Object.keys(updateData).length === 0) {
-      const { nickname, ...pokemonData } = dbPokemon;
-      const sprites = JSON.parse(JSON.stringify(dbPokemon.sprites));
-      return PokemonEntity.fromObject({
-        ...pokemonData,
-        sprites,
-        ...(nickname && { nickname }),
+      const dbPokemon = await prisma.pokemon.findUnique({
+        where: { id: pokemon.id },
       });
+      if (!dbPokemon) throw new Error("Pokemon not found in db");
+      return hydratePokemonRow(dbPokemon);
     }
 
-    const updatedPokemon = await prisma.pokemon.update({
-      where: { id: dbPokemon.id },
-      data: updateData,
-    });
-
-    if (!updatedPokemon) throw new Error("Pokemon not found in db");
-
-    const { nickname, ...pokemonData } = updatedPokemon;
-    const sprites = JSON.parse(JSON.stringify(updatedPokemon.sprites));
-
-    return PokemonEntity.fromObject({
-      ...pokemonData,
-      sprites,
-      ...(nickname && { nickname }),
-    });
+    try {
+      const updatedPokemon = await prisma.pokemon.update({
+        where: { id: pokemon.id },
+        data: updateData,
+      });
+      return hydratePokemonRow(updatedPokemon);
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        (error as { code?: string }).code === "P2025"
+      ) {
+        throw new Error("Pokemon not found in db", { cause: error });
+      }
+      throw error;
+    }
   }
 
   async createPokemon(pokemon: PokemonEntity, user?: UserEntity): Promise<PokemonEntity> {
@@ -136,7 +125,9 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
         }
       }
 
-      const created = await tx.pokemon.create({
+      // Setting `userId` directly on insert establishes the User <-> Pokemon
+      // foreign key relation; no follow-up `user.update({ connect })` is needed.
+      return tx.pokemon.create({
         data: {
           name,
           types,
@@ -149,31 +140,9 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
           ...(user?.id && { userId: user.id }),
         },
       });
-
-      if (user?.id) {
-        await tx.user.update({
-          where: { id: user.id },
-          data: {
-            pokemons: {
-              connect: {
-                id: created.id,
-              },
-            },
-          },
-        });
-      }
-
-      return created;
     });
 
-    const { nickname: createdNickname, ...createdPokemonData } = createdPokemon;
-    const pokemonSprites = JSON.parse(JSON.stringify(createdPokemon.sprites));
-
-    return PokemonEntity.fromObject({
-      ...createdPokemonData,
-      sprites: pokemonSprites,
-      ...(createdNickname && { nickname: createdNickname }),
-    });
+    return hydratePokemonRow(createdPokemon);
   }
 
   async deletePokemon(target: PokemonEntity | number, userId?: number): Promise<boolean> {
@@ -507,13 +476,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
       });
     });
 
-    const { nickname: updatedNickname, ...updatedData } = updated;
-    const sprites = JSON.parse(JSON.stringify(updated.sprites));
-    return PokemonEntity.fromObject({
-      ...updatedData,
-      sprites,
-      ...(updatedNickname && { nickname: updatedNickname }),
-    });
+    return hydratePokemonRow(updated);
   }
 
   async swapPokemonPartyStatus(
@@ -522,14 +485,17 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     userId?: number,
   ): Promise<void> {
     await prisma.$transaction(async (tx) => {
-      const boxPokemon = await tx.pokemon.findFirst({
-        where: { id: boxPokemonId, ...(userId !== undefined ? { userId } : {}) },
+      // Fetch both swap participants in a single indexed query, then flip both
+      // `isInParty` flags concurrently inside the transaction.
+      const rows = await tx.pokemon.findMany({
+        where: {
+          id: { in: [boxPokemonId, partyPokemonId] },
+          ...(userId !== undefined ? { userId } : {}),
+        },
         select: { id: true, userId: true, isInParty: true },
       });
-      const partyPokemon = await tx.pokemon.findFirst({
-        where: { id: partyPokemonId, ...(userId !== undefined ? { userId } : {}) },
-        select: { id: true, userId: true, isInParty: true },
-      });
+      const boxPokemon = rows.find((row) => row.id === boxPokemonId);
+      const partyPokemon = rows.find((row) => row.id === partyPokemonId);
 
       if (!boxPokemon || !partyPokemon) {
         throw new Error("Pokemon not found for swap");
@@ -541,14 +507,16 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
         throw new Error("Invalid party status for swap");
       }
 
-      await tx.pokemon.update({
-        where: { id: boxPokemonId },
-        data: { isInParty: true },
-      });
-      await tx.pokemon.update({
-        where: { id: partyPokemonId },
-        data: { isInParty: false },
-      });
+      await Promise.all([
+        tx.pokemon.update({
+          where: { id: boxPokemonId },
+          data: { isInParty: true },
+        }),
+        tx.pokemon.update({
+          where: { id: partyPokemonId },
+          data: { isInParty: false },
+        }),
+      ]);
     });
   }
 

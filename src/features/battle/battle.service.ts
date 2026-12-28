@@ -71,8 +71,10 @@ export class BattleService {
     loser: UserEntity | null;
     upgradedPokemon: PokemonEntity | null;
   }> {
-    const winner = await this.userDataSource.findUserByTelegramId(winnerTelegramId);
-    const loser = await this.userDataSource.findUserByTelegramId(loserTelegramId);
+    const [winner, loser] = await Promise.all([
+      this.userDataSource.findUserByTelegramId(winnerTelegramId),
+      this.userDataSource.findUserByTelegramId(loserTelegramId),
+    ]);
 
     let updatedWinner: UserEntity | null = null;
     let updatedLoser: UserEntity | null = null;

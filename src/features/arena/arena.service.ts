@@ -699,9 +699,19 @@ export class ArenaService {
     }
 
     const events = await this.resolvePendingPhase(room, isForcedSwitchPhase);
+    const cpuSwitchEvents = await this.resolveCpuForcedSwitches(room);
+    events.push(...cpuSwitchEvents);
 
-    // If only the CPU fainted after the round, resolve the CPU's forced switch immediately.
-    if (
+    return { room, resolved: true, events };
+  }
+
+  /**
+   * Loops until the CPU has no pending forced switch (e.g. if a switch-in
+   * faints immediately to Stealth Rock/Spikes), preventing 90s soft-locks.
+   */
+  private async resolveCpuForcedSwitches(room: ArenaRoom): Promise<BattleEvent[]> {
+    const switchEvents: BattleEvent[] = [];
+    while (
       room.mode === "cpu" &&
       room.status === "battle" &&
       room.state &&
@@ -712,11 +722,10 @@ export class ArenaService {
         CPU_TRAINER_TELEGRAM_ID,
         chooseCpuAction(room.state, CPU_TRAINER_TELEGRAM_ID, this.rng),
       );
-      const switchEvents = await this.resolvePendingPhase(room, true);
-      events.push(...switchEvents);
+      const nextEvents = await this.resolvePendingPhase(room, true);
+      switchEvents.push(...nextEvents);
     }
-
-    return { room, resolved: true, events };
+    return switchEvents;
   }
 
   private validateRoundAction(trainer: TrainerBattleProfile, action: BattleAction): void {
@@ -928,12 +937,16 @@ export class ArenaService {
       .map((id) => room.participants.find((p) => p.telegramId === id))
       .filter((p): p is ArenaParticipant => p !== undefined);
 
-    for (const missing of missingParticipants) {
+    // Never penalize the CPU trainer for timeouts; its action is computed lazily.
+    const humanMissing = missingParticipants.filter(
+      (p) => p.telegramId !== CPU_TRAINER_TELEGRAM_ID,
+    );
+    for (const missing of humanMissing) {
       missing.consecutiveMisses += 1;
     }
     room.updatedAt = this.now();
 
-    const abandoned = missingParticipants.filter((p) => p.consecutiveMisses >= 2);
+    const abandoned = humanMissing.filter((p) => p.consecutiveMisses >= 2);
     if (abandoned.length > 0) {
       const presentWinner =
         abandoned.length === 1
@@ -967,8 +980,16 @@ export class ArenaService {
       return;
     }
 
-    // Fill default action for timed-out trainer(s) and resolve the phase.
+    // Fill actions for timed-out human(s) and compute the CPU's action if needed.
     for (const missing of missingParticipants) {
+      if (missing.telegramId === CPU_TRAINER_TELEGRAM_ID) {
+        room.pendingActions.set(
+          CPU_TRAINER_TELEGRAM_ID,
+          chooseCpuAction(state, CPU_TRAINER_TELEGRAM_ID, this.rng),
+        );
+        continue;
+      }
+
       const trainer = this.trainerProfileOf(state, missing.telegramId);
       if (!trainer) continue;
 
@@ -990,6 +1011,7 @@ export class ArenaService {
     }
 
     await this.resolvePendingPhase(room, isForcedSwitchPhase);
+    await this.resolveCpuForcedSwitches(room);
   }
 
   private async finishBattle(

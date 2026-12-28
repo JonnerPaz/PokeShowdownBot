@@ -15,6 +15,12 @@ export interface AuthMiddlewareOptions {
 export interface AuthenticatedLocals {
   telegramId: number;
   user: UserEntity;
+  /**
+   * Lazily loads the trainer's full `UserEntity` including their `pokemons`
+   * collection. Memoized per request so routes that only need identity/stats
+   * never pay for joining up to 100 Pokémon rows.
+   */
+  loadFullUser: () => Promise<UserEntity>;
 }
 
 /**
@@ -47,15 +53,28 @@ export function requireTelegramUser(options: AuthMiddlewareOptions): RequestHand
       return;
     }
 
-    const user = await options.userDataSource.findUserByTelegramId(telegramId);
+    // Load lightweight user metadata for auth; routes that actually need the
+    // Pokémon collection call `res.locals.loadFullUser()` on demand.
+    const user = await options.userDataSource.findUserByTelegramId(telegramId, {
+      includePokemons: false,
+    });
     if (!user) {
       sendApiError(res, 404, "user_not_registered", "Start the bot in Telegram first");
       return;
     }
 
+    let fullUserPromise: Promise<UserEntity> | null = null;
     const locals = res.locals as AuthenticatedLocals;
     locals.telegramId = telegramId;
     locals.user = user;
+    locals.loadFullUser = () => {
+      if (!fullUserPromise) {
+        fullUserPromise = options.userDataSource
+          .findUserByTelegramId(telegramId, { includePokemons: true })
+          .then((full) => full ?? user);
+      }
+      return fullUserPromise;
+    };
     next();
   };
 }

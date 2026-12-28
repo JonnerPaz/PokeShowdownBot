@@ -77,13 +77,14 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
   router.post(
     "/",
     createRoomLimiter,
-    route((req, res) => {
-      const { user, telegramId } = localsOf(res);
+    route(async (req, res) => {
+      const { telegramId, loadFullUser } = localsOf(res);
       const rawFormat = bodyOf(req).format;
       if (rawFormat !== undefined && !isBattleFormat(rawFormat)) {
         sendApiError(res, 400, "invalid_format", "format must be 3v3 or 6v6");
         return;
       }
+      const user = await loadFullUser();
       const room = arena.createRoom(user, null, rawFormat ?? "3v3");
       roomAudit?.recordRoomCreate(telegramId, user.username, room.code);
       res.status(201).json({ room: serializeRoom(room) });
@@ -94,13 +95,14 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
   router.post(
     "/cpu",
     createRoomLimiter,
-    route((req, res) => {
-      const { user, telegramId } = localsOf(res);
+    route(async (req, res) => {
+      const { telegramId, loadFullUser } = localsOf(res);
       const rawFormat = bodyOf(req).format;
       if (rawFormat !== undefined && !isBattleFormat(rawFormat)) {
         sendApiError(res, 400, "invalid_format", "format must be 3v3 or 6v6");
         return;
       }
+      const user = await loadFullUser();
       const room = arena.createCpuRoom(user, rawFormat ?? "3v3");
       roomAudit?.recordRoomCreate(telegramId, user.username, room.code);
       res.status(201).json({ room: serializeRoom(room) });
@@ -109,13 +111,13 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
 
   router.post(
     "/quick-match",
-    route((req, res) => {
-      const { user } = localsOf(res);
+    route(async (req, res) => {
       const rawFormat = bodyOf(req).format;
       if (rawFormat !== undefined && !isBattleFormat(rawFormat)) {
         sendApiError(res, 400, "invalid_format", "format must be 3v3 or 6v6");
         return;
       }
+      const user = await localsOf(res).loadFullUser();
       const result = arena.joinQuickMatch(user, rawFormat ?? "3v3");
       if (result.status === "matched") {
         res.status(200).json({ status: "matched", room: serializeRoom(result.room) });
@@ -155,8 +157,9 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
 
   router.post(
     "/:code/join",
-    route((req, res) => {
-      const room = arena.joinRoom(codeOf(req), localsOf(res).user);
+    route(async (req, res) => {
+      const user = await localsOf(res).loadFullUser();
+      const room = arena.joinRoom(codeOf(req), user);
       res.status(200).json({ room: serializeRoom(room) });
     }),
   );
@@ -193,7 +196,8 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
         return;
       }
 
-      const room = await arena.pickTeam(codeOf(req), localsOf(res).user, pokemonIds);
+      const user = await localsOf(res).loadFullUser();
+      const room = await arena.pickTeam(codeOf(req), user, pokemonIds);
       res.status(200).json({ room: serializeRoom(room) });
     }),
   );
@@ -231,8 +235,9 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
 
   router.post(
     "/:code/rematch",
-    route((req, res) => {
-      const room = arena.requestRematch(codeOf(req), localsOf(res).user);
+    route(async (req, res) => {
+      const user = await localsOf(res).loadFullUser();
+      const room = arena.requestRematch(codeOf(req), user);
       res.status(200).json({ room: serializeRoom(room) });
     }),
   );

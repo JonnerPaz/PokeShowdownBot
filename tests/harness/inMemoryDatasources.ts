@@ -7,6 +7,7 @@ import type {
 import type {
   DailyClaimParams,
   ExchangeBallsParams,
+  FindUserOptions,
   PurchaseShopItemParams,
   UserDataSource,
   UserItemField,
@@ -43,10 +44,34 @@ export class InMemoryUserDataSource implements UserDataSource {
   public groupMembers = new Map<bigint, Set<bigint>>();
   private nextUserId = 1;
 
-  public async findUserByTelegramId(telegramId: number | bigint): Promise<UserEntity | null> {
+  public async findUserByTelegramId(
+    telegramId: number | bigint,
+    options?: FindUserOptions,
+  ): Promise<UserEntity | null> {
     const targetBigInt = BigInt(telegramId);
     for (const user of this.users.values()) {
       if (user.telegramId !== null && BigInt(user.telegramId) === targetBigInt) {
+        if (options?.includePokemons === false) {
+          return new UserEntity({
+            id: user.id,
+            telegramId: user.telegramId,
+            username: user.username,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt,
+            pokemons: [],
+            pokeballs: user.pokeballs,
+            greatballs: user.greatballs,
+            ultraballs: user.ultraballs,
+            masterballs: user.masterballs,
+            rareCandies: user.rareCandies,
+            incenses: user.incenses,
+            lastDailyAt: user.lastDailyAt,
+            dailyStreak: user.dailyStreak,
+            wins: user.wins,
+            losses: user.losses,
+            buddyPokemonId: user.buddyPokemonId,
+          });
+        }
         return user;
       }
     }

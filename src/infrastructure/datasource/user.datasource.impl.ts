@@ -2,6 +2,7 @@ import { prisma } from "../../data/postgres/index.js";
 import {
   type DailyClaimParams,
   type ExchangeBallsParams,
+  type FindUserOptions,
   type PurchaseShopItemParams,
   type ShopRewardField,
   UserDataSource,
@@ -15,46 +16,31 @@ import {
   type BallUserField,
 } from "../../domain/items/ballTypes.js";
 import { normalizeTelegramUsername } from "../../features/common/stringHelper.js";
+import { hydratePokemonRow, type PrismaPokemonRow } from "./mappers.js";
+
+interface PrismaUserRow {
+  id: number;
+  telegramId: bigint | null;
+  username: string;
+  createdAt: Date;
+  updatedAt: Date;
+  pokeballs: number;
+  greatballs: number;
+  ultraballs: number;
+  masterballs: number;
+  rareCandies: number;
+  incenses: number;
+  lastDailyAt: Date | null;
+  dailyStreak: number;
+  wins: number;
+  losses: number;
+  buddyPokemonId: number | null;
+  pokemons?: PrismaPokemonRow[];
+}
 
 export class UserDataSourceImpl implements UserDataSource {
-  private hydrateUser(user: {
-    id: number;
-    telegramId: bigint | null;
-    username: string;
-    createdAt: Date;
-    updatedAt: Date;
-    pokeballs: number;
-    greatballs: number;
-    ultraballs: number;
-    masterballs: number;
-    rareCandies: number;
-    incenses: number;
-    lastDailyAt: Date | null;
-    dailyStreak: number;
-    wins: number;
-    losses: number;
-    buddyPokemonId: number | null;
-    pokemons: Array<{
-      id: number;
-      name: string;
-      types: string[];
-      ability: string;
-      sprites: unknown;
-      isShiny: boolean;
-      timesCaught: number;
-      nickname: string | null;
-      isInParty: boolean;
-    }>;
-  }): UserEntity {
-    const pokemons = user.pokemons.map((pokemon) => {
-      const { nickname, ...pokemonData } = pokemon;
-      const sprites = JSON.parse(JSON.stringify(pokemon.sprites));
-      return PokemonEntity.fromObject({
-        ...pokemonData,
-        sprites,
-        ...(nickname && { nickname }),
-      });
-    });
+  private hydrateUser(user: PrismaUserRow): UserEntity {
+    const pokemons = (user.pokemons ?? []).map((pokemon) => hydratePokemonRow(pokemon));
 
     return new UserEntity({
       ...user,
@@ -63,11 +49,54 @@ export class UserDataSourceImpl implements UserDataSource {
     });
   }
 
-  public async findUserByTelegramId(telegramId: number | bigint): Promise<UserEntity | null> {
-    const user = await prisma.user.findUnique({
-      where: { telegramId: BigInt(telegramId) },
-      include: { pokemons: { orderBy: { id: "asc" } } },
+  /**
+   * Hydrates leaderboard rows while loading at most one buddy Pokémon per user
+   * instead of eagerly joining every trainer's full 100-Pokémon collection.
+   */
+  private async hydrateLeaderboardUsers(users: PrismaUserRow[]): Promise<UserEntity[]> {
+    const buddyIds = Array.from(
+      new Set(
+        users
+          .map((u) => u.buddyPokemonId)
+          .filter((id): id is number => typeof id === "number" && id > 0),
+      ),
+    );
+
+    const buddyById = new Map<number, PrismaPokemonRow>();
+    if (buddyIds.length > 0) {
+      const buddies = await prisma.pokemon.findMany({
+        where: { id: { in: buddyIds } },
+      });
+      for (const buddy of buddies) {
+        buddyById.set(buddy.id, buddy);
+      }
+    }
+
+    return users.map((user) => {
+      const buddy = user.buddyPokemonId !== null ? buddyById.get(user.buddyPokemonId) : undefined;
+      return this.hydrateUser({
+        ...user,
+        pokemons: buddy ? [buddy] : [],
+      });
     });
+  }
+
+  public async findUserByTelegramId(
+    telegramId: number | bigint,
+    options?: FindUserOptions,
+  ): Promise<UserEntity | null> {
+    const includePokemons = options?.includePokemons ?? true;
+
+    // Skip joining up to 100 Pokemon rows + JSON sprites when callers only need
+    // trainer identity/stats (e.g. Mini App auth middleware on hot battle routes).
+    const user = includePokemons
+      ? await prisma.user.findUnique({
+          where: { telegramId: BigInt(telegramId) },
+          include: { pokemons: { orderBy: { id: "asc" } } },
+        })
+      : await prisma.user.findUnique({
+          where: { telegramId: BigInt(telegramId) },
+        });
 
     if (!user) return null;
     return this.hydrateUser(user);
@@ -191,7 +220,9 @@ export class UserDataSourceImpl implements UserDataSource {
     }
 
     const field = getBallUserField(ballType);
-    const result = await prisma.user.updateMany({
+    // Use `updateManyAndReturn` to atomically decrement and return the updated
+    // inventory in a single round-trip without re-fetching the Pokemon collection.
+    const [updated] = await prisma.user.updateManyAndReturn({
       where: {
         telegramId: BigInt(user.telegramId),
         [field]: { gt: 0 },
@@ -202,11 +233,11 @@ export class UserDataSourceImpl implements UserDataSource {
       },
     });
 
-    if (result.count === 0) {
+    if (!updated) {
       return null;
     }
 
-    return this.findUserByTelegramId(user.telegramId);
+    return this.hydrateUser(updated);
   }
 
   public async addBalls(
@@ -315,19 +346,19 @@ export class UserDataSourceImpl implements UserDataSource {
       data[field] = delta > 0 ? { increment: delta } : { decrement: -delta };
     }
 
-    const result = await prisma.user.updateMany({ where, data });
-    if (result.count === 0) {
+    const [updated] = await prisma.user.updateManyAndReturn({ where, data });
+    if (!updated) {
       return null;
     }
 
-    return this.findUserByTelegramId(telegramId);
+    return this.hydrateUser(updated);
   }
 
   public async consumeItem(
     telegramId: number | bigint,
     itemField: UserItemField,
   ): Promise<UserEntity | null> {
-    const result = await prisma.user.updateMany({
+    const [updated] = await prisma.user.updateManyAndReturn({
       where: {
         telegramId: BigInt(telegramId),
         [itemField]: { gt: 0 },
@@ -338,11 +369,11 @@ export class UserDataSourceImpl implements UserDataSource {
       },
     });
 
-    if (result.count === 0) {
+    if (!updated) {
       return null;
     }
 
-    return this.findUserByTelegramId(telegramId);
+    return this.hydrateUser(updated);
   }
 
   public async touchGroupMember(
@@ -374,10 +405,9 @@ export class UserDataSourceImpl implements UserDataSource {
       },
       orderBy: [{ wins: "desc" }, { losses: "asc" }],
       take: limit,
-      include: { pokemons: { orderBy: { id: "asc" } } },
     });
 
-    return users.map((user) => this.hydrateUser(user));
+    return this.hydrateLeaderboardUsers(users);
   }
 
   public async getLeaderboard(limit: number = 10): Promise<UserEntity[]> {
@@ -387,10 +417,9 @@ export class UserDataSourceImpl implements UserDataSource {
       },
       orderBy: [{ wins: "desc" }, { losses: "asc" }],
       take: limit,
-      include: { pokemons: { orderBy: { id: "asc" } } },
     });
 
-    return users.map((user) => this.hydrateUser(user));
+    return this.hydrateLeaderboardUsers(users);
   }
 
   public async countUsers(): Promise<number> {

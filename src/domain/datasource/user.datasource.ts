@@ -30,8 +30,20 @@ export interface DailyClaimParams {
   };
 }
 
+export interface FindUserOptions {
+  /**
+   * Whether to eagerly join and hydrate the user's `pokemons` collection.
+   * Defaults to `true` for backward compatibility; pass `false` on hot paths
+   * (such as API auth middleware) that only inspect trainer metadata.
+   */
+  includePokemons?: boolean | undefined;
+}
+
 export abstract class UserDataSource {
-  abstract findUserByTelegramId(telegramId: number | bigint): Promise<UserEntity | null>;
+  abstract findUserByTelegramId(
+    telegramId: number | bigint,
+    options?: FindUserOptions,
+  ): Promise<UserEntity | null>;
   abstract findUserByUsername(username: string): Promise<UserEntity | null>;
   abstract createUser(user: UserEntity): Promise<UserEntity>;
   abstract updateUser(user: UserEntity, data: Partial<UserEntity>): Promise<UserEntity>;

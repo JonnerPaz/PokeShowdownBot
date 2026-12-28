@@ -23,9 +23,14 @@ export interface MeRouterOptions {
 export function createMeRouter(options: MeRouterOptions = {}): Router {
   const router = Router();
 
-  router.get("/me", (_req, res) => {
-    const { user } = res.locals as AuthenticatedLocals;
-    res.status(200).json(serializeProfile(user, options.botUsername ?? null));
+  router.get("/me", async (_req, res, next) => {
+    try {
+      const { loadFullUser } = res.locals as AuthenticatedLocals;
+      const user = await loadFullUser();
+      res.status(200).json(serializeProfile(user, options.botUsername ?? null));
+    } catch (error) {
+      next(error);
+    }
   });
 
   router.get("/me/matches", async (req, res, next) => {
@@ -67,7 +72,8 @@ export function createMeRouter(options: MeRouterOptions = {}): Router {
 
   router.post("/me/presets", async (req, res, next) => {
     try {
-      const { user } = res.locals as AuthenticatedLocals;
+      const { loadFullUser } = res.locals as AuthenticatedLocals;
+      const user = await loadFullUser();
       if (!options.teamPresetDataSource || user.id === null) {
         sendApiError(res, 503, "presets_unavailable", "Team presets are unavailable.");
         return;

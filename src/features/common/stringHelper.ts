@@ -1,4 +1,13 @@
 /**
+ * Escapes HTML special characters for Telegram HTML parse_mode.
+ * Reserved characters: &, <, >
+ */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * @deprecated Use `escapeHtml` with `parse_mode: "HTML"` instead.
  * Escapes special Markdown characters in raw text for Telegram legacy Markdown format.
  * Reserved characters: _, *, `, [, \
  */

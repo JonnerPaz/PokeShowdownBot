@@ -65,6 +65,43 @@ export class MockTelegramClient {
         timestamp: Date.now(),
       });
 
+      const mediaCaption =
+        payload.media && typeof payload.media === "object" && "caption" in payload.media
+          ? (payload.media as { caption?: unknown; parse_mode?: unknown })
+          : null;
+      const effectiveParseMode =
+        typeof payload.parse_mode === "string"
+          ? payload.parse_mode
+          : typeof mediaCaption?.parse_mode === "string"
+            ? mediaCaption.parse_mode
+            : null;
+      const effectiveText =
+        typeof payload.text === "string"
+          ? payload.text
+          : typeof payload.caption === "string"
+            ? payload.caption
+            : typeof mediaCaption?.caption === "string"
+              ? mediaCaption.caption
+              : null;
+
+      if (effectiveParseMode === "HTML" && effectiveText !== null) {
+        const htmlError = validateTelegramHtml(effectiveText);
+        if (htmlError) {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error_code: 400,
+              description: `Bad Request: can't parse entities: ${htmlError}`,
+              parameters: {},
+            }),
+            {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+      }
+
       if (payload.parse_mode === "Markdown") {
         const textToCheck =
           typeof payload.text === "string"
@@ -356,4 +393,70 @@ export class MockTelegramClient {
   public clear(): void {
     this.calls = [];
   }
+}
+
+const TELEGRAM_HTML_TAGS = new Set([
+  "b",
+  "strong",
+  "i",
+  "em",
+  "u",
+  "ins",
+  "s",
+  "strike",
+  "del",
+  "span",
+  "tg-spoiler",
+  "a",
+  "code",
+  "pre",
+  "blockquote",
+]);
+
+/**
+ * Validates Telegram Bot API HTML formatting: verifies that every `<` starts a
+ * supported opening or closing tag and that all tags are properly nested/closed.
+ * Returns an error description string on failure, or `null` when valid.
+ */
+export function validateTelegramHtml(text: string): string | null {
+  const stack: string[] = [];
+  let i = 0;
+
+  while (i < text.length) {
+    if (text[i] !== "<") {
+      i++;
+      continue;
+    }
+
+    const closeIdx = text.indexOf(">", i + 1);
+    if (closeIdx === -1) {
+      return `unescaped '<' at offset ${i}`;
+    }
+
+    const rawTag = text.slice(i + 1, closeIdx).trim();
+    const isClosing = rawTag.startsWith("/");
+    const tagBody = isClosing ? rawTag.slice(1).trim() : rawTag;
+    const tagName = tagBody.split(/\s+/)[0]?.toLowerCase() ?? "";
+
+    if (!TELEGRAM_HTML_TAGS.has(tagName)) {
+      return `unsupported or unescaped tag '<${rawTag}>'`;
+    }
+
+    if (isClosing) {
+      const top = stack.pop();
+      if (top !== tagName) {
+        return `mismatched closing tag '</${tagName}>' (expected '</${top ?? "none"}>')`;
+      }
+    } else {
+      stack.push(tagName);
+    }
+
+    i = closeIdx + 1;
+  }
+
+  if (stack.length > 0) {
+    return `unclosed tag '<${stack[stack.length - 1]}>'`;
+  }
+
+  return null;
 }

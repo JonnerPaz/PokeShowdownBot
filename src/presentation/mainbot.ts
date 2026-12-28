@@ -13,7 +13,7 @@ import type { ArenaService } from "../features/arena/arena.service.js";
 import { createAuthFeature } from "../features/auth/auth.feature.js";
 import { createBattleFeature, formatArenaBattleResult } from "../features/battle/battle.feature.js";
 import type { BattleService } from "../features/battle/battle.service.js";
-import { resolveLocale, t } from "../features/common/i18n.js";
+import { t } from "../features/common/i18n.js";
 import { logError, logInfo, logWarn } from "../features/common/logger.js";
 import type { DonationConfig } from "../features/donate/donate.config.js";
 import { createDonateFeature } from "../features/donate/donate.feature.js";
@@ -26,18 +26,8 @@ import { createProfileFeature } from "../features/profile/profile.feature.js";
 import { createSettingsFeature } from "../features/settings/settings.feature.js";
 import { createSystemFeature } from "../features/system/system.feature.js";
 import { createTournamentFeature } from "../features/tournament/tournament.feature.js";
-import {
-  formatChampionAnnouncement,
-  formatMatchFinishedGroup,
-  formatMatchReadyDm,
-  formatMatchReadyGroup,
-  formatPlayerUpNextDm,
-  formatTournamentBracket,
-} from "../features/tournament/tournament.format.js";
-import {
-  createMatchDmKeyboard,
-  createMatchReadyKeyboard,
-} from "../features/tournament/tournament.keyboards.js";
+import { createGroupHydrationMiddleware, createRateLimitMiddleware } from "./botMiddleware.js";
+import { wireTournamentCallbacks } from "./tournamentWiring.js";
 import type { TournamentService } from "../features/tournament/tournament.service.js";
 import { getCommandRegistrations } from "./controllers/commands.js";
 import type { AppContext } from "./data/types.js";
@@ -126,193 +116,16 @@ export class MainBot {
     });
     this.deps = deps;
 
-    // Hydrate cached per-group settings & group locale override for both normal
-    // updates and grammY conversation replays, and record active group members.
-    const memberSeenAt = new Map<string, number>();
-    const MEMBER_TOUCH_THROTTLE_MS = 5 * 60 * 1000;
-    const hydrateGroupSettings = async (ctx: AppContext, next: () => Promise<void>) => {
-      if (ctx.chat && (ctx.chat.type === "group" || ctx.chat.type === "supergroup")) {
-        try {
-          const settings = await deps.groupSettingsService.getSettings(BigInt(ctx.chat.id));
-          ctx.groupSettings = settings;
-          if (settings.language === "en" || settings.language === "es") {
-            ctx.groupLocale = settings.language;
-          }
-        } catch (err) {
-          logError("bot.group_settings.hydrate_failed", { chatId: ctx.chat.id, error: err });
-        }
-
-        if (ctx.from?.id) {
-          const key = `${ctx.chat.id}:${ctx.from.id}`;
-          const now = Date.now();
-          const last = memberSeenAt.get(key) ?? 0;
-          if (now - last >= MEMBER_TOUCH_THROTTLE_MS) {
-            memberSeenAt.set(key, now);
-            if (memberSeenAt.size > 5000) {
-              memberSeenAt.clear();
-            }
-            void deps.userDataSource
-              .touchGroupMember(BigInt(ctx.chat.id), BigInt(ctx.from.id), new Date(now))
-              .catch(() => {});
-          }
-        }
-      }
-      await next();
-    };
-
+    const hydrateGroupSettings = createGroupHydrationMiddleware(deps);
     this.bot.use(hydrateGroupSettings);
-
-    // Global per-user rate limiting for commands and inline callbacks to protect
-    // Supabase, PokeAPI, and Telegram API throughput from flood/spam bursts.
-    const HEAVY_COMMANDS = new Set([
-      "pokedex",
-      "pokemonsummary",
-      "resumen_pokemon",
-      "evolve",
-      "evolucionar",
-      "battle",
-      "batalla",
-      "shiny",
-      "brillante",
-    ]);
-    this.bot.use(async (ctx, next) => {
-      const userId = ctx.from?.id;
-      if (!userId) {
-        await next();
-        return;
-      }
-
-      if (ctx.callbackQuery) {
-        const result = deps.rateLimiter.consume(userId, "callback");
-        if (!result.allowed) {
-          const locale = resolveLocale(ctx);
-          deps.metrics.recordEvent("ratelimit.callback");
-          await ctx
-            .answerCallbackQuery({
-              text: t(locale, "common.rateLimitedCallback", { seconds: result.retryAfterSec }),
-              show_alert: true,
-            })
-            .catch(() => {});
-          return;
-        }
-      } else if (ctx.message?.text?.startsWith("/")) {
-        const rawCmd = ctx.message.text.trim().slice(1).split(/[\s@]/)[0]?.toLowerCase() ?? "";
-        const cmdResult = deps.rateLimiter.consume(userId, "command");
-        const heavyResult =
-          cmdResult.allowed && HEAVY_COMMANDS.has(rawCmd)
-            ? deps.rateLimiter.consume(userId, "heavy_command")
-            : cmdResult;
-        if (!heavyResult.allowed) {
-          const locale = resolveLocale(ctx);
-          deps.metrics.recordEvent("ratelimit.command");
-          if (deps.rateLimiter.consume(userId, "rl_notice").allowed) {
-            await ctx
-              .reply(t(locale, "common.rateLimitedCommand", { seconds: heavyResult.retryAfterSec }))
-              .catch(() => {});
-          }
-          return;
-        }
-      }
-
-      await next();
-    });
+    this.bot.use(createRateLimitMiddleware(deps));
 
     // Setup core services
     this.bot.use(commands());
     this.bot.use(conversations({ plugins: [hydrateGroupSettings] }));
 
     if (deps.tournamentService) {
-      deps.tournamentService.setCallbacks({
-        onTournamentStarted: async (tournament) => {
-          await this.bot.api
-            .sendMessage(tournament.chatId, formatTournamentBracket(tournament), {
-              parse_mode: "Markdown",
-            })
-            .catch(() => {});
-        },
-        onRegistrationExpired: async (tournament) => {
-          await this.bot.api
-            .sendMessage(
-              tournament.chatId,
-              t(tournament.locale, "tournament.registrationExpired", { id: tournament.id }),
-              { parse_mode: "Markdown" },
-            )
-            .catch(() => {});
-        },
-        onMatchReady: async (tournament, match) => {
-          if (!match.arenaRoomCode || match.playerAId === null || match.playerBId === null) return;
-          const botUsername = this.bot.botInfo.username;
-          const playerA = tournament.players.find((p) => p.telegramId === match.playerAId);
-          const playerB = tournament.players.find((p) => p.telegramId === match.playerBId);
-          const localeA = playerA?.locale ?? tournament.locale;
-          const localeB = playerB?.locale ?? tournament.locale;
-          await this.bot.api
-            .sendMessage(tournament.chatId, formatMatchReadyGroup(tournament, match), {
-              parse_mode: "Markdown",
-              reply_markup: createMatchReadyKeyboard(
-                botUsername,
-                match.arenaRoomCode,
-                tournament,
-                match,
-              ),
-            })
-            .catch(() => {});
-          await this.bot.api
-            .sendMessage(
-              match.playerAId,
-              formatMatchReadyDm(tournament, match, match.playerBId, localeA),
-              {
-                parse_mode: "Markdown",
-                reply_markup: createMatchDmKeyboard(botUsername, match.arenaRoomCode, localeA),
-              },
-            )
-            .catch(() => {});
-          await this.bot.api
-            .sendMessage(
-              match.playerBId,
-              formatMatchReadyDm(tournament, match, match.playerAId, localeB),
-              {
-                parse_mode: "Markdown",
-                reply_markup: createMatchDmKeyboard(botUsername, match.arenaRoomCode, localeB),
-              },
-            )
-            .catch(() => {});
-        },
-        onMatchTimeoutNeedsAdmin: async (tournament, match) => {
-          await this.bot.api
-            .sendMessage(
-              tournament.chatId,
-              t(tournament.locale, "tournament.checkInTimeoutAdmin", {
-                code: match.arenaRoomCode ?? match.id,
-              }),
-              { parse_mode: "Markdown" },
-            )
-            .catch(() => {});
-        },
-        onMatchFinished: async (tournament, match) => {
-          await this.bot.api
-            .sendMessage(tournament.chatId, formatMatchFinishedGroup(tournament, match), {
-              parse_mode: "Markdown",
-            })
-            .catch(() => {});
-        },
-        onPlayerUpNext: async (tournament, winnerId, nextRoundIndex) => {
-          const winner = tournament.players.find((p) => p.telegramId === winnerId);
-          const winnerLocale = winner?.locale ?? tournament.locale;
-          await this.bot.api
-            .sendMessage(winnerId, formatPlayerUpNextDm(tournament, nextRoundIndex, winnerLocale), {
-              parse_mode: "Markdown",
-            })
-            .catch(() => {});
-        },
-        onChampion: async (tournament) => {
-          await this.bot.api
-            .sendMessage(tournament.chatId, formatChampionAnnouncement(tournament), {
-              parse_mode: "Markdown",
-            })
-            .catch(() => {});
-        },
-      });
+      wireTournamentCallbacks(this.bot, deps.tournamentService);
     }
 
     this.setupObservabilityMiddleware();

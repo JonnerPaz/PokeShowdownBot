@@ -397,6 +397,7 @@ export class ArenaService {
       participant.team = locked.team;
     }
 
+    room.spectatorIds.delete(telegramId);
     room.participants.push(participant);
     this.store.markActive(telegramId, room.code);
     this.touch(room);
@@ -502,7 +503,8 @@ export class ArenaService {
     const room = this.findRoom(code);
     const telegramId = this.requireTelegramId(user);
 
-    if (room.spectatorIds.has(telegramId)) {
+    const participant = room.participants.find((candidate) => candidate.telegramId === telegramId);
+    if (!participant && room.spectatorIds.has(telegramId)) {
       room.spectatorIds.delete(telegramId);
       if (room.status !== "finished") {
         this.touch(room);
@@ -511,7 +513,9 @@ export class ArenaService {
       return null;
     }
 
-    const participant = this.requireParticipant(room, telegramId);
+    if (!participant) {
+      throw new ArenaError("not_participant", 403, "You are not a participant in this room");
+    }
 
     if (room.status === "battle") {
       return this.forfeit(room, participant);

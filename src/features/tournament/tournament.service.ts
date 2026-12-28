@@ -515,11 +515,13 @@ export class TournamentService {
   }
 
   private async launchRound(tournament: Tournament, roundIndex: number): Promise<void> {
+    if (tournament.status !== "in_progress") return;
     const round = tournament.rounds[roundIndex];
     if (!round) return;
 
     for (const match of round) {
-      if (match.playerAId === null || match.playerBId === null || match.status === "finished") {
+      if (tournament.status !== "in_progress") return;
+      if (match.playerAId === null || match.playerBId === null || match.status !== "pending") {
         continue;
       }
 
@@ -550,6 +552,7 @@ export class TournamentService {
       match.checkInTimer = timer;
 
       await this.safeCallback(() => this.callbacks.onMatchReady?.(tournament, match));
+      if (tournament.status !== "in_progress") return;
     }
   }
 
@@ -578,6 +581,7 @@ export class TournamentService {
     }
 
     await this.safeCallback(() => this.callbacks.onMatchFinished?.(tournament, match));
+    if (tournament.status !== "in_progress") return;
 
     const currentRound = tournament.rounds[match.roundIndex];
     const roundComplete = currentRound?.every((m) => m.status === "finished") ?? false;
@@ -595,6 +599,7 @@ export class TournamentService {
       return;
     }
 
+    if (tournament.status !== "in_progress") return;
     tournament.status = "finished";
     tournament.championId = winnerId;
     this.activeByChat.delete(tournament.chatId);

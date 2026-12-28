@@ -52,6 +52,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
   const commandGroup = new CommandGroup<AppContext>();
   const dailyInFlight = new Set<number>();
   const incenseInFlight = new Set<number>();
+  const candyInFlight = new Set<number>();
   const shopMenus = new MenuAutoDeleteManager(deps.shopMenuTimeoutMs ?? SHOP_MENU_TIMEOUT_MS);
 
   const clearShopAutoDelete = (chatId: number, messageId: number): void => {
@@ -384,28 +385,36 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     if (!deps.pokemonDataSource) {
       return { text: t(locale, "common.genericError") };
     }
-
-    const consumed = await deps.userDataSource.consumeItem(userId, "rareCandies");
-    if (!consumed) {
-      return { text: t(locale, "inventory.useNoCandy") };
+    if (candyInFlight.has(userId)) {
+      return { text: t(locale, "common.genericError") };
     }
 
-    const nextCaught = pokemon.timesCaught + 1;
-    await deps.pokemonDataSource.updatePokemon(pokemon, { timesCaught: nextCaught });
-    const displayName = escapeMarkdown(
-      pokemon.nickname
-        ? `${pokemon.nickname} (${pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1)})`
-        : pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1),
-    );
-    const evolveNote = nextCaught >= EVOLVE_CAP ? t(locale, "inventory.useCandyEvolveNote") : "";
-    return {
-      text: t(locale, "inventory.useCandySuccess", {
-        name: displayName,
-        level: getPokemonLevel(nextCaught),
-        timesCaught: nextCaught,
-        evolveNote,
-      }),
-    };
+    candyInFlight.add(userId);
+    try {
+      const consumed = await deps.userDataSource.consumeItem(userId, "rareCandies");
+      if (!consumed) {
+        return { text: t(locale, "inventory.useNoCandy") };
+      }
+
+      const nextCaught = pokemon.timesCaught + 1;
+      await deps.pokemonDataSource.updatePokemon(pokemon, { timesCaught: nextCaught });
+      const displayName = escapeMarkdown(
+        pokemon.nickname
+          ? `${pokemon.nickname} (${pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1)})`
+          : pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1),
+      );
+      const evolveNote = nextCaught >= EVOLVE_CAP ? t(locale, "inventory.useCandyEvolveNote") : "";
+      return {
+        text: t(locale, "inventory.useCandySuccess", {
+          name: displayName,
+          level: getPokemonLevel(nextCaught),
+          timesCaught: nextCaught,
+          evolveNote,
+        }),
+      };
+    } finally {
+      candyInFlight.delete(userId);
+    }
   }
 
   async function triggerIncenseInGroup(

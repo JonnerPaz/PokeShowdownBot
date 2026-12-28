@@ -95,11 +95,12 @@ export class Server {
       );
     }
 
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       this.httpServer = this.app.listen(this.port, () => {
         logInfo("server.listening", { port: this.port, mode: this.mode });
         resolve();
       });
+      this.httpServer.once("error", reject);
     });
   }
 

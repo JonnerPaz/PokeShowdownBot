@@ -150,12 +150,17 @@ async function startup() {
 
   if (mode === "polling") {
     await botInstance.bot.api.deleteWebhook({ drop_pending_updates: dropPendingUpdates });
-    void botInstance.bot.start({
-      drop_pending_updates: dropPendingUpdates,
-      onStart: (info) => {
-        console.log(`Bot @${info.username} started in polling mode`);
-      },
-    });
+    void botInstance.bot
+      .start({
+        drop_pending_updates: dropPendingUpdates,
+        onStart: (info) => {
+          console.log(`Bot @${info.username} started in polling mode`);
+        },
+      })
+      .catch((err) => {
+        console.error("Bot polling failed:", err);
+        process.exit(1);
+      });
   }
 
   const scheduledIntervalMs = readHoursAsMsAllowZero(
@@ -183,7 +188,10 @@ async function startup() {
   });
   scheduledSpawns.start();
 
+  let shuttingDown = false;
   const shutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(`\nReceived ${signal}. Shutting down gracefully...`);
     try {
       scheduledSpawns.stop();

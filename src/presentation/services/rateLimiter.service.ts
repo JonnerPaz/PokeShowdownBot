@@ -94,15 +94,15 @@ export class RateLimiterService {
   }
 
   /**
-   * Drops users whose recorded hits have all aged out of every window so the map
-   * cannot grow without bound as new users interact with the bot.
+   * Drops expired timestamps per action using each rule's own `windowMs`
+   * (rather than the global maximum window) so short-lived buckets like
+   * `catch` or `callback` are reclaimed as soon as they expire.
    */
   private prune(now: number): void {
-    const maxWindow = Math.max(...Object.values(RULES).map((rule) => rule.windowMs));
-
     for (const [userId, actions] of this.hits) {
       for (const [action, timestamps] of actions) {
-        const fresh = timestamps.filter((ts) => now - ts < maxWindow);
+        const windowMs = RULES[action].windowMs;
+        const fresh = timestamps.filter((ts) => now - ts < windowMs);
         if (fresh.length === 0) {
           actions.delete(action);
         } else {

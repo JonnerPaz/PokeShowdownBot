@@ -95,6 +95,12 @@ export class GroupEncounterService {
   private readonly chatActivity = new Map<string, ChatActivity>();
   private readonly senderLastCountedAt = new Map<string, number>();
   private readonly activeEncounters = new Map<string, GroupEncounter>();
+  /**
+   * Secondary index mapping `chatId -> encounterId` so `hasActiveEncounter()`
+   * runs in O(1) on every incoming group message instead of scanning all active
+   * encounters linearly.
+   */
+  private readonly activeEncounterByChat = new Map<number, string>();
   private readonly encounterTimers = new Map<string, NodeJS.Timeout>();
   private readonly pendingSpawns = new Map<number, Promise<GroupEncounter>>();
   private readonly incenseCooldowns = new Map<number, number>();
@@ -138,6 +144,11 @@ export class GroupEncounterService {
     for (const [senderKey, lastAt] of this.senderLastCountedAt) {
       if (now - lastAt > GROUP_CHAT_ACTIVITY_TTL_MS) {
         this.senderLastCountedAt.delete(senderKey);
+      }
+    }
+    for (const [chatId, usedAt] of this.incenseCooldowns) {
+      if (now - usedAt >= INCENSE_COOLDOWN_MS) {
+        this.incenseCooldowns.delete(chatId);
       }
     }
   }
@@ -223,17 +234,33 @@ export class GroupEncounterService {
     return false;
   }
 
+  private removeActiveEncounter(encounterId: string, chatId?: number): void {
+    const existing = this.activeEncounters.get(encounterId);
+    this.activeEncounters.delete(encounterId);
+    const resolvedChatId = chatId ?? existing?.chatId;
+    if (
+      resolvedChatId !== undefined &&
+      this.activeEncounterByChat.get(resolvedChatId) === encounterId
+    ) {
+      this.activeEncounterByChat.delete(resolvedChatId);
+    }
+  }
+
   public hasActiveEncounter(chatId: number | bigint): boolean {
     const numericChatId = Number(chatId);
     if (this.pendingSpawns.has(numericChatId)) {
       return true;
     }
-    for (const encounter of this.activeEncounters.values()) {
-      if (encounter.chatId === numericChatId && !encounter.isResolved) {
-        return true;
-      }
+    const encounterId = this.activeEncounterByChat.get(numericChatId);
+    if (!encounterId) {
+      return false;
     }
-    return false;
+    const encounter = this.activeEncounters.get(encounterId);
+    if (!encounter || encounter.isResolved) {
+      this.activeEncounterByChat.delete(numericChatId);
+      return false;
+    }
+    return true;
   }
 
   public spawnGroupPokemon(
@@ -256,13 +283,14 @@ export class GroupEncounterService {
   }
 
   private expireChatEncounters(numericChatId: number): void {
-    for (const encounter of this.activeEncounters.values()) {
-      if (encounter.chatId === numericChatId && !encounter.isResolved) {
-        encounter.isResolved = true;
-        this.clearTimer(encounter.id);
-        this.activeEncounters.delete(encounter.id);
-      }
+    const encounterId = this.activeEncounterByChat.get(numericChatId);
+    if (!encounterId) return;
+    const encounter = this.activeEncounters.get(encounterId);
+    if (encounter && !encounter.isResolved) {
+      encounter.isResolved = true;
+      this.clearTimer(encounter.id);
     }
+    this.removeActiveEncounter(encounterId, numericChatId);
   }
 
   private async executeGroupSpawn(
@@ -340,7 +368,7 @@ export class GroupEncounterService {
     const timer = setTimeout(async () => {
       if (!encounter.isResolved) {
         encounter.isResolved = true;
-        this.activeEncounters.delete(encounterId);
+        this.removeActiveEncounter(encounterId, numericChatId);
         this.encounterTimers.delete(encounterId);
         if (!encounter.hadInteraction && options.onUnattendedFlee) {
           await Promise.resolve(options.onUnattendedFlee()).catch((error) => {
@@ -376,6 +404,7 @@ export class GroupEncounterService {
     this.expireChatEncounters(numericChatId);
     this.encounterTimers.set(encounterId, timer);
     this.activeEncounters.set(encounterId, encounter);
+    this.activeEncounterByChat.set(numericChatId, encounterId);
     return encounter;
   }
 
@@ -477,12 +506,12 @@ export class GroupEncounterService {
         onCaught: () => {
           encounter.isResolved = true;
           this.clearTimer(encounterId);
-          this.activeEncounters.delete(encounterId);
+          this.removeActiveEncounter(encounterId, encounter.chatId);
         },
         onFled: () => {
           encounter.isResolved = true;
           this.clearTimer(encounterId);
-          this.activeEncounters.delete(encounterId);
+          this.removeActiveEncounter(encounterId, encounter.chatId);
         },
       });
 
@@ -638,6 +667,7 @@ export class GroupEncounterService {
     }
     this.encounterTimers.clear();
     this.activeEncounters.clear();
+    this.activeEncounterByChat.clear();
     this.incenseCooldowns.clear();
   }
 }

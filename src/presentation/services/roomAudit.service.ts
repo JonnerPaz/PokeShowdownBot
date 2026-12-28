@@ -1,3 +1,5 @@
+import { SlidingWindowStore } from "./slidingWindowStore.js";
+
 export type RoomAuditEventType =
   "room_create_burst" | "room_abandon" | "ticket_storm" | "rate_limit_hit" | "admin_force_close";
 
@@ -23,25 +25,25 @@ const TICKET_STORM_THRESHOLD = 10;
 export class RoomAuditService {
   private events: RoomAuditEvent[] = [];
   private nextId = 1;
-  private readonly roomCreateHits = new Map<number, number[]>();
-  private readonly ticketHits = new Map<number, number[]>();
+  // Bounded sliding-window stores prevent unbounded RAM growth across unique Telegram IDs.
+  private readonly roomCreateHits = new SlidingWindowStore<number>({
+    windowMs: BURST_WINDOW_MS,
+  });
+  private readonly ticketHits = new SlidingWindowStore<number>({
+    windowMs: TICKET_STORM_WINDOW_MS,
+  });
 
   public recordRoomCreate(telegramId: number, username: string, roomCode: string): void {
-    const now = Date.now();
-    const recent = (this.roomCreateHits.get(telegramId) ?? []).filter(
-      (ts) => now - ts < BURST_WINDOW_MS,
-    );
-    recent.push(now);
-    this.roomCreateHits.set(telegramId, recent);
+    const count = this.roomCreateHits.record(telegramId);
 
-    if (recent.length >= ROOM_CREATE_BURST_THRESHOLD) {
+    if (count >= ROOM_CREATE_BURST_THRESHOLD) {
       this.push({
         type: "room_create_burst",
         severity: "warn",
         actorKey: `tg:${telegramId}`,
         username,
         roomCode,
-        detail: `${recent.length} rooms created within 2m`,
+        detail: `${count} rooms created within 2m`,
       });
     }
   }
@@ -63,20 +65,15 @@ export class RoomAuditService {
   }
 
   public recordTicketRequest(telegramId: number, roomCode: string): void {
-    const now = Date.now();
-    const recent = (this.ticketHits.get(telegramId) ?? []).filter(
-      (ts) => now - ts < TICKET_STORM_WINDOW_MS,
-    );
-    recent.push(now);
-    this.ticketHits.set(telegramId, recent);
+    const count = this.ticketHits.record(telegramId);
 
-    if (recent.length >= TICKET_STORM_THRESHOLD) {
+    if (count >= TICKET_STORM_THRESHOLD) {
       this.push({
         type: "ticket_storm",
         severity: "warn",
         actorKey: `tg:${telegramId}`,
         roomCode,
-        detail: `${recent.length} SSE tickets requested within 1m`,
+        detail: `${count} SSE tickets requested within 1m`,
       });
     }
   }

@@ -288,6 +288,7 @@ export class BattleEngine {
             });
             if (mon.currentHp <= 0) {
               events.push({ kind: "fainted", trainerId: trainer.id, pokemonName: mon.name });
+              if (!hasAlivePokemon(trainer)) break;
             }
           }
         }
@@ -354,6 +355,7 @@ export class BattleEngine {
             });
             if (mon.currentHp <= 0) {
               events.push({ kind: "fainted", trainerId: trainer.id, pokemonName: mon.name });
+              if (!hasAlivePokemon(trainer)) break;
             }
           }
         }

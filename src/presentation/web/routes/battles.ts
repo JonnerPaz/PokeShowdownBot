@@ -282,58 +282,65 @@ export function createBattleEventsHandler(options: BattleEventsOptions): Request
       else streamsByParticipant.set(streamKey, remaining);
     };
 
+    // Attach close cleanup immediately after incrementing the stream counter
+    // so setup failures or early disconnects can never leak `streamsByParticipant`.
+    res.on("close", cleanup);
+
     const writeEvent = (event: string, data: unknown, revision: number): void => {
       if (res.writableEnded || streamClosed) return;
       res.write(`id: ${revision}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
-    const snapshot = serializeRoom(room);
-    if (room.status === "finished") {
-      writeEvent("finished", snapshot, room.revision);
-      cleanup();
-      res.end();
-      return;
-    }
-
-    writeEvent("snapshot", snapshot, room.revision);
-
-    unsubscribe = arena.subscribe(code, (event) => {
-      if (!arena.canWatchRoom(event.room, telegramId)) {
+    try {
+      const snapshot = serializeRoom(room);
+      if (room.status === "finished") {
+        writeEvent("finished", snapshot, room.revision);
         cleanup();
         res.end();
         return;
       }
 
-      switch (event.type) {
-        case "room":
-          writeEvent("room", serializeRoom(event.room), event.room.revision);
-          break;
-        case "turn":
-          writeEvent(
-            "turn",
-            {
-              room: serializeRoom(event.room),
-              events: event.events,
-            },
-            event.room.revision,
-          );
-          break;
-        case "finished":
-          writeEvent("finished", serializeRoom(event.room), event.room.revision);
+      writeEvent("snapshot", snapshot, room.revision);
+
+      unsubscribe = arena.subscribe(code, (event) => {
+        if (!arena.canWatchRoom(event.room, telegramId)) {
           cleanup();
           res.end();
-          break;
-        case "reaction":
-          writeEvent("reaction", event.reaction, event.room.revision);
-          break;
-      }
-    });
+          return;
+        }
 
-    heartbeat = setInterval(() => {
-      if (!res.writableEnded && !streamClosed) res.write(": ping\n\n");
-    }, heartbeatMs);
-    heartbeat.unref?.();
+        switch (event.type) {
+          case "room":
+            writeEvent("room", serializeRoom(event.room), event.room.revision);
+            break;
+          case "turn":
+            writeEvent(
+              "turn",
+              {
+                room: serializeRoom(event.room),
+                events: event.events,
+              },
+              event.room.revision,
+            );
+            break;
+          case "finished":
+            writeEvent("finished", serializeRoom(event.room), event.room.revision);
+            cleanup();
+            res.end();
+            break;
+          case "reaction":
+            writeEvent("reaction", event.reaction, event.room.revision);
+            break;
+        }
+      });
 
-    res.on("close", cleanup);
+      heartbeat = setInterval(() => {
+        if (!res.writableEnded && !streamClosed) res.write(": ping\n\n");
+      }, heartbeatMs);
+      heartbeat.unref?.();
+    } catch (error) {
+      cleanup();
+      throw error;
+    }
   });
 }

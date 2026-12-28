@@ -65,8 +65,8 @@ aplicadas:
 pnpm run test:pg
 ```
 
-Configurada mediante `vitest.pg.config.ts` y excluida del `pnpm test` rápido en
-memoria. Verifica concurrencia en `decrementBall`, `exchangeBalls`,
+Configurada mediante `vitest.config.ts` (`--mode pg`) y excluida del `pnpm test`
+rápido en memoria. Verifica concurrencia en `decrementBall`, `exchangeBalls`,
 `claimDaily`, capturas/intercambios/liberaciones por lote/equipos en
 transacción, historial `BattleMatch` y estadísticas de `GroupChat`.
 

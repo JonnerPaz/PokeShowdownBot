@@ -64,8 +64,8 @@ Run against a live PostgreSQL 18 database with deployed migrations:
 pnpm run test:pg
 ```
 
-Configured via `vitest.pg.config.ts` and excluded from the fast in-memory
-`pnpm test` run. Covers concurrent `decrementBall`, `exchangeBalls`,
+Configured via `vitest.config.ts` (`--mode pg`) and excluded from the fast
+in-memory `pnpm test` run. Covers concurrent `decrementBall`, `exchangeBalls`,
 `claimDaily`, transactional catches/trades/batch releases/presets, `BattleMatch`
 history, and `GroupChat` statistics.
 

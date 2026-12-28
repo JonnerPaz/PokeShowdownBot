@@ -447,6 +447,11 @@ export class TournamentService {
     for (const tournament of this.tournaments.values()) {
       this.clearAllTimers(tournament);
     }
+    for (const timer of this.retentionTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.retentionTimers.clear();
+    this.generousWinnerCooldowns.clear();
     this.tournaments.clear();
     this.activeByChat.clear();
   }

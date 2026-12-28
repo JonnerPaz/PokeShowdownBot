@@ -46,6 +46,9 @@ model Pokemon {
   userId    Int?          @map("user_id")
 
   user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isInParty])
+  @@index([userId, name, isShiny])
 }
 
 model GroupChat {

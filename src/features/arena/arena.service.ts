@@ -74,7 +74,7 @@ export function maxTeamSizeForFormat(format: BattleFormat): number {
   return format === "6v6" ? 6 : 3;
 }
 
-export function isBattleAction(value: unknown): value is BattleAction {
+function isBattleAction(value: unknown): value is BattleAction {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
   if (candidate.type === "move") {

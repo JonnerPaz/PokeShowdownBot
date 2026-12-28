@@ -1,3 +1,5 @@
+import type { Sprites } from "./sprites.interface.js";
+
 interface PokemonEntityProps {
   id: number | null;
   name: string;
@@ -5,12 +7,7 @@ interface PokemonEntityProps {
   types: string[];
   ability: string;
   isShiny?: boolean;
-  sprites: {
-    frontDefault: string;
-    backDefault: string;
-    backShiny: string;
-    frontShiny: string;
-  };
+  sprites: Sprites;
   timesCaught?: number;
   isInParty?: boolean;
 }
@@ -21,12 +18,7 @@ export class PokemonEntity {
   public types: string[];
   public ability: string;
   public isShiny: boolean;
-  public sprites: {
-    frontDefault: string;
-    backDefault: string;
-    backShiny: string;
-    frontShiny: string;
-  };
+  public sprites: Sprites;
   public timesCaught: number;
   public nickname?: string;
   public isInParty: boolean;
@@ -86,7 +78,7 @@ export class PokemonEntity {
         ...(nickname && { nickname }),
       });
     } catch (error) {
-      throw new Error(`The following field is was not found when creating the pokemon: ${error}`, {
+      throw new Error(`The following field was not found when creating the pokemon: ${error}`, {
         cause: error,
       });
     }

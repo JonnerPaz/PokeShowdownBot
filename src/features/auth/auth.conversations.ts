@@ -12,10 +12,6 @@ export interface AuthConversationDeps {
   pokeApi: PokeApiService;
 }
 
-export async function startConversation(_conv: AppConversation, ctx: AppContext) {
-  return await ctx.reply(t(ctx, "auth.startWelcomeLegacy"));
-}
-
 export async function registerConversation(
   conv: AppConversation,
   ctx: AppContext,

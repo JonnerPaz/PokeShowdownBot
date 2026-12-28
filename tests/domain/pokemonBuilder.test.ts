@@ -12,6 +12,7 @@ describe("PokemonBuilder", () => {
   it("should build a valid PokemonEntity", () => {
     const builder = new PokemonBuilder();
     const pokemon = builder
+      .setId(42)
       .setName("bulbasaur")
       .setTypes(["grass", "poison"])
       .setAbility("overgrow")
@@ -20,6 +21,7 @@ describe("PokemonBuilder", () => {
       .setTimesCaught(3)
       .build();
 
+    expect(pokemon.id).toBe(42);
     expect(pokemon.name).toBe("bulbasaur");
     expect(pokemon.types).toEqual(["grass", "poison"]);
     expect(pokemon.ability).toBe("overgrow");

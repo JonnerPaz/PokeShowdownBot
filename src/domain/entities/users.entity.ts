@@ -27,8 +27,6 @@ export class UserEntity {
   readonly createdAt: Date;
   updatedAt: Date;
 
-  // Use an array to store pokemon ids,
-  // not the actual instance which will be stored in the database
   pokemons: PokemonEntity[];
   pokeballs: number;
   greatballs: number;

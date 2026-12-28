@@ -27,9 +27,6 @@ import {
   getUserBallCount,
 } from "../../domain/items/ballTypes.js";
 
-export const GENERATE_RESTRICTED_MESSAGE =
-  "This command is only available for developers. Please avoid using it";
-
 export interface PokemonConversationDeps {
   userDataSource: UserDataSource;
   pokemonDataSource: PokemonDataSource;
@@ -46,23 +43,18 @@ export interface PokemonConversationDeps {
 export { getPokemonFrontSprite };
 
 type PhotoId = { message_id: number };
-export async function sendPokemonPhotos(
-  ctx: AppContext,
-  photos: InputMediaPhoto[],
-): Promise<PhotoId[]> {
+async function sendPokemonPhotos(ctx: AppContext, photos: InputMediaPhoto[]): Promise<PhotoId[]> {
   if (photos.length === 0) {
     return [];
   }
 
-  // Send one photo
   const singlePhoto = photos.at(0);
   if (photos.length === 1 && singlePhoto) {
     const photoSent = await ctx.api.sendPhoto(ctx.chat!.id, singlePhoto.media);
     return [photoSent];
   }
 
-  // telegram prohibits sending more than 10 photos in a group
-  // so it is sent in chunks
+  // Telegram limits media groups to 10 items per call.
   const photoIds: PhotoId[] = [];
   const MAX_PER_GROUP_PHOTOS = 10;
   for (let i = 0; i < photos.length; i += MAX_PER_GROUP_PHOTOS) {
@@ -87,28 +79,6 @@ async function checkUserExists(
     return null;
   }
   return user;
-}
-
-export async function pokemonsConversation(
-  conv: AppConversation,
-  ctx: AppContext,
-  deps: Pick<PokemonConversationDeps, "userDataSource">,
-) {
-  const locale = resolveLocale(ctx);
-  const user = await conv.external(() => deps.userDataSource.findUserByTelegramId(ctx.from!.id));
-
-  if (!user || user.pokemons.length === 0) {
-    await ctx.reply(t(locale, "common.notRegisteredShort"));
-    return;
-  }
-
-  const pokemonPhotos = user.pokemons.map((el) =>
-    InputMediaBuilder.photo(getPokemonFrontSprite(el)),
-  );
-
-  await ctx.reply(t(locale, "pokemon.yourPokemonsAre"));
-  await sendPokemonPhotos(ctx, pokemonPhotos);
-  return;
 }
 
 export async function pokemonSummaryConversation(

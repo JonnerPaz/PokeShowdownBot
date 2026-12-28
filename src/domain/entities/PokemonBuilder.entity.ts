@@ -59,6 +59,7 @@ export class PokemonBuilder {
     if (!this.sprite) throw new Error("Sprite is required");
 
     return PokemonEntity.fromObject({
+      id: this.id,
       name: this.pokemonName,
       types: this.types,
       ability: this.ability,

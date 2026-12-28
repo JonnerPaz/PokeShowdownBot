@@ -5,6 +5,7 @@ import type {
   MatchTeamMemberSnapshot,
 } from "../../domain/entities/battleMatch.entity.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import type { Sprites } from "../../domain/entities/sprites.interface.js";
 import type { TeamPresetEntity } from "../../domain/entities/teamPreset.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 
@@ -17,12 +18,7 @@ export interface SerializedPokemon {
   isShiny: boolean;
   timesCaught: number;
   isInParty: boolean;
-  sprites: {
-    frontDefault: string;
-    backDefault: string;
-    frontShiny: string;
-    backShiny: string;
-  };
+  sprites: Sprites;
 }
 
 export interface SerializedUser {

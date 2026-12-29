@@ -1,7 +1,9 @@
 import type { Composer } from "grammy";
 
-import { GROUP_SCHEDULED_MAX_MISSED } from "../../../domain/data/constants.js";
-import { GROUP_MESSAGE_SPAWN_RANGES } from "../../../domain/entities/groupSettings.js";
+import {
+  GROUP_MESSAGE_SPAWN_RANGES,
+  GROUP_SCHEDULED_MAX_MISSED,
+} from "../../../domain/entities/groupSettings.js";
 import type { BallType } from "../../../domain/items/ballTypes.js";
 import type { AppContext } from "../../../presentation/data/types.js";
 import { isGroupChat } from "../../common/chatHelper.js";

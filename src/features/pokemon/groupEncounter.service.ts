@@ -7,20 +7,9 @@ import type { UserDataSource } from "../../domain/datasource/user.datasource.js"
 import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import { type BallType, BALL_CONFIGS } from "../../domain/items/ballTypes.js";
-import {
-  GROUP_CATCH_FLEE_CHANCE,
-  GROUP_CHAT_ACTIVITY_TTL_MS,
-  GROUP_ENCOUNTER_TIMEOUT_MS,
-  GROUP_SENDER_GLOBAL_COOLDOWN_MS,
-  GROUP_SPAWN_COOLDOWN_MS,
-  GROUP_SPAWN_MESSAGE_MAX,
-  GROUP_SPAWN_MESSAGE_MIN,
-  GROUP_SPAWN_MIN_MESSAGE_LENGTH,
-  GROUP_SPAWN_MIN_UNIQUE_SENDERS,
-  MAX_PKMN_PARTY,
-  MEMORY_PRUNE_INTERVAL,
-} from "../../domain/data/constants.js";
+import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../presentation/services/slidingWindowStore.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
 import { logInfo } from "../common/logger.js";
 import { escapeHtml } from "../common/stringHelper.js";
@@ -30,6 +19,19 @@ import { createGroupCatchKeyboard } from "./pokemon.keyboards.js";
 export type GroupEncounterSource = "message" | "scheduled" | "incense";
 
 export const INCENSE_COOLDOWN_MS = 15 * 60 * 1000;
+
+/** Default tuning parameters for spontaneous message-driven group encounters. */
+export const GROUP_ENCOUNTER_DEFAULTS = {
+  spawnMessageMin: 20,
+  spawnMessageMax: 40,
+  spawnCooldownMs: 5 * 60 * 1000,
+  minUniqueSenders: 2,
+  minMessageLength: 4,
+  senderGlobalCooldownMs: 5_000,
+  encounterTimeoutMs: 2 * 60 * 1000,
+  fleeChance: 0.15,
+  chatActivityTtlMs: 24 * 60 * 60 * 1000,
+} as const;
 
 export interface SpawnGroupPokemonOptions {
   timeoutMs?: number | undefined;
@@ -117,14 +119,16 @@ export class GroupEncounterService {
   }
 
   constructor(options: GroupEncounterServiceOptions = {}) {
-    this.spawnMessageMin = options.spawnMessageMin ?? GROUP_SPAWN_MESSAGE_MIN;
-    this.spawnMessageMax = options.spawnMessageMax ?? GROUP_SPAWN_MESSAGE_MAX;
-    this.spawnCooldownMs = options.spawnCooldownMs ?? GROUP_SPAWN_COOLDOWN_MS;
-    this.encounterTimeoutMs = options.encounterTimeoutMs ?? GROUP_ENCOUNTER_TIMEOUT_MS;
-    this.fleeChance = options.fleeChance ?? GROUP_CATCH_FLEE_CHANCE;
-    this.minUniqueSenders = options.minUniqueSenders ?? GROUP_SPAWN_MIN_UNIQUE_SENDERS;
-    this.senderGlobalCooldownMs = options.senderGlobalCooldownMs ?? GROUP_SENDER_GLOBAL_COOLDOWN_MS;
-    this.minMessageLength = options.minMessageLength ?? GROUP_SPAWN_MIN_MESSAGE_LENGTH;
+    this.spawnMessageMin = options.spawnMessageMin ?? GROUP_ENCOUNTER_DEFAULTS.spawnMessageMin;
+    this.spawnMessageMax = options.spawnMessageMax ?? GROUP_ENCOUNTER_DEFAULTS.spawnMessageMax;
+    this.spawnCooldownMs = options.spawnCooldownMs ?? GROUP_ENCOUNTER_DEFAULTS.spawnCooldownMs;
+    this.encounterTimeoutMs =
+      options.encounterTimeoutMs ?? GROUP_ENCOUNTER_DEFAULTS.encounterTimeoutMs;
+    this.fleeChance = options.fleeChance ?? GROUP_ENCOUNTER_DEFAULTS.fleeChance;
+    this.minUniqueSenders = options.minUniqueSenders ?? GROUP_ENCOUNTER_DEFAULTS.minUniqueSenders;
+    this.senderGlobalCooldownMs =
+      options.senderGlobalCooldownMs ?? GROUP_ENCOUNTER_DEFAULTS.senderGlobalCooldownMs;
+    this.minMessageLength = options.minMessageLength ?? GROUP_ENCOUNTER_DEFAULTS.minMessageLength;
   }
 
   private randomThreshold(min = this.spawnMessageMin, max = this.spawnMessageMax): number {
@@ -137,12 +141,12 @@ export class GroupEncounterService {
    */
   private pruneChatActivity(now: number): void {
     for (const [key, activity] of this.chatActivity) {
-      if (now - activity.lastSeenAt > GROUP_CHAT_ACTIVITY_TTL_MS) {
+      if (now - activity.lastSeenAt > GROUP_ENCOUNTER_DEFAULTS.chatActivityTtlMs) {
         this.chatActivity.delete(key);
       }
     }
     for (const [senderKey, lastAt] of this.senderLastCountedAt) {
-      if (now - lastAt > GROUP_CHAT_ACTIVITY_TTL_MS) {
+      if (now - lastAt > GROUP_ENCOUNTER_DEFAULTS.chatActivityTtlMs) {
         this.senderLastCountedAt.delete(senderKey);
       }
     }

@@ -2,21 +2,24 @@ import type { Api } from "grammy";
 
 import type { GroupChatDataSource } from "../../domain/datasource/groupChat.datasource.js";
 import {
-  GROUP_MEMBER_COUNT_CACHE_TTL_MS,
-  GROUP_MIN_MEMBERS_FOR_SPAWNS,
-  GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
-  GROUP_SCHEDULED_MAX_MISSED,
-  GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-  GROUP_SCHEDULED_SWEEP_INTERVAL_MS,
-} from "../../domain/data/constants.js";
-import {
   DEFAULT_ENCOUNTER_TIMEOUT_MINUTES,
   DEFAULT_GROUP_SPAWN_INTERVAL_HOURS,
+  GROUP_SCHEDULED_MAX_MISSED,
   MIN_GROUP_SPAWN_INTERVAL_HOURS,
 } from "../../domain/entities/groupSettings.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { logWarn } from "../common/logger.js";
 import type { GroupEncounterService } from "./groupEncounter.service.js";
+
+/** Default tuning parameters for periodic scheduled group spawns. */
+export const SCHEDULED_SPAWN_DEFAULTS = {
+  intervalMs: DEFAULT_GROUP_SPAWN_INTERVAL_HOURS * 60 * 60 * 1000,
+  encounterTimeoutMs: 20 * 60 * 1000,
+  sweepIntervalMs: 5 * 60 * 1000,
+  maxConsecutiveMissed: GROUP_SCHEDULED_MAX_MISSED,
+  minGroupMembers: 3, // >= 2 humans + the bot
+  memberCountCacheTtlMs: 6 * 60 * 60 * 1000,
+} as const;
 
 export interface ScheduledGroupSpawnServiceOptions {
   api: Api;
@@ -99,12 +102,14 @@ export class ScheduledGroupSpawnService {
     this.groupChatDataSource = options.groupChatDataSource;
     this.groupEncounterService = options.groupEncounterService;
     this.pokeApi = options.pokeApi;
-    this.intervalMs = options.intervalMs ?? GROUP_SCHEDULED_SPAWN_INTERVAL_MS;
+    this.intervalMs = options.intervalMs ?? SCHEDULED_SPAWN_DEFAULTS.intervalMs;
     this.customGlobalInterval = options.intervalMs !== undefined;
-    this.encounterTimeoutMs = options.encounterTimeoutMs ?? GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS;
-    this.sweepIntervalMs = options.sweepIntervalMs ?? GROUP_SCHEDULED_SWEEP_INTERVAL_MS;
-    this.maxConsecutiveMissed = options.maxConsecutiveMissed ?? GROUP_SCHEDULED_MAX_MISSED;
-    this.minGroupMembers = options.minGroupMembers ?? GROUP_MIN_MEMBERS_FOR_SPAWNS;
+    this.encounterTimeoutMs =
+      options.encounterTimeoutMs ?? SCHEDULED_SPAWN_DEFAULTS.encounterTimeoutMs;
+    this.sweepIntervalMs = options.sweepIntervalMs ?? SCHEDULED_SPAWN_DEFAULTS.sweepIntervalMs;
+    this.maxConsecutiveMissed =
+      options.maxConsecutiveMissed ?? SCHEDULED_SPAWN_DEFAULTS.maxConsecutiveMissed;
+    this.minGroupMembers = options.minGroupMembers ?? SCHEDULED_SPAWN_DEFAULTS.minGroupMembers;
     this.staggerMs = options.staggerMs ?? 500;
     this.now = options.now ?? (() => Date.now());
   }
@@ -122,7 +127,7 @@ export class ScheduledGroupSpawnService {
 
     const key = chatId.toString();
     const cached = this.memberCountCache.get(key);
-    if (cached && currentNow - cached.checkedAt < GROUP_MEMBER_COUNT_CACHE_TTL_MS) {
+    if (cached && currentNow - cached.checkedAt < SCHEDULED_SPAWN_DEFAULTS.memberCountCacheTtlMs) {
       return cached.count >= this.minGroupMembers;
     }
 

@@ -1,5 +1,4 @@
 import { prisma } from "../../data/postgres/index.js";
-import { GROUP_SCHEDULED_MAX_MISSED } from "../../domain/data/constants.js";
 import {
   GroupChatDataSource,
   type GroupChatStats,
@@ -8,6 +7,7 @@ import {
 import { GroupChatEntity } from "../../domain/entities/groupChat.entity.js";
 import {
   DEFAULT_GROUP_SETTINGS,
+  GROUP_SCHEDULED_MAX_MISSED,
   sanitizeGroupSettingsPatch,
   type GroupSettingsPatch,
 } from "../../domain/entities/groupSettings.js";

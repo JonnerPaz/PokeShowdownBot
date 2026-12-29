@@ -25,17 +25,14 @@ import { MAX_TEAM_PRESETS, TeamPresetEntity } from "../../src/domain/entities/te
 import { GroupChatEntity } from "../../src/domain/entities/groupChat.entity.js";
 import {
   DEFAULT_GROUP_SETTINGS,
+  GROUP_SCHEDULED_MAX_MISSED,
   sanitizeGroupSettingsPatch,
   type GroupSettingsPatch,
 } from "../../src/domain/entities/groupSettings.js";
 import { UserEntity } from "../../src/domain/entities/users.entity.js";
 import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
 import { getBallUserField, type BallType } from "../../src/domain/items/ballTypes.js";
-import {
-  GROUP_SCHEDULED_MAX_MISSED,
-  MAX_PKMN_PARTY,
-  MAX_USER_POKEMONS,
-} from "../../src/domain/data/constants.js";
+import { MAX_PKMN_PARTY, MAX_USER_POKEMONS } from "../../src/domain/data/constants.js";
 import { PokemonStorageFullError } from "../../src/domain/errors/storageLimit.error.js";
 import { normalizeTelegramUsername } from "../../src/features/common/stringHelper.js";
 

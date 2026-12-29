@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0](https://github.com/JonnerPaz/PokeShowdownBot/compare/v2.0.0...v2.1.0) (2026-12-29)
+
+
+### ✨ Features
+
+* **common:** add parsePublicHttpsUrl helper with unit tests ([31f9ae7](https://github.com/JonnerPaz/PokeShowdownBot/commit/31f9ae75a7028733e35c9b7d49c9ecd02b7f5c7e))
+
+
+### 📚 Documentation
+
+* **battle:** document BattleEngine round pipeline, stat helpers, and abilities ([a40f18a](https://github.com/JonnerPaz/PokeShowdownBot/commit/a40f18a143f79a9780e58fd89878931fb7676db9))
+* **domain:** document Prisma atomic guards and transactional invariants ([f32a8ff](https://github.com/JonnerPaz/PokeShowdownBot/commit/f32a8ffbf62b6b48e9989f4e3289ffb5a74454b0))
+* **inventory:** document shop netting, in-flight locks, and box filter encoding ([0a75a51](https://github.com/JonnerPaz/PokeShowdownBot/commit/0a75a514b4c176ff1a5c8c4fd4163488fa96d2bd))
+* **pokemon:** document concurrency, lifecycle, and session invariants ([251b2ec](https://github.com/JonnerPaz/PokeShowdownBot/commit/251b2ec0ec06a873be9a6d0fc1bd1c854d4f90da))
+* **web:** document SSE tickets, Mini App playback guards, and shutdown ([83fd308](https://github.com/JonnerPaz/PokeShowdownBot/commit/83fd3087486b8b54708d7decd9c4570b7651f476))
+
 ## [2.0.0](https://github.com/JonnerPaz/PokeShowdownBot/compare/v1.1.0...v2.0.0) (2026-12-28)
 
 ### ⚠ BREAKING CHANGES

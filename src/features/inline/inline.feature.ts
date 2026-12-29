@@ -124,7 +124,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
     // 3. Search Pokédex by Pokémon name or national ID: @bot <pokemon>
     if (query.length > 0) {
       try {
-        const entry = await deps.pokeApi.getPokedexEntry(query);
+        const entry = await deps.pokeApi.getPokedexEntry(query, locale);
         if (entry) {
           const cardText = formatInlinePokedexCard(entry, locale);
           const title = `#${entry.id} ${entry.name.charAt(0).toUpperCase() + entry.name.slice(1)}`;

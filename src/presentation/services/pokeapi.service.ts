@@ -1,8 +1,14 @@
 import { PokemonBuilder } from "../../domain/entities/PokemonBuilder.entity.js";
 import { SHINY_ODDS, TOTAL_OF_POKEMON } from "../../domain/data/constants.js";
-import { EvolutionClient, MemoryCache, type Pokemon, PokemonClient } from "pokenode-ts";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import { logWarn } from "../../features/common/logger.js";
+import {
+  PokenodeClientAdapter,
+  type PokeApiClientPort,
+  type PokenodeAdapterOptions,
+  type RawEvolutionChainLink,
+  type RawPokemonData,
+  type RawPokemonSpeciesData,
+} from "./pokenode.adapter.js";
 
 interface EncounterConfig {
   shinyOdds: number;
@@ -46,57 +52,32 @@ export const DEFAULT_POKEMON_RELEASE_METADATA: PokemonReleaseMetadata = {
 
 export interface PokeApiServiceOptions {
   requestTimeoutMs?: number | undefined;
+  client?: PokeApiClientPort | undefined;
+  adapterOptions?: PokenodeAdapterOptions | undefined;
 }
 
 export class PokeApiService {
-  private static readonly CACHE_TTL_MS = 60 * 60 * 1000;
-  private static readonly DEFAULT_REQUEST_TIMEOUT_MS = 8_000;
   /**
    * Upper bound on in-memory metadata caches so arbitrary/misspelled query
    * strings cannot grow the maps indefinitely over long-running uptime.
    */
   private static readonly MAX_METADATA_CACHE_ENTRIES = 1_500;
-  private api: PokemonClient;
-  private evolution: EvolutionClient;
-  private encounterConfig: EncounterConfig;
-  private readonly requestTimeoutMs: number;
+  private readonly client: PokeApiClientPort;
+  private readonly encounterConfig: EncounterConfig;
   private readonly releaseMetadataCache = new Map<string, PokemonReleaseMetadata>();
   private readonly evolutionStageCache = new Map<string, 0 | 1 | 2>();
+
   constructor(options: PokeApiServiceOptions = {}) {
-    const cache = new MemoryCache({ ttl: PokeApiService.CACHE_TTL_MS });
-    this.api = new PokemonClient({ cache });
-    this.evolution = new EvolutionClient({ cache });
+    this.client =
+      options.client ??
+      new PokenodeClientAdapter({
+        ...options.adapterOptions,
+        requestTimeoutMs: options.requestTimeoutMs ?? options.adapterOptions?.requestTimeoutMs,
+      });
     this.encounterConfig = PokeApiService.resolveEncounterConfig();
-    this.requestTimeoutMs = options.requestTimeoutMs ?? PokeApiService.DEFAULT_REQUEST_TIMEOUT_MS;
-  }
-
-  private withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
-    const ms = this.requestTimeoutMs;
-    if (ms <= 0) return promise;
-
-    return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        logWarn("pokeapi.timeout", { label, timeoutMs: ms });
-        reject(new Error(`PokeAPI request timed out after ${ms}ms (${label})`));
-      }, ms);
-      if (typeof timer.unref === "function") {
-        timer.unref();
-      }
-      promise.then(
-        (value) => {
-          clearTimeout(timer);
-          resolve(value);
-        },
-        (error) => {
-          clearTimeout(timer);
-          reject(error);
-        },
-      );
-    });
   }
 
   public async createStarterPokemon(): Promise<[PokemonEntity, PokemonEntity, PokemonEntity]> {
-    // Creates a random ID array with 3 random numbers
     const starterList = [
       "bulbasaur",
       "charmander",
@@ -131,7 +112,6 @@ export class PokeApiService {
     }
 
     const [p1, p2, p3] = [...uniqueNames].map((name) => this.createPokemon(name));
-
     const [starter, starter2, starter3] = (await Promise.all([p1, p2, p3])) as [
       PokemonEntity,
       PokemonEntity,
@@ -143,27 +123,17 @@ export class PokeApiService {
 
   public async createPokemon(pokemon?: string | number): Promise<PokemonEntity> {
     if (pokemon && typeof pokemon === "string") {
-      const requestPokemon = await this.withTimeout(
-        this.api.getPokemonByName(pokemon),
-        `getPokemonByName:${pokemon}`,
-      );
+      const requestPokemon = await this.client.getPokemonByName(pokemon);
       return this.buildPokemon(requestPokemon);
     }
 
     if (pokemon && typeof pokemon === "number") {
-      const requestPokemon = await this.withTimeout(
-        this.api.getPokemonById(pokemon),
-        `getPokemonById:${pokemon}`,
-      );
+      const requestPokemon = await this.client.getPokemonById(pokemon);
       return this.buildPokemon(requestPokemon);
     }
 
-    // get a random pokemon
     const randomId = this.randomizer() as number;
-    const requestPokemon = await this.withTimeout(
-      this.api.getPokemonById(randomId),
-      `getPokemonById:${String(randomId)}`,
-    );
+    const requestPokemon = await this.client.getPokemonById(randomId);
     return this.buildPokemon(requestPokemon, this.rollForShiny());
   }
 
@@ -173,11 +143,7 @@ export class PokeApiService {
       return pokemon;
     }
 
-    const evoQuery = +pokemonToEvolve.evolution_chain.url.split("/").at(-2)!;
-    const { chain } = await this.withTimeout(
-      this.evolution.getEvolutionChainById(evoQuery),
-      `getEvolutionChainById:${evoQuery}`,
-    );
+    const { chain } = await this.client.getEvolutionChainByUrl(pokemonToEvolve.evolution_chain.url);
     const currentSpeciesName = pokemonToEvolve.name;
 
     let nextSpeciesName: string | undefined;
@@ -207,10 +173,10 @@ export class PokeApiService {
   }
 
   /**
-   * Extracts normalized base stats directly from an already-fetched PokeAPI
-   * `Pokemon` payload so callers like `getPokedexEntry` avoid a second lookup.
+   * Extracts normalized base stats directly from an already-fetched PokéAPI
+   * payload so callers like `getPokedexEntry` avoid a second lookup.
    */
-  private extractBaseStats(pokemon: Pokemon, fallback: BasePokemonStats): BasePokemonStats {
+  private extractBaseStats(pokemon: RawPokemonData, fallback: BasePokemonStats): BasePokemonStats {
     const statsMap = new Map<string, number>();
     for (const s of pokemon.stats) {
       statsMap.set(s.stat.name, s.base_stat);
@@ -237,42 +203,37 @@ export class PokeApiService {
     };
 
     try {
-      const pokemon = await this.withTimeout(
-        this.api.getPokemonByName(name.toLowerCase()),
-        `getPokemonBaseStats:${name.toLowerCase()}`,
-      );
+      const pokemon = await this.client.getPokemonByName(name.toLowerCase());
       return this.extractBaseStats(pokemon, fallbackStats);
     } catch {
       return fallbackStats;
     }
   }
 
-  public async getPokedexEntry(pokemonNameOrId: string | number): Promise<PokedexEntryData | null> {
+  public async getPokedexEntry(
+    pokemonNameOrId: string | number,
+    locale: "en" | "es" = "en",
+  ): Promise<PokedexEntryData | null> {
     try {
       const query =
         typeof pokemonNameOrId === "string"
           ? pokemonNameOrId.trim().toLowerCase()
           : pokemonNameOrId;
-      let pokemon: Pokemon;
+      let pokemon: RawPokemonData;
       if (typeof query === "string") {
         try {
-          pokemon = await this.withTimeout(
-            this.api.getPokemonByName(query),
-            `getPokedexEntry:${query}`,
-          );
-        } catch {
+          pokemon = await this.client.getPokemonByName(query);
+        } catch (error) {
+          if (!this.client.isNotFoundError(error)) {
+            throw error;
+          }
           const defaultVariety = await this.resolveDefaultVarietyName(query);
-          pokemon = await this.withTimeout(
-            this.api.getPokemonByName(defaultVariety),
-            `getPokedexEntry:${defaultVariety}`,
-          );
+          pokemon = await this.client.getPokemonByName(defaultVariety);
         }
       } else {
-        pokemon = await this.withTimeout(
-          this.api.getPokemonById(query),
-          `getPokedexEntry:${query}`,
-        );
+        pokemon = await this.client.getPokemonById(query);
       }
+
       const stats = this.extractBaseStats(pokemon, {
         hp: 60,
         attack: 60,
@@ -282,21 +243,21 @@ export class PokeApiService {
         speed: 60,
       });
 
-      let flavorText = "No Pokédex data recorded.";
+      let flavorText =
+        locale === "es" ? "Sin datos de Pokédex registrados." : "No Pokédex data recorded.";
       let isLegendary = false;
       let isMythical = false;
 
       try {
         const speciesName = pokemon.species?.name ?? pokemon.name;
-        const species = await this.withTimeout(
-          this.api.getPokemonSpeciesByName(speciesName),
-          `getPokemonSpeciesByName:${speciesName}`,
-        );
+        const species = await this.client.getPokemonSpeciesByName(speciesName);
         isLegendary = species.is_legendary;
         isMythical = species.is_mythical;
-        const enEntry = species.flavor_text_entries.find((entry) => entry.language.name === "en");
-        if (enEntry?.flavor_text) {
-          flavorText = enEntry.flavor_text.replace(/[\n\f]/g, " ").trim();
+        const preferredEntry =
+          species.flavor_text_entries.find((entry) => entry.language.name === locale) ??
+          species.flavor_text_entries.find((entry) => entry.language.name === "en");
+        if (preferredEntry?.flavor_text) {
+          flavorText = preferredEntry.flavor_text.replace(/[\n\f]/g, " ").trim();
         }
       } catch {
         // species lookup fallback
@@ -357,14 +318,8 @@ export class PokeApiService {
         if (cachedStage !== undefined) {
           evolutionStage = cachedStage;
         } else if (species.evolution_chain?.url) {
-          const evoQuery = Number(species.evolution_chain.url.split("/").at(-2));
-          if (Number.isInteger(evoQuery) && evoQuery > 0) {
-            const { chain } = await this.withTimeout(
-              this.evolution.getEvolutionChainById(evoQuery),
-              `getEvolutionChainById:${evoQuery}`,
-            );
-            this.indexEvolutionChainStages(chain, 0);
-          }
+          const { chain } = await this.client.getEvolutionChainByUrl(species.evolution_chain.url);
+          this.indexEvolutionChainStages(chain, 0);
           evolutionStage =
             this.evolutionStageCache.get(species.name) ??
             this.evolutionStageCache.get(normalized) ??
@@ -413,10 +368,7 @@ export class PokeApiService {
     cache.set(key, value);
   }
 
-  private indexEvolutionChainStages(
-    node: { species: { name: string }; evolves_to: Array<typeof node> },
-    depth: number,
-  ): void {
+  private indexEvolutionChainStages(node: RawEvolutionChainLink, depth: number): void {
     const clamped: 0 | 1 | 2 = depth <= 0 ? 0 : depth === 1 ? 1 : 2;
     this.evolutionStageCache.set(node.species.name, clamped);
     for (const child of node.evolves_to) {
@@ -424,32 +376,24 @@ export class PokeApiService {
     }
   }
 
-  private async resolveSpecies(name: string) {
+  private async resolveSpecies(name: string): Promise<RawPokemonSpeciesData> {
     const normalized = name.trim().toLowerCase();
     try {
-      return await this.withTimeout(
-        this.api.getPokemonSpeciesByName(normalized),
-        `getPokemonSpeciesByName:${normalized}`,
-      );
-    } catch {
-      const apiPokemon = await this.withTimeout(
-        this.api.getPokemonByName(normalized),
-        `resolveSpecies:${normalized}`,
-      );
-      return await this.withTimeout(
-        this.api.getPokemonSpeciesByName(apiPokemon.species.name),
-        `getPokemonSpeciesByName:${apiPokemon.species.name}`,
-      );
+      return await this.client.getPokemonSpeciesByName(normalized);
+    } catch (error) {
+      if (!this.client.isNotFoundError(error)) {
+        throw error;
+      }
+      const apiPokemon = await this.client.getPokemonByName(normalized);
+      const speciesName = apiPokemon.species?.name ?? normalized;
+      return await this.client.getPokemonSpeciesByName(speciesName);
     }
   }
 
   private async resolveDefaultVarietyName(speciesName: string): Promise<string> {
     const normalized = speciesName.trim().toLowerCase();
     try {
-      const species = await this.withTimeout(
-        this.api.getPokemonSpeciesByName(normalized),
-        `resolveDefaultVariety:${normalized}`,
-      );
+      const species = await this.client.getPokemonSpeciesByName(normalized);
       return species.varieties?.find((v) => v.is_default)?.pokemon?.name ?? normalized;
     } catch {
       return normalized;
@@ -463,7 +407,7 @@ export class PokeApiService {
     return Math.floor(Math.random() * this.encounterConfig.shinyOdds) === 0;
   }
 
-  private buildPokemon(pokemon: Pokemon, isShiny = false): PokemonEntity {
+  private buildPokemon(pokemon: RawPokemonData, isShiny = false): PokemonEntity {
     const builder = new PokemonBuilder();
     const frontDefault =
       pokemon.sprites.other?.["official-artwork"]?.front_default ??
@@ -489,7 +433,6 @@ export class PokeApiService {
 
   private randomizer<T>(array?: T[]): T | number {
     if (Array.isArray(array) && array.length > 0) {
-      // gets a random number from an array
       return array.at(Math.floor(Math.random() * array.length)) ?? 0;
     }
     return Math.floor(Math.random() * this.encounterConfig.spawnPoolSize + 1);

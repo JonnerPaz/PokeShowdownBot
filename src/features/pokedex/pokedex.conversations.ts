@@ -35,7 +35,7 @@ export async function pokedexConversation(
     return;
   }
 
-  const entry = await conv.external(() => deps.pokeApi.getPokedexEntry(target));
+  const entry = await conv.external(() => deps.pokeApi.getPokedexEntry(target, locale));
   if (!entry) {
     await ctx.reply(t(locale, "pokedex.notFound", { target: escapeHtml(target) }), {
       parse_mode: "HTML",

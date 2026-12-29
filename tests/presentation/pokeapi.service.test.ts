@@ -1,8 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
-import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
 
-function makeRawPokemon(name: string, speciesName: string, id = 487) {
+import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
+import { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
+import {
+  PokenodeClientAdapter,
+  type PokeApiClientPort,
+  type RawPokemonData,
+  type RawPokemonSpeciesData,
+} from "../../src/presentation/services/pokenode.adapter.js";
+
+class MockNotFoundError extends Error {
+  public readonly status = 404;
+  constructor(message = "404 Not Found") {
+    super(message);
+  }
+}
+
+function makeRawPokemon(name: string, speciesName: string, id = 487): RawPokemonData {
   return {
     id,
     name,
@@ -33,76 +47,118 @@ function makeRawPokemon(name: string, speciesName: string, id = 487) {
   };
 }
 
-describe("PokeApiService form-suffixed species resolution", () => {
-  it("resolves species name for form-suffixed legendaries in getPokemonCaptureRate", async () => {
-    const service = new PokeApiService();
-    const internal = service as unknown as {
-      api: {
-        getPokemonByName: ReturnType<typeof vi.fn>;
-        getPokemonSpeciesByName: ReturnType<typeof vi.fn>;
-      };
-    };
+function makeSpecies(
+  overrides: Partial<RawPokemonSpeciesData> & { name: string },
+): RawPokemonSpeciesData {
+  return {
+    capture_rate: 45,
+    is_legendary: false,
+    is_mythical: false,
+    evolves_from_species: null,
+    evolution_chain: null,
+    varieties: [],
+    flavor_text_entries: [],
+    ...overrides,
+  };
+}
 
-    internal.api.getPokemonByName = vi
-      .fn()
-      .mockResolvedValue(makeRawPokemon("giratina-altered", "giratina", 487));
-    internal.api.getPokemonSpeciesByName = vi.fn().mockImplementation(async (name: string) => {
-      if (name !== "giratina") throw new Error("404 Not Found");
-      return { capture_rate: 3 };
+function createMockClient(overrides: Partial<PokeApiClientPort> = {}): {
+  client: PokeApiClientPort;
+  getPokemonByName: ReturnType<typeof vi.fn>;
+  getPokemonById: ReturnType<typeof vi.fn>;
+  getPokemonSpeciesByName: ReturnType<typeof vi.fn>;
+  getEvolutionChainByUrl: ReturnType<typeof vi.fn>;
+} {
+  const getPokemonByName = vi.fn();
+  const getPokemonById = vi.fn();
+  const getPokemonSpeciesByName = vi.fn();
+  const getEvolutionChainByUrl = vi.fn();
+
+  const client: PokeApiClientPort = {
+    getPokemonByName,
+    getPokemonById,
+    getPokemonSpeciesByName,
+    getEvolutionChainByUrl,
+    isNotFoundError: (err) => err instanceof MockNotFoundError,
+    ...overrides,
+  };
+
+  return {
+    client,
+    getPokemonByName,
+    getPokemonById,
+    getPokemonSpeciesByName,
+    getEvolutionChainByUrl,
+  };
+}
+
+describe("PokeApiService via PokeApiClientPort", () => {
+  it("resolves species name for form-suffixed legendaries on 404 in getPokemonCaptureRate", async () => {
+    const mocks = createMockClient();
+    mocks.getPokemonByName.mockResolvedValue(makeRawPokemon("giratina-altered", "giratina", 487));
+    mocks.getPokemonSpeciesByName.mockImplementation(async (name: string) => {
+      if (name !== "giratina") throw new MockNotFoundError();
+      return makeSpecies({ name: "giratina", capture_rate: 3 });
     });
 
+    const service = new PokeApiService({ client: mocks.client });
     const rate = await service.getPokemonCaptureRate("giratina-altered");
+
     expect(rate).toBe(3);
-    expect(internal.api.getPokemonSpeciesByName).toHaveBeenCalledWith("giratina");
+    expect(mocks.getPokemonSpeciesByName).toHaveBeenCalledWith("giratina");
   });
 
-  it("evolves form-suffixed pre-evolutions and resolves default variety for form-suffixed evolutions", async () => {
-    const service = new PokeApiService();
-    const internal = service as unknown as {
-      api: {
-        getPokemonByName: ReturnType<typeof vi.fn>;
-        getPokemonSpeciesByName: ReturnType<typeof vi.fn>;
-      };
-      evolution: {
-        getEvolutionChainById: ReturnType<typeof vi.fn>;
-      };
-    };
+  it("fails fast without fallback lookup when species request fails with non-404 error", async () => {
+    const mocks = createMockClient();
+    mocks.getPokemonSpeciesByName.mockRejectedValue(new Error("503 Service Unavailable"));
 
-    internal.api.getPokemonByName = vi.fn().mockImplementation(async (name: string) => {
+    const service = new PokeApiService({ client: mocks.client });
+    const rate = await service.getPokemonCaptureRate("giratina-altered");
+
+    expect(rate).toBe(120);
+    expect(mocks.getPokemonByName).not.toHaveBeenCalled();
+  });
+
+  it("evolves form-suffixed pre-evolutions via getEvolutionChainByUrl", async () => {
+    const mocks = createMockClient();
+    const chainUrl = "https://pokeapi.co/api/v2/evolution-chain/366/";
+
+    mocks.getPokemonByName.mockImplementation(async (name: string) => {
       if (name === "pumpkaboo-average") {
         return makeRawPokemon("pumpkaboo-average", "pumpkaboo", 710);
       }
       if (name === "gourgeist-average") {
         return makeRawPokemon("gourgeist-average", "gourgeist", 711);
       }
-      throw new Error(`404 Not Found: ${name}`);
+      throw new MockNotFoundError(`404: ${name}`);
     });
 
-    internal.api.getPokemonSpeciesByName = vi.fn().mockImplementation(async (name: string) => {
+    mocks.getPokemonSpeciesByName.mockImplementation(async (name: string) => {
       if (name === "pumpkaboo") {
-        return {
+        return makeSpecies({
           name: "pumpkaboo",
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/366/" },
+          evolution_chain: { url: chainUrl },
           varieties: [{ is_default: true, pokemon: { name: "pumpkaboo-average" } }],
-        };
+        });
       }
       if (name === "gourgeist") {
-        return {
+        return makeSpecies({
           name: "gourgeist",
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/366/" },
+          evolution_chain: { url: chainUrl },
           varieties: [{ is_default: true, pokemon: { name: "gourgeist-average" } }],
-        };
+        });
       }
-      throw new Error(`404 Not Found: ${name}`);
+      throw new MockNotFoundError(`404: ${name}`);
     });
 
-    internal.evolution.getEvolutionChainById = vi.fn().mockResolvedValue({
+    mocks.getEvolutionChainByUrl.mockResolvedValue({
       chain: {
         species: { name: "pumpkaboo" },
         evolves_to: [{ species: { name: "gourgeist" }, evolves_to: [] }],
       },
     });
 
+    const service = new PokeApiService({ client: mocks.client });
     const pumpkaboo = new PokemonEntity({
       id: 1,
       name: "pumpkaboo-average",
@@ -120,130 +176,84 @@ describe("PokeApiService form-suffixed species resolution", () => {
 
     const evolved = await service.evolvePokemon(pumpkaboo);
     expect(evolved.name).toBe("gourgeist-average");
+    expect(mocks.getEvolutionChainByUrl).toHaveBeenCalledWith(chainUrl);
   });
 
-  it("resolves base species queries and species lore in getPokedexEntry", async () => {
-    const service = new PokeApiService();
-    const internal = service as unknown as {
-      api: {
-        getPokemonByName: ReturnType<typeof vi.fn>;
-        getPokemonById: ReturnType<typeof vi.fn>;
-        getPokemonSpeciesByName: ReturnType<typeof vi.fn>;
-      };
-    };
-
+  it("resolves localized EN/ES flavor text and base species queries in getPokedexEntry", async () => {
+    const mocks = createMockClient();
     const rawGiratina = makeRawPokemon("giratina-altered", "giratina", 487);
-    internal.api.getPokemonByName = vi.fn().mockImplementation(async (name: string) => {
+
+    mocks.getPokemonByName.mockImplementation(async (name: string) => {
       if (name === "giratina-altered") return rawGiratina;
-      throw new Error(`404 Not Found: ${name}`);
+      throw new MockNotFoundError(`404: ${name}`);
     });
-    internal.api.getPokemonById = vi.fn().mockResolvedValue(rawGiratina);
-    internal.api.getPokemonSpeciesByName = vi.fn().mockImplementation(async (name: string) => {
-      if (name !== "giratina") throw new Error(`404 Not Found: ${name}`);
-      return {
+    mocks.getPokemonById.mockResolvedValue(rawGiratina);
+    mocks.getPokemonSpeciesByName.mockImplementation(async (name: string) => {
+      if (name !== "giratina") throw new MockNotFoundError(`404: ${name}`);
+      return makeSpecies({
+        name: "giratina",
         is_legendary: true,
-        is_mythical: false,
         varieties: [{ is_default: true, pokemon: { name: "giratina-altered" } }],
         flavor_text_entries: [
           {
             language: { name: "en" },
             flavor_text: "A Pokémon that lives in the Distortion World.",
           },
+          {
+            language: { name: "es" },
+            flavor_text: "Vive en el Mundo Distorsión.",
+          },
         ],
-      };
+      });
     });
 
-    const byBaseName = await service.getPokedexEntry("giratina");
-    expect(byBaseName).not.toBeNull();
-    expect(byBaseName?.name).toBe("giratina-altered");
-    expect(byBaseName?.isLegendary).toBe(true);
-    expect(byBaseName?.flavorText).toContain("Distortion World");
+    const service = new PokeApiService({ client: mocks.client });
 
-    const byId = await service.getPokedexEntry(487);
-    expect(byId?.isLegendary).toBe(true);
-    expect(byId?.flavorText).toContain("Distortion World");
-  });
+    const enEntry = await service.getPokedexEntry("giratina", "en");
+    expect(enEntry?.name).toBe("giratina-altered");
+    expect(enEntry?.isLegendary).toBe(true);
+    expect(enEntry?.flavorText).toContain("Distortion World");
 
-  it("rejects hung PokéAPI requests after the configured requestTimeoutMs", async () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const service = new PokeApiService({ requestTimeoutMs: 25 });
-      const internal = service as unknown as {
-        api: {
-          getPokemonByName: ReturnType<typeof vi.fn>;
-        };
-      };
-
-      internal.api.getPokemonByName = vi.fn().mockImplementation(() => new Promise(() => {}));
-
-      await expect(service.createPokemon("pikachu")).rejects.toThrow(/timed out/i);
-      expect(warnSpy).toHaveBeenCalled();
-    } finally {
-      warnSpy.mockRestore();
-    }
+    const esEntry = await service.getPokedexEntry(487, "es");
+    expect(esEntry?.flavorText).toContain("Mundo Distorsión");
   });
 
   it("resolves and caches evolution stage and legendary/mythical flags in getPokemonReleaseMetadata", async () => {
-    const service = new PokeApiService();
-    const internal = service as unknown as {
-      api: {
-        getPokemonSpeciesByName: ReturnType<typeof vi.fn>;
-      };
-      evolution: {
-        getEvolutionChainById: ReturnType<typeof vi.fn>;
-      };
-    };
+    const mocks = createMockClient();
+    const chainUrl = "https://pokeapi.co/api/v2/evolution-chain/2/";
 
-    internal.api.getPokemonSpeciesByName = vi.fn().mockImplementation(async (name: string) => {
+    mocks.getPokemonSpeciesByName.mockImplementation(async (name: string) => {
       if (name === "charmander") {
-        return {
+        return makeSpecies({
           name: "charmander",
-          is_legendary: false,
-          is_mythical: false,
-          evolves_from_species: null,
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/2/" },
-        };
+          evolution_chain: { url: chainUrl },
+        });
       }
       if (name === "charmeleon") {
-        return {
+        return makeSpecies({
           name: "charmeleon",
-          is_legendary: false,
-          is_mythical: false,
           evolves_from_species: { name: "charmander" },
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/2/" },
-        };
+          evolution_chain: { url: chainUrl },
+        });
       }
       if (name === "charizard") {
-        return {
+        return makeSpecies({
           name: "charizard",
-          is_legendary: false,
-          is_mythical: false,
           evolves_from_species: { name: "charmeleon" },
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/2/" },
-        };
+          evolution_chain: { url: chainUrl },
+        });
       }
       if (name === "mewtwo") {
-        return {
-          name: "mewtwo",
-          is_legendary: true,
-          is_mythical: false,
-          evolves_from_species: null,
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/77/" },
-        };
+        return makeSpecies({ name: "mewtwo", is_legendary: true });
       }
       if (name === "mew") {
-        return {
-          name: "mew",
-          is_legendary: false,
-          is_mythical: true,
-          evolves_from_species: null,
-          evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/78/" },
-        };
+        return makeSpecies({ name: "mew", is_mythical: true });
       }
-      throw new Error(`404: ${name}`);
+      throw new MockNotFoundError(`404: ${name}`);
     });
 
-    internal.evolution.getEvolutionChainById = vi.fn().mockResolvedValue({
+    mocks.getPokemonByName.mockRejectedValue(new MockNotFoundError("404"));
+    mocks.getEvolutionChainByUrl.mockResolvedValue({
       chain: {
         species: { name: "charmander" },
         evolves_to: [
@@ -255,19 +265,21 @@ describe("PokeApiService form-suffixed species resolution", () => {
       },
     });
 
+    const service = new PokeApiService({ client: mocks.client });
+
     // Base stage fast-path skips evolution chain lookup
     const base = await service.getPokemonReleaseMetadata("charmander");
     expect(base).toEqual({ evolutionStage: 0, isLegendary: false, isMythical: false });
-    expect(internal.evolution.getEvolutionChainById).not.toHaveBeenCalled();
+    expect(mocks.getEvolutionChainByUrl).not.toHaveBeenCalled();
 
     // Stage 1 loads and indexes the full chain once; Stage 2 reuses cached chain stages
     const stage1 = await service.getPokemonReleaseMetadata("charmeleon");
     expect(stage1).toEqual({ evolutionStage: 1, isLegendary: false, isMythical: false });
-    expect(internal.evolution.getEvolutionChainById).toHaveBeenCalledTimes(1);
+    expect(mocks.getEvolutionChainByUrl).toHaveBeenCalledTimes(1);
 
     const stage2 = await service.getPokemonReleaseMetadata("charizard");
     expect(stage2).toEqual({ evolutionStage: 2, isLegendary: false, isMythical: false });
-    expect(internal.evolution.getEvolutionChainById).toHaveBeenCalledTimes(1);
+    expect(mocks.getEvolutionChainByUrl).toHaveBeenCalledTimes(1);
 
     // Legendary & Mythical detection
     expect(await service.getPokemonReleaseMetadata("mewtwo")).toEqual({
@@ -282,7 +294,7 @@ describe("PokeApiService form-suffixed species resolution", () => {
     });
 
     // Batch lookup deduplicates and falls back safely on unknown species
-    const callsBeforeCache = internal.api.getPokemonSpeciesByName.mock.calls.length;
+    const callsBeforeCache = mocks.getPokemonSpeciesByName.mock.calls.length;
     const map = await service.getReleaseMetadataMap(["mewtwo", "MEWTWO", "charizard", "unknown"]);
     expect(map.get("mewtwo")?.isLegendary).toBe(true);
     expect(map.get("charizard")?.evolutionStage).toBe(2);
@@ -291,7 +303,65 @@ describe("PokeApiService form-suffixed species resolution", () => {
       isLegendary: false,
       isMythical: false,
     });
-    // Cached entries did not re-hit PokeAPI; only "unknown" triggered a lookup
-    expect(internal.api.getPokemonSpeciesByName.mock.calls.length).toBe(callsBeforeCache + 1);
+    expect(mocks.getPokemonSpeciesByName.mock.calls.length).toBe(callsBeforeCache + 1);
+  });
+});
+
+describe("PokenodeClientAdapter", () => {
+  it("aborts hung HTTP requests via AbortSignal.timeout and logs non-404 errors", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const hungFetch: typeof fetch = (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(init.signal?.reason ?? new Error("Request aborted"));
+          });
+        });
+
+      const adapter = new PokenodeClientAdapter({
+        requestTimeoutMs: 25,
+        fetch: hungFetch,
+      });
+
+      await expect(adapter.getPokemonByName("pikachu")).rejects.toThrow();
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("identifies 404 PokenodeError without noisy error logging, and distinguishes 503", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const statusFetch: typeof fetch = async (input) => {
+        const url = String(input);
+        if (url.includes("missingno")) {
+          return new Response("Not Found", { status: 404, statusText: "Not Found" });
+        }
+        return new Response("Unavailable", { status: 503, statusText: "Service Unavailable" });
+      };
+
+      const adapter = new PokenodeClientAdapter({ fetch: statusFetch });
+
+      let err404: unknown;
+      try {
+        await adapter.getPokemonByName("missingno");
+      } catch (err) {
+        err404 = err;
+      }
+      expect(adapter.isNotFoundError(err404)).toBe(true);
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      let err503: unknown;
+      try {
+        await adapter.getPokemonByName("pikachu");
+      } catch (err) {
+        err503 = err;
+      }
+      expect(adapter.isNotFoundError(err503)).toBe(false);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });

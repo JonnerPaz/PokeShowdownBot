@@ -11,20 +11,7 @@ import {
   registerFeatureCommand,
 } from "../../common/index.js";
 import { createEvolvePickKeyboard, createShinyPickKeyboard } from "../pokemon.keyboards.js";
-import {
-  EVOLVE_PAGE_SIZE,
-  findEvolveCandidate,
-  findShinyCandidate,
-  formatEvolveMenuMessage,
-  formatEvolveSuccessMessage,
-  formatNoEvolvableMessage,
-  formatNoShinyEligibleMessage,
-  formatShinyMenuMessage,
-  formatShinySuccessMessage,
-  getEvolvablePokemons,
-  getShinyEligiblePokemons,
-  SHINY_PAGE_SIZE,
-} from "../pokemon.upgrade.js";
+import * as upgrade from "../pokemon.upgrade.js";
 
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
@@ -315,11 +302,11 @@ export function registerUpgradeHandlers(
   registerPagedUpgradeFlow(feature, rt, {
     commandKey: "EVOLVE",
     callbackPrefix: "evolve",
-    pageSize: EVOLVE_PAGE_SIZE,
+    pageSize: upgrade.EVOLVE_PAGE_SIZE,
     inFlight: rt.evolveInFlight,
     getCap: (group) => group?.evolveCap ?? EVOLVE_CAP,
-    getEligible: getEvolvablePokemons,
-    findCandidate: findEvolveCandidate,
+    getEligible: upgrade.getEvolvablePokemons,
+    findCandidate: upgrade.findEvolveCandidate,
     isEligible: (pokemon, cap) => pokemon.timesCaught >= cap,
     validateDirectCandidate: (pokemon, cap) =>
       pokemon.timesCaught < cap
@@ -340,11 +327,12 @@ export function registerUpgradeHandlers(
         ok: true,
         alertText: `🧬 Evolved into ${evolvedCap}!`,
         statusLine: `✅ *${escapeHtml(fromCap)}* evolved into *${escapeHtml(evolvedCap)}*!`,
-        finalMessage: (refreshed) => formatEvolveSuccessMessage(refreshed, pokemon, outcome.result),
+        finalMessage: (refreshed) =>
+          upgrade.formatEvolveSuccessMessage(refreshed, pokemon, outcome.result),
       };
     },
-    formatNoEligible: formatNoEvolvableMessage,
-    formatMenu: formatEvolveMenuMessage,
+    formatNoEligible: upgrade.formatNoEvolvableMessage,
+    formatMenu: upgrade.formatEvolveMenuMessage,
     createKeyboard: createEvolvePickKeyboard,
     messages: {
       groupOnlyCommand:
@@ -365,11 +353,11 @@ export function registerUpgradeHandlers(
   registerPagedUpgradeFlow(feature, rt, {
     commandKey: "SHINY",
     callbackPrefix: "shiny",
-    pageSize: SHINY_PAGE_SIZE,
+    pageSize: upgrade.SHINY_PAGE_SIZE,
     inFlight: rt.shinyInFlight,
     getCap: (group) => group?.shinyCap ?? SHINY_CAP,
-    getEligible: getShinyEligiblePokemons,
-    findCandidate: findShinyCandidate,
+    getEligible: upgrade.getShinyEligiblePokemons,
+    findCandidate: upgrade.findShinyCandidate,
     isEligible: (pokemon, cap) => !pokemon.isShiny && pokemon.timesCaught >= cap,
     validateDirectCandidate: (pokemon, cap) => {
       if (pokemon.isShiny) {
@@ -387,11 +375,11 @@ export function registerUpgradeHandlers(
         ok: true,
         alertText: `✨ ${capName} is now Shiny!`,
         statusLine: `✨ *${escapeHtml(capName)}* is now Shiny!`,
-        finalMessage: (refreshed) => formatShinySuccessMessage(refreshed, pokemon),
+        finalMessage: (refreshed) => upgrade.formatShinySuccessMessage(refreshed, pokemon),
       };
     },
-    formatNoEligible: formatNoShinyEligibleMessage,
-    formatMenu: formatShinyMenuMessage,
+    formatNoEligible: upgrade.formatNoShinyEligibleMessage,
+    formatMenu: upgrade.formatShinyMenuMessage,
     createKeyboard: createShinyPickKeyboard,
     messages: {
       groupOnlyCommand:

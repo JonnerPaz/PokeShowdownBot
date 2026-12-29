@@ -15,19 +15,7 @@ import {
   resolveLocale,
   t,
 } from "../../common/index.js";
-import {
-  createTeamEditorKeyboard,
-  createTeamHubKeyboard,
-  createTeamOpenDmKeyboard,
-  filterCollectionForTeamBuilder,
-  formatTeamEditorMessage,
-  formatTeamGroupDmFailedMessage,
-  formatTeamGroupDmSentMessage,
-  formatTeamHubMessage,
-  TEAM_BUILDER_PAGE_SIZE,
-  type TeamCollectionFilter,
-  type TeamDraftStore,
-} from "../teamBuilder.service.js";
+import * as teamBuilder from "../teamBuilder.service.js";
 import { parseTeamCommand, resolvePresetTarget } from "../teamPreset.service.js";
 
 import type { PokemonFeatureRuntime } from "./runtime.js";
@@ -52,28 +40,31 @@ export function registerTeamHandlers(
       try {
         await ctx.api.sendMessage(
           ctx.from.id,
-          formatTeamHubMessage(user, presets, statusLine, dmLocale),
+          teamBuilder.formatTeamHubMessage(user, presets, statusLine, dmLocale),
           {
             parse_mode: "HTML",
-            reply_markup: createTeamHubKeyboard(user, presets, dmLocale),
+            reply_markup: teamBuilder.createTeamHubKeyboard(user, presets, dmLocale),
           },
         );
-        await ctx.reply(formatTeamGroupDmSentMessage(groupLocale, ctx.from.username), {
+        await ctx.reply(teamBuilder.formatTeamGroupDmSentMessage(groupLocale, ctx.from.username), {
           parse_mode: "HTML",
         });
         return;
       } catch {
-        await ctx.reply(formatTeamGroupDmFailedMessage(groupLocale, ctx.from.username), {
-          parse_mode: "HTML",
-          reply_markup: createTeamOpenDmKeyboard(groupLocale, ctx.me.username),
-        });
+        await ctx.reply(
+          teamBuilder.formatTeamGroupDmFailedMessage(groupLocale, ctx.from.username),
+          {
+            parse_mode: "HTML",
+            reply_markup: teamBuilder.createTeamOpenDmKeyboard(groupLocale, ctx.me.username),
+          },
+        );
         return;
       }
     }
 
-    await ctx.reply(formatTeamHubMessage(user, presets, statusLine, groupLocale), {
+    await ctx.reply(teamBuilder.formatTeamHubMessage(user, presets, statusLine, groupLocale), {
       parse_mode: "HTML",
-      reply_markup: createTeamHubKeyboard(user, presets, groupLocale),
+      reply_markup: teamBuilder.createTeamHubKeyboard(user, presets, groupLocale),
     });
   }
 
@@ -185,21 +176,24 @@ export function registerTeamHandlers(
       const renderHub = async (targetUser: UserEntity, statusLine?: string) => {
         const presets = await deps.teamPresetDataSource!.findByUserId(targetUser.id!);
         await ctx
-          .editMessageText(formatTeamHubMessage(targetUser, presets, statusLine, locale), {
-            parse_mode: "HTML",
-            reply_markup: createTeamHubKeyboard(targetUser, presets, locale),
-          })
+          .editMessageText(
+            teamBuilder.formatTeamHubMessage(targetUser, presets, statusLine, locale),
+            {
+              parse_mode: "HTML",
+              reply_markup: teamBuilder.createTeamHubKeyboard(targetUser, presets, locale),
+            },
+          )
           .catch(() => {});
       };
 
       const renderEditor = async (
-        draft: NonNullable<ReturnType<TeamDraftStore["get"]>>,
+        draft: NonNullable<ReturnType<teamBuilder.TeamDraftStore["get"]>>,
         statusLine?: string,
       ) => {
         await ctx
-          .editMessageText(formatTeamEditorMessage(user, draft, statusLine, locale), {
+          .editMessageText(teamBuilder.formatTeamEditorMessage(user, draft, statusLine, locale), {
             parse_mode: "HTML",
-            reply_markup: createTeamEditorKeyboard(user, draft, locale),
+            reply_markup: teamBuilder.createTeamEditorKeyboard(user, draft, locale),
           })
           .catch(() => {});
       };
@@ -345,8 +339,11 @@ export function registerTeamHandlers(
 
       if (payload.startsWith("pg:")) {
         const targetPage = Number(payload.slice("pg:".length));
-        const filtered = filterCollectionForTeamBuilder(user, activeDraft.filter);
-        const totalPages = Math.max(1, Math.ceil(filtered.length / TEAM_BUILDER_PAGE_SIZE));
+        const filtered = teamBuilder.filterCollectionForTeamBuilder(user, activeDraft.filter);
+        const totalPages = Math.max(
+          1,
+          Math.ceil(filtered.length / teamBuilder.TEAM_BUILDER_PAGE_SIZE),
+        );
         const updatedDraft = teamDraftStore.setPage(userId, targetPage, totalPages);
         await ctx.answerCallbackQuery();
         if (updatedDraft) {
@@ -356,7 +353,7 @@ export function registerTeamHandlers(
       }
 
       if (payload.startsWith("flt:")) {
-        const filter = payload.slice("flt:".length) as TeamCollectionFilter;
+        const filter = payload.slice("flt:".length) as teamBuilder.TeamCollectionFilter;
         const updatedDraft = teamDraftStore.setFilter(userId, filter);
         await ctx.answerCallbackQuery();
         if (updatedDraft) {
@@ -519,7 +516,7 @@ export function registerTeamHandlers(
     if (!updatedDraft) return;
 
     const sent = await ctx.reply(
-      formatTeamEditorMessage(
+      teamBuilder.formatTeamEditorMessage(
         user,
         updatedDraft,
         t(locale, "team.renamedStatus", { name: escapeHtml(rawName) }),
@@ -527,7 +524,7 @@ export function registerTeamHandlers(
       ),
       {
         parse_mode: "HTML",
-        reply_markup: createTeamEditorKeyboard(user, updatedDraft, locale),
+        reply_markup: teamBuilder.createTeamEditorKeyboard(user, updatedDraft, locale),
       },
     );
     updatedDraft.editorMessageId = sent.message_id;

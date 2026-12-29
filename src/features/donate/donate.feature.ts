@@ -5,9 +5,7 @@ import { Composer } from "grammy";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
-import { isGroupChat } from "../common/chatHelper.js";
-import { registerFeatureCommand } from "../common/commandHelper.js";
-import { logInfo, logWarn } from "../common/logger.js";
+import { isGroupChat, logInfo, logWarn, registerFeatureCommand } from "../common/index.js";
 
 import {
   DONATE_PAYLOAD_PREFIX,
@@ -19,19 +17,7 @@ import {
   parseStarAmount,
 } from "./donate.config.js";
 import { customStarsDonationConversation } from "./donate.conversations.js";
-import {
-  createDonateGroupKeyboard,
-  createDonateMainKeyboard,
-  createDonateStarsKeyboard,
-  formatDonateGroupDmFailedMessage,
-  formatDonateGroupDmSentMessage,
-  formatDonateMainMessage,
-  formatDonateStarsMenuMessage,
-  formatDonationAdminNotice,
-  formatDonationThankYouMessage,
-  resolveDonateLocale,
-  sendStarsDonationInvoice,
-} from "./donate.service.js";
+import * as donate from "./donate.service.js";
 
 export interface DonateFeatureDeps {
   donationConfig: DonationConfig;
@@ -53,10 +39,10 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
   );
 
   registerFeatureCommand(commandGroup, "DONATE", async (ctx) => {
-    const locale = resolveDonateLocale(ctx);
+    const locale = donate.resolveDonateLocale(ctx);
 
     if (!hasAnyDonationMethod(donationConfig)) {
-      await ctx.reply(formatDonateMainMessage(locale, donationConfig));
+      await ctx.reply(donate.formatDonateMainMessage(locale, donationConfig));
       return;
     }
 
@@ -66,11 +52,15 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
 
       if (userId) {
         try {
-          await ctx.api.sendMessage(userId, formatDonateMainMessage(locale, donationConfig), {
-            parse_mode: "HTML",
-            reply_markup: createDonateMainKeyboard(locale, donationConfig),
-          });
-          await ctx.reply(formatDonateGroupDmSentMessage(locale, username), {
+          await ctx.api.sendMessage(
+            userId,
+            donate.formatDonateMainMessage(locale, donationConfig),
+            {
+              parse_mode: "HTML",
+              reply_markup: donate.createDonateMainKeyboard(locale, donationConfig),
+            },
+          );
+          await ctx.reply(donate.formatDonateGroupDmSentMessage(locale, username), {
             parse_mode: "HTML",
           });
           return;
@@ -79,9 +69,9 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
         }
       }
 
-      await ctx.reply(formatDonateGroupDmFailedMessage(locale, username), {
+      await ctx.reply(donate.formatDonateGroupDmFailedMessage(locale, username), {
         parse_mode: "HTML",
-        reply_markup: createDonateGroupKeyboard(locale, ctx.me.username),
+        reply_markup: donate.createDonateGroupKeyboard(locale, ctx.me.username),
       });
       return;
     }
@@ -89,9 +79,9 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     const arg = ctx.message?.text?.trim().split(/\s+/).slice(1)[0];
     if (arg) {
       if (!donationConfig.starsEnabled) {
-        await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
+        await ctx.reply(donate.formatDonateMainMessage(locale, donationConfig), {
           parse_mode: "HTML",
-          reply_markup: createDonateMainKeyboard(locale, donationConfig),
+          reply_markup: donate.createDonateMainKeyboard(locale, donationConfig),
         });
         return;
       }
@@ -107,28 +97,28 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
         return;
       }
 
-      await sendStarsDonationInvoice(ctx, locale, amount);
+      await donate.sendStarsDonationInvoice(ctx, locale, amount);
       return;
     }
 
-    await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
+    await ctx.reply(donate.formatDonateMainMessage(locale, donationConfig), {
       parse_mode: "HTML",
-      reply_markup: createDonateMainKeyboard(locale, donationConfig),
+      reply_markup: donate.createDonateMainKeyboard(locale, donationConfig),
     });
   });
 
   feature.callbackQuery("donate:menu", async (ctx) => {
-    const locale = resolveDonateLocale(ctx);
+    const locale = donate.resolveDonateLocale(ctx);
     await ctx.answerCallbackQuery();
-    const text = formatDonateMainMessage(locale, donationConfig);
-    const reply_markup = createDonateMainKeyboard(locale, donationConfig);
+    const text = donate.formatDonateMainMessage(locale, donationConfig);
+    const reply_markup = donate.createDonateMainKeyboard(locale, donationConfig);
     await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup }).catch(async () => {
       await ctx.reply(text, { parse_mode: "HTML", reply_markup });
     });
   });
 
   feature.callbackQuery("donate:stars:menu", async (ctx) => {
-    const locale = resolveDonateLocale(ctx);
+    const locale = donate.resolveDonateLocale(ctx);
     if (!donationConfig.starsEnabled) {
       await ctx.answerCallbackQuery({
         text:
@@ -151,15 +141,15 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     }
 
     await ctx.answerCallbackQuery();
-    const text = formatDonateStarsMenuMessage(locale);
-    const reply_markup = createDonateStarsKeyboard(locale);
+    const text = donate.formatDonateStarsMenuMessage(locale);
+    const reply_markup = donate.createDonateStarsKeyboard(locale);
     await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup }).catch(async () => {
       await ctx.reply(text, { parse_mode: "HTML", reply_markup });
     });
   });
 
   feature.callbackQuery("donate:stars:custom", async (ctx) => {
-    const locale = resolveDonateLocale(ctx);
+    const locale = donate.resolveDonateLocale(ctx);
     if (!donationConfig.starsEnabled) {
       await ctx.answerCallbackQuery({
         text:
@@ -186,7 +176,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
   });
 
   feature.callbackQuery(/^donate:stars:(\d+)$/, async (ctx) => {
-    const locale = resolveDonateLocale(ctx);
+    const locale = donate.resolveDonateLocale(ctx);
     if (!donationConfig.starsEnabled) {
       await ctx.answerCallbackQuery({
         text:
@@ -218,7 +208,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     }
 
     await ctx.answerCallbackQuery();
-    await sendStarsDonationInvoice(ctx, locale, amount);
+    await donate.sendStarsDonationInvoice(ctx, locale, amount);
   });
 
   feature.on("pre_checkout_query", async (ctx) => {
@@ -244,7 +234,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
       return;
     }
 
-    const locale = resolveDonateLocale(ctx);
+    const locale = donate.resolveDonateLocale(ctx);
     const stars = payment.total_amount;
     const userId = ctx.from?.id;
     const username = ctx.from?.username;
@@ -258,7 +248,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
       chargeId: payment.telegram_payment_charge_id,
     });
 
-    await ctx.reply(formatDonationThankYouMessage(locale, stars), {
+    await ctx.reply(donate.formatDonationThankYouMessage(locale, stars), {
       parse_mode: "HTML",
     });
 
@@ -275,7 +265,7 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
         await ctx.api
           .sendMessage(
             adminChatId,
-            formatDonationAdminNotice({
+            donate.formatDonationAdminNotice({
               username,
               userId,
               stars,

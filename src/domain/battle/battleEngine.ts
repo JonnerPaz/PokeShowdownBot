@@ -4,33 +4,7 @@ import {
   getAttackAbilityMultiplier,
   hasSturdySurvival,
 } from "./abilities.js";
-import {
-  actionPriority,
-  applyStageChange,
-  BASE_CRIT_CHANCE,
-  CONFUSION_SELF_HIT_CHANCE,
-  canInflictStatus,
-  cloneHazards,
-  clonePokemon,
-  cloneTrainer,
-  createEmptyHazards,
-  createEmptyStages,
-  DEFAULT_WEATHER_TURNS,
-  FREEZE_THAW_CHANCE,
-  formatEventMessage,
-  getEffectiveSpeed,
-  getEffectiveStat,
-  getSelectedMove,
-  getStatStageMultiplier,
-  HIGH_CRIT_CHANCE,
-  hasAlivePokemon,
-  MAX_SPIKES_LAYERS,
-  type MutableBattleField,
-  PARALYSIS_IMMOBILIZE_CHANCE,
-  rollMultiHitCount,
-  sideHazardsFor,
-  weatherDamageMultiplier,
-} from "./engine/helpers.js";
+import * as engineHelpers from "./engine/helpers.js";
 import { applyMoveEffects } from "./engine/moveEffects.js";
 import { applyEntryHazards, triggerSwitchInAbility } from "./engine/switchEffects.js";
 import { getHeldItemDamageMultiplier, hasFocusSashSurvival, isChoiceItem } from "./heldItems.js";
@@ -51,7 +25,7 @@ export {
   getEffectiveSpeed,
   getEffectiveStat,
   getStatStageMultiplier,
-};
+} from "./engine/helpers.js";
 
 export function getActivePokemon(trainer: TrainerBattleProfile): BattlePokemonStats {
   const mon = trainer.team[trainer.activeIndex] ?? trainer.team[0];
@@ -94,11 +68,11 @@ export function initBattle(
 
   const prepareTeam = (team: BattlePokemonStats[]): BattlePokemonStats[] =>
     team.map((mon) => ({
-      ...clonePokemon(mon),
+      ...engineHelpers.clonePokemon(mon),
       currentHp: mon.maxHp,
       status: null,
       sleepTurns: 0,
-      stages: createEmptyStages(),
+      stages: engineHelpers.createEmptyStages(),
       isProtected: false,
       protectStreak: 0,
       heldItemConsumed: false,
@@ -118,18 +92,18 @@ export function initBattle(
     activeIndex: Math.max(0, Math.min(trainerBInput.activeIndex, trainerBInput.team.length - 1)),
   };
 
-  const field: MutableBattleField = {
+  const field: engineHelpers.MutableBattleField = {
     weather: null,
     hazards: {
-      trainerA: createEmptyHazards(),
-      trainerB: createEmptyHazards(),
+      trainerA: engineHelpers.createEmptyHazards(),
+      trainerB: engineHelpers.createEmptyHazards(),
     },
     trainerAId: trainerA.id,
   };
 
   const events: BattleEvent[] = [];
-  const speedA = getEffectiveSpeed(getActivePokemon(trainerA));
-  const speedB = getEffectiveSpeed(getActivePokemon(trainerB));
+  const speedA = engineHelpers.getEffectiveSpeed(getActivePokemon(trainerA));
+  const speedB = engineHelpers.getEffectiveSpeed(getActivePokemon(trainerB));
   const aFirst = speedA > speedB ? true : speedB > speedA ? false : rng() < 0.5;
 
   const pairs: Array<[TrainerBattleProfile, TrainerBattleProfile]> = aFirst
@@ -146,7 +120,7 @@ export function initBattle(
     triggerSwitchInAbility(incomingTrainer, oppTrainer, field, events);
   }
 
-  const logMessages = events.map(formatEventMessage);
+  const logMessages = events.map(engineHelpers.formatEventMessage);
 
   return {
     battleId,
@@ -179,11 +153,11 @@ export function resolveRound(
     throw new Error("Forced switches must be resolved before the next round");
   }
 
-  const trainerA = cloneTrainer(state.trainerA);
-  const trainerB = cloneTrainer(state.trainerB);
-  const field: MutableBattleField = {
+  const trainerA = engineHelpers.cloneTrainer(state.trainerA);
+  const trainerB = engineHelpers.cloneTrainer(state.trainerB);
+  const field: engineHelpers.MutableBattleField = {
     weather: state.weather ? { ...state.weather } : null,
-    hazards: cloneHazards(state.hazards),
+    hazards: engineHelpers.cloneHazards(state.hazards),
     trainerAId: trainerA.id,
   };
   const events: BattleEvent[] = [];
@@ -200,7 +174,7 @@ export function resolveRound(
 
   const isProtectAction = (t: TrainerBattleProfile, a: BattleAction): boolean => {
     if (a.type !== "move") return false;
-    const { move } = getSelectedMove(getActivePokemon(t), a.moveIndex);
+    const { move } = engineHelpers.getSelectedMove(getActivePokemon(t), a.moveIndex);
     return Boolean(move.effect?.protect);
   };
   if (!isProtectAction(trainerA, actionA)) activeA.protectStreak = 0;
@@ -208,14 +182,14 @@ export function resolveRound(
 
   // Step 2: Order both trainers' secret actions deterministically:
   // Voluntary Switch (+6 priority) > Move Priority > Effective Speed > RNG tie-break.
-  const prioA = actionPriority(trainerA, actionA);
-  const prioB = actionPriority(trainerB, actionB);
+  const prioA = engineHelpers.actionPriority(trainerA, actionA);
+  const prioB = engineHelpers.actionPriority(trainerB, actionB);
   let aFirst: boolean;
   if (prioA !== prioB) {
     aFirst = prioA > prioB;
   } else {
-    const speedA = getEffectiveSpeed(activeA);
-    const speedB = getEffectiveSpeed(activeB);
+    const speedA = engineHelpers.getEffectiveSpeed(activeA);
+    const speedB = engineHelpers.getEffectiveSpeed(activeB);
     aFirst = speedA !== speedB ? speedA > speedB : rng() < 0.5;
   }
 
@@ -236,7 +210,7 @@ export function resolveRound(
   // Step 3: Execute actions sequentially. Stop early if either trainer has no healthy
   // Pokémon left, and skip the slower trainer's action if they fainted before moving.
   for (const step of ordered) {
-    if (!hasAlivePokemon(trainerA) || !hasAlivePokemon(trainerB)) break;
+    if (!engineHelpers.hasAlivePokemon(trainerA) || !engineHelpers.hasAlivePokemon(trainerB)) break;
     const actorMon = getActivePokemon(step.actor);
     if (actorMon.currentHp <= 0) continue;
 
@@ -250,11 +224,11 @@ export function resolveRound(
   // Step 4: End-of-turn residual effects (Sandstorm chip & weather decay, Leftovers,
   // burn/poison) resolved in effective speed order. Each loop exits early if a KO
   // wipes out a trainer's final Pokémon so post-match phantom chip never fires.
-  if (hasAlivePokemon(trainerA) && hasAlivePokemon(trainerB)) {
+  if (engineHelpers.hasAlivePokemon(trainerA) && engineHelpers.hasAlivePokemon(trainerB)) {
     const endA = getActivePokemon(trainerA);
     const endB = getActivePokemon(trainerB);
     const endOrder: TrainerBattleProfile[] =
-      getEffectiveSpeed(endA) >= getEffectiveSpeed(endB)
+      engineHelpers.getEffectiveSpeed(endA) >= engineHelpers.getEffectiveSpeed(endB)
         ? [trainerA, trainerB]
         : [trainerB, trainerA];
 
@@ -281,7 +255,7 @@ export function resolveRound(
           });
           if (mon.currentHp <= 0) {
             events.push({ kind: "fainted", trainerId: trainer.id, pokemonName: mon.name });
-            if (!hasAlivePokemon(trainer)) break;
+            if (!engineHelpers.hasAlivePokemon(trainer)) break;
           }
         }
       }
@@ -294,7 +268,7 @@ export function resolveRound(
     }
 
     // 2. Leftovers end-of-turn healing
-    if (hasAlivePokemon(trainerA) && hasAlivePokemon(trainerB)) {
+    if (engineHelpers.hasAlivePokemon(trainerA) && engineHelpers.hasAlivePokemon(trainerB)) {
       for (const trainer of endOrder) {
         const mon = getActivePokemon(trainer);
         if (
@@ -329,7 +303,7 @@ export function resolveRound(
     }
 
     // 3. Burn & poison chip
-    if (hasAlivePokemon(trainerA) && hasAlivePokemon(trainerB)) {
+    if (engineHelpers.hasAlivePokemon(trainerA) && engineHelpers.hasAlivePokemon(trainerB)) {
       for (const trainer of endOrder) {
         const mon = getActivePokemon(trainer);
         if (mon.currentHp <= 0) continue;
@@ -348,7 +322,7 @@ export function resolveRound(
           });
           if (mon.currentHp <= 0) {
             events.push({ kind: "fainted", trainerId: trainer.id, pokemonName: mon.name });
-            if (!hasAlivePokemon(trainer)) break;
+            if (!engineHelpers.hasAlivePokemon(trainer)) break;
           }
         }
       }
@@ -370,11 +344,11 @@ export function resolveForcedSwitches(
     throw new Error("Battle is already finished");
   }
 
-  const trainerA = cloneTrainer(state.trainerA);
-  const trainerB = cloneTrainer(state.trainerB);
-  const field: MutableBattleField = {
+  const trainerA = engineHelpers.cloneTrainer(state.trainerA);
+  const trainerB = engineHelpers.cloneTrainer(state.trainerB);
+  const field: engineHelpers.MutableBattleField = {
     weather: state.weather ? { ...state.weather } : null,
-    hazards: cloneHazards(state.hazards),
+    hazards: engineHelpers.cloneHazards(state.hazards),
     trainerAId: trainerA.id,
   };
   const events: BattleEvent[] = [];
@@ -399,7 +373,7 @@ export function resolveForcedSwitches(
   // Perform the switches first and apply entry hazards to each incoming Pokemon.
   for (const item of incomingOrder) {
     const outgoing = getActivePokemon(item.actor);
-    outgoing.stages = createEmptyStages();
+    outgoing.stages = engineHelpers.createEmptyStages();
     outgoing.isProtected = false;
     outgoing.protectStreak = 0;
     outgoing.lockedMoveId = null;
@@ -419,8 +393,8 @@ export function resolveForcedSwitches(
 
   // Fire switch-in abilities in speed order.
   incomingOrder.sort((a, b) => {
-    const sA = getEffectiveSpeed(getActivePokemon(a.actor));
-    const sB = getEffectiveSpeed(getActivePokemon(b.actor));
+    const sA = engineHelpers.getEffectiveSpeed(getActivePokemon(a.actor));
+    const sB = engineHelpers.getEffectiveSpeed(getActivePokemon(b.actor));
     if (sA !== sB) return sB - sA;
     return rng() < 0.5 ? -1 : 1;
   });
@@ -435,12 +409,12 @@ function finalizeResolution(
   prevState: BattleState,
   trainerA: TrainerBattleProfile,
   trainerB: TrainerBattleProfile,
-  field: MutableBattleField,
+  field: engineHelpers.MutableBattleField,
   events: BattleEvent[],
   incrementTurn: boolean,
 ): RoundResolution {
-  const aliveA = hasAlivePokemon(trainerA);
-  const aliveB = hasAlivePokemon(trainerB);
+  const aliveA = engineHelpers.hasAlivePokemon(trainerA);
+  const aliveB = engineHelpers.hasAlivePokemon(trainerB);
 
   let isFinished = false;
   let winnerTrainerId: string | number | undefined;
@@ -465,7 +439,7 @@ function finalizeResolution(
     }
   }
 
-  const logMessages = events.map(formatEventMessage);
+  const logMessages = events.map(engineHelpers.formatEventMessage);
   const nextState: BattleState = {
     ...prevState,
     trainerA,
@@ -487,7 +461,7 @@ function performSwitch(
   actor: TrainerBattleProfile,
   opponent: TrainerBattleProfile,
   targetIndex: number,
-  field: MutableBattleField,
+  field: engineHelpers.MutableBattleField,
   events: BattleEvent[],
 ): void {
   const target = actor.team[targetIndex];
@@ -496,7 +470,7 @@ function performSwitch(
   }
 
   const outgoing = getActivePokemon(actor);
-  outgoing.stages = createEmptyStages();
+  outgoing.stages = engineHelpers.createEmptyStages();
   outgoing.isProtected = false;
   outgoing.protectStreak = 0;
   outgoing.lockedMoveId = null;
@@ -524,7 +498,7 @@ function performMove(
   actorTrainer: TrainerBattleProfile,
   defenderTrainer: TrainerBattleProfile,
   moveIndex: number,
-  field: MutableBattleField,
+  field: engineHelpers.MutableBattleField,
   rng: () => number,
   events: BattleEvent[],
 ): void {
@@ -564,7 +538,7 @@ function performMove(
       status: "sleep",
     });
   } else if (attacker.status === "freeze") {
-    if (rng() >= FREEZE_THAW_CHANCE) {
+    if (rng() >= engineHelpers.FREEZE_THAW_CHANCE) {
       attacker.protectStreak = 0;
       events.push({
         kind: "status_blocked",
@@ -581,7 +555,7 @@ function performMove(
       pokemonName: attacker.name,
       status: "freeze",
     });
-  } else if (attacker.status === "paralysis" && rng() < PARALYSIS_IMMOBILIZE_CHANCE) {
+  } else if (attacker.status === "paralysis" && rng() < engineHelpers.PARALYSIS_IMMOBILIZE_CHANCE) {
     attacker.protectStreak = 0;
     events.push({
       kind: "status_blocked",
@@ -601,10 +575,10 @@ function performMove(
         trainerId: actorTrainer.id,
         pokemonName: attacker.name,
       });
-    } else if (rng() < CONFUSION_SELF_HIT_CHANCE) {
+    } else if (rng() < engineHelpers.CONFUSION_SELF_HIT_CHANCE) {
       attacker.protectStreak = 0;
-      const atk = getEffectiveStat(attacker.attack, attacker.stages.attack);
-      const def = getEffectiveStat(attacker.defense, attacker.stages.defense);
+      const atk = engineHelpers.getEffectiveStat(attacker.attack, attacker.stages.attack);
+      const def = engineHelpers.getEffectiveStat(attacker.defense, attacker.stages.defense);
       const selfDamage = Math.max(
         1,
         Math.floor((((2 * attacker.level) / 5 + 2) * 40 * (atk / Math.max(1, def))) / 50 + 2),
@@ -626,7 +600,7 @@ function performMove(
   }
 
   // 2. Resolve move, apply Choice lock, & deduct PP.
-  const { move, isStruggle } = getSelectedMove(attacker, moveIndex);
+  const { move, isStruggle } = engineHelpers.getSelectedMove(attacker, moveIndex);
   if (!isStruggle) {
     move.pp = Math.max(0, move.pp - 1);
     if (isChoiceItem(attacker.heldItem) && !attacker.heldItemConsumed && !attacker.lockedMoveId) {
@@ -646,18 +620,21 @@ function performMove(
 
   // 3. Field moves: Weather & Entry Hazards.
   if (move.effect?.setWeather) {
-    field.weather = { type: move.effect.setWeather, turnsLeft: DEFAULT_WEATHER_TURNS };
+    field.weather = {
+      type: move.effect.setWeather,
+      turnsLeft: engineHelpers.DEFAULT_WEATHER_TURNS,
+    };
     events.push({
       kind: "weather_changed",
       weather: move.effect.setWeather,
-      turns: DEFAULT_WEATHER_TURNS,
+      turns: engineHelpers.DEFAULT_WEATHER_TURNS,
       sourceName: attacker.name,
     });
     return;
   }
 
   if (move.effect?.setHazard) {
-    const oppHazards = sideHazardsFor(field, defenderTrainer);
+    const oppHazards = engineHelpers.sideHazardsFor(field, defenderTrainer);
     if (move.effect.setHazard === "stealth-rock") {
       if (!oppHazards.stealthRock) {
         oppHazards.stealthRock = true;
@@ -674,7 +651,7 @@ function performMove(
           moveName: move.name,
         });
       }
-    } else if (oppHazards.spikes < MAX_SPIKES_LAYERS) {
+    } else if (oppHazards.spikes < engineHelpers.MAX_SPIKES_LAYERS) {
       oppHazards.spikes += 1;
       events.push({
         kind: "hazard_set",
@@ -778,7 +755,11 @@ function performMove(
       }
     }
     if (defAbility.selfAttackBoost) {
-      const applied = applyStageChange(defender, "attack", defAbility.selfAttackBoost);
+      const applied = engineHelpers.applyStageChange(
+        defender,
+        "attack",
+        defAbility.selfAttackBoost,
+      );
       if (applied !== 0) {
         events.push({
           kind: "stat_change",
@@ -826,7 +807,7 @@ function performMove(
   const stabMultiplier = hasStab ? (attackAbility.stabOverride ?? 1.5) : 1.0;
   const weatherMult = isStruggle
     ? 1.0
-    : weatherDamageMultiplier(field.weather?.type ?? null, move.type);
+    : engineHelpers.weatherDamageMultiplier(field.weather?.type ?? null, move.type);
 
   const burnMultiplier =
     move.category === "physical" && attacker.status === "burn" && !attackAbility.ignoresBurnPenalty
@@ -842,7 +823,7 @@ function performMove(
       : 1.0;
 
   const plannedHits = move.effect?.multiHit
-    ? rollMultiHitCount(move.effect.multiHit.min, move.effect.multiHit.max, rng)
+    ? engineHelpers.rollMultiHitCount(move.effect.multiHit.min, move.effect.multiHit.max, rng)
     : 1;
 
   let totalDamage = 0;
@@ -852,7 +833,9 @@ function performMove(
   let focusSashSaved = false;
 
   for (let hit = 0; hit < plannedHits && defender.currentHp > 0; hit++) {
-    const critChance = move.effect?.highCrit ? HIGH_CRIT_CHANCE : BASE_CRIT_CHANCE;
+    const critChance = move.effect?.highCrit
+      ? engineHelpers.HIGH_CRIT_CHANCE
+      : engineHelpers.BASE_CRIT_CHANCE;
     const isCritical = rng() < critChance;
     const critMultiplier = isCritical ? 1.5 : 1.0;
     if (isCritical) anyCritical = true;
@@ -865,14 +848,14 @@ function performMove(
     const effectiveAtkStage = isCritical && atkStage < 0 ? 0 : atkStage;
     const effectiveDefStage = isCritical && defStage > 0 ? 0 : defStage;
 
-    const attackStat = getEffectiveStat(
+    const attackStat = engineHelpers.getEffectiveStat(
       move.category === "special" ? attacker.specialAttack : attacker.attack,
       effectiveAtkStage,
     );
     const defenseStat = Math.max(
       1,
       Math.floor(
-        getEffectiveStat(
+        engineHelpers.getEffectiveStat(
           move.category === "special" ? defender.specialDefense : defender.defense,
           effectiveDefStage,
         ) * weatherDefBoost,
@@ -999,7 +982,7 @@ function performMove(
     const contact = checkContactAbility(defender, move);
     if (
       contact?.inflictStatus &&
-      canInflictStatus(attacker, contact.inflictStatus) &&
+      engineHelpers.canInflictStatus(attacker, contact.inflictStatus) &&
       rng() < contact.chance
     ) {
       attacker.status = contact.inflictStatus;

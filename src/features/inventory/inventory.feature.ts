@@ -20,23 +20,7 @@ import {
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
 import { getPokemonLevel } from "../pokemon/pokemon.service.js";
 
-import {
-  buildBagKeyboard,
-  buildCandyPokemonKeyboard,
-  buildShopKeyboard,
-  computeShopPaymentPlan,
-  DAILY_COOLDOWN_MS,
-  formatBagMessage,
-  formatPaymentSummary,
-  formatShopMessage,
-  formatShopPurchaseReceipt,
-  formatShortDuration,
-  getShopPurchasingPower,
-  getShopRewardField,
-  parseShopPurchaseArgs,
-  processDailyClaim,
-  type ShopPaymentPlan,
-} from "./inventory.service.js";
+import * as inventory from "./inventory.service.js";
 import {
   findShopItemById,
   MAX_SHOP_QUANTITY,
@@ -87,14 +71,15 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     item: ShopItem,
     quantity: number,
   ): Promise<
-    { ok: true; user: UserEntity; plan: ShopPaymentPlan } | { ok: false; user: UserEntity }
+    | { ok: true; user: UserEntity; plan: inventory.ShopPaymentPlan }
+    | { ok: false; user: UserEntity }
   > {
-    const rewardField = getShopRewardField(item);
+    const rewardField = inventory.getShopRewardField(item);
     const rewardAmount = item.reward.amount * quantity;
     let candidate = initialUser;
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const plan = computeShopPaymentPlan(candidate, item, quantity);
+      const plan = inventory.computeShopPaymentPlan(candidate, item, quantity);
       if (!plan) {
         return { ok: false, user: candidate };
       }
@@ -126,8 +111,8 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       return;
     }
 
-    const message = formatBagMessage(user, new Date(), locale);
-    const reply_markup = buildBagKeyboard(user, ctx.from.id, locale);
+    const message = inventory.formatBagMessage(user, new Date(), locale);
+    const reply_markup = inventory.buildBagKeyboard(user, ctx.from.id, locale);
     await ctx.reply(message, {
       parse_mode: "HTML",
       ...(reply_markup ? { reply_markup } : {}),
@@ -153,7 +138,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       }
 
       const now = new Date();
-      const result = processDailyClaim(user, now);
+      const result = inventory.processDailyClaim(user, now);
       if (!result.claimed) {
         await ctx.reply(
           t(locale, "inventory.dailyAlreadyClaimedMsg", {
@@ -165,13 +150,13 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
       const claimed = await deps.userDataSource.claimDaily(userId, {
         now,
-        cooldownMs: DAILY_COOLDOWN_MS,
+        cooldownMs: inventory.DAILY_COOLDOWN_MS,
         newStreak: result.newStreak,
         rewards: result.rewards,
       });
       if (!claimed) {
         const latest = await deps.userDataSource.findUserByTelegramId(userId);
-        const latestResult = latest ? processDailyClaim(latest, now) : null;
+        const latestResult = latest ? inventory.processDailyClaim(latest, now) : null;
         const remaining =
           latestResult && !latestResult.claimed
             ? latestResult.formattedRemaining
@@ -214,11 +199,11 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       return;
     }
 
-    const parsed = parseShopPurchaseArgs(ctx.message?.text ?? "", locale);
+    const parsed = inventory.parseShopPurchaseArgs(ctx.message?.text ?? "", locale);
     if (parsed.kind === "menu") {
-      const sent = await ctx.reply(formatShopMessage(user, undefined, locale), {
+      const sent = await ctx.reply(inventory.formatShopMessage(user, undefined, locale), {
         parse_mode: "HTML",
-        reply_markup: buildShopKeyboard(ctx.from.id, user, locale),
+        reply_markup: inventory.buildShopKeyboard(ctx.from.id, user, locale),
       });
       scheduleShopAutoDelete(ctx.api, sent.chat.id, sent.message_id);
       return;
@@ -235,7 +220,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     const purchase = await executeShopPurchase(ctx.from.id, user, item, quantity);
 
     if (!purchase.ok) {
-      const current = getShopPurchasingPower(purchase.user, item);
+      const current = inventory.getShopPurchasingPower(purchase.user, item);
       if (item.allowHigherTierBalls && item.cost.ballType === "pokeball") {
         await ctx.reply(
           t(locale, "inventory.shopNotEnoughEquivCmd", {
@@ -256,10 +241,13 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       return;
     }
 
-    const paymentText = formatPaymentSummary(purchase.plan, locale);
-    await ctx.reply(formatShopPurchaseReceipt(purchase.user, item, quantity, locale, paymentText), {
-      parse_mode: "HTML",
-    });
+    const paymentText = inventory.formatPaymentSummary(purchase.plan, locale);
+    await ctx.reply(
+      inventory.formatShopPurchaseReceipt(purchase.user, item, quantity, locale, paymentText),
+      {
+        parse_mode: "HTML",
+      },
+    );
   });
 
   feature.callbackQuery(/^shop:buy:([^:]+):(?:(\d+):)?(\d+)$/, async (ctx) => {
@@ -313,7 +301,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
         await ctx.answerCallbackQuery({
           text: t(locale, "inventory.shopNotEnoughEquivAlert", {
             costAmount,
-            current: getShopPurchasingPower(purchase.user, item),
+            current: inventory.getShopPurchasingPower(purchase.user, item),
           }),
           show_alert: true,
         });
@@ -331,7 +319,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     }
 
     const updated = purchase.user;
-    const paymentText = formatPaymentSummary(purchase.plan, locale);
+    const paymentText = inventory.formatPaymentSummary(purchase.plan, locale);
 
     await ctx.answerCallbackQuery({
       text: t(locale, "inventory.shopPurchasedAlert", {
@@ -350,7 +338,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       rewardAmount > 1 ? (item.id === "rare_candy" ? "Rare Candies" : `${item.name}s`) : item.name;
     await ctx
       .editMessageText(
-        formatShopMessage(
+        inventory.formatShopMessage(
           updated,
           t(locale, "inventory.shopExchangedStatus", {
             paymentText,
@@ -363,7 +351,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
         ),
         {
           parse_mode: "HTML",
-          reply_markup: buildShopKeyboard(ctx.from.id, updated, locale, item.category),
+          reply_markup: inventory.buildShopKeyboard(ctx.from.id, updated, locale, item.category),
         },
       )
       .catch(() => {});
@@ -400,9 +388,9 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
 
     await ctx.answerCallbackQuery();
     await ctx
-      .editMessageText(formatShopMessage(user, undefined, locale, category), {
+      .editMessageText(inventory.formatShopMessage(user, undefined, locale, category), {
         parse_mode: "HTML",
-        reply_markup: buildShopKeyboard(ctx.from.id, user, locale, category),
+        reply_markup: inventory.buildShopKeyboard(ctx.from.id, user, locale, category),
       })
       .catch(() => {});
   });
@@ -493,7 +481,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       return {
         ok: false,
         message: t(locale, "inventory.useIncenseCooldown", {
-          remaining: formatShortDuration(remainingMs),
+          remaining: inventory.formatShortDuration(remainingMs),
         }),
       };
     }
@@ -581,7 +569,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
       if (!argRest) {
         await ctx.reply(t(locale, "inventory.useCandyPickPrompt", { count: user.rareCandies }), {
           parse_mode: "HTML",
-          reply_markup: buildCandyPokemonKeyboard(user, userId, 0, locale),
+          reply_markup: inventory.buildCandyPokemonKeyboard(user, userId, 0, locale),
         });
         return;
       }
@@ -652,7 +640,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     await ctx.answerCallbackQuery();
     await ctx.reply(t(locale, "inventory.useCandyPickPrompt", { count: user.rareCandies }), {
       parse_mode: "HTML",
-      reply_markup: buildCandyPokemonKeyboard(user, ctx.from.id, 0, locale),
+      reply_markup: inventory.buildCandyPokemonKeyboard(user, ctx.from.id, 0, locale),
     });
   });
 
@@ -676,7 +664,7 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     await ctx.answerCallbackQuery();
     await ctx
       .editMessageReplyMarkup({
-        reply_markup: buildCandyPokemonKeyboard(user, ctx.from.id, page, locale),
+        reply_markup: inventory.buildCandyPokemonKeyboard(user, ctx.from.id, page, locale),
       })
       .catch(() => {});
   });

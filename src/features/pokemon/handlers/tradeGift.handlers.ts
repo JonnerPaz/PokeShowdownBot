@@ -13,21 +13,7 @@ import {
 } from "../../common/index.js";
 import { getPokemonLevel } from "../pokemon.carousel.js";
 import { findTradePokemon, formatTradePokemonLabel } from "../pokemon.catch.js";
-import {
-  createGiftConfirmKeyboard,
-  createGiftPickKeyboard,
-  createTradeConfirmKeyboard,
-  createTradeOfferKeyboard,
-  createTradePickKeyboard,
-  formatGiftConfirmMessage,
-  formatGiftPickMessage,
-  formatTradeConfirmMessage,
-  formatTradeOfferMessage,
-  formatTradePickMessage,
-  GIFT_DAILY_LIMIT,
-  parsePartnerAndPokemonArgs,
-  TRADE_GIFT_PAGE_SIZE,
-} from "../tradeGift.service.js";
+import * as tradeGift from "../tradeGift.service.js";
 
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
@@ -65,7 +51,7 @@ export function registerTradeGiftHandlers(
       return;
     }
 
-    const parsed = parsePartnerAndPokemonArgs(ctx.message?.text ?? "");
+    const parsed = tradeGift.parsePartnerAndPokemonArgs(ctx.message?.text ?? "");
     const replyFrom = ctx.message?.reply_to_message?.from;
     const targetUsername =
       parsed.targetUsername ??
@@ -91,16 +77,16 @@ export function registerTradeGiftHandlers(
     });
 
     if (initialPokemon) {
-      await ctx.reply(formatTradeOfferMessage(session, locale), {
+      await ctx.reply(tradeGift.formatTradeOfferMessage(session, locale), {
         parse_mode: "HTML",
-        reply_markup: createTradeOfferKeyboard(session, locale),
+        reply_markup: tradeGift.createTradeOfferKeyboard(session, locale),
       });
       return;
     }
 
-    await ctx.reply(formatTradePickMessage(session, user, locale), {
+    await ctx.reply(tradeGift.formatTradePickMessage(session, user, locale), {
       parse_mode: "HTML",
-      reply_markup: createTradePickKeyboard(session, user, locale),
+      reply_markup: tradeGift.createTradePickKeyboard(session, user, locale),
     });
   });
 
@@ -209,9 +195,9 @@ export function registerTradeGiftHandlers(
 
       await ctx.answerCallbackQuery();
       await ctx
-        .editMessageText(formatTradePickMessage(session, partner, locale), {
+        .editMessageText(tradeGift.formatTradePickMessage(session, partner, locale), {
           parse_mode: "HTML",
-          reply_markup: createTradePickKeyboard(session, partner, locale),
+          reply_markup: tradeGift.createTradePickKeyboard(session, partner, locale),
         })
         .catch(() => {});
       return;
@@ -234,15 +220,18 @@ export function registerTradeGiftHandlers(
       if (!user) return;
 
       if (action === "pg") {
-        const totalPages = Math.max(1, Math.ceil(user.pokemons.length / TRADE_GIFT_PAGE_SIZE));
+        const totalPages = Math.max(
+          1,
+          Math.ceil(user.pokemons.length / tradeGift.TRADE_GIFT_PAGE_SIZE),
+        );
         const targetPage = arg ?? 0;
         session.page = ((targetPage % totalPages) + totalPages) % totalPages;
         tradeSessionStore.touch(session);
         await ctx.answerCallbackQuery();
         await ctx
-          .editMessageText(formatTradePickMessage(session, user, locale), {
+          .editMessageText(tradeGift.formatTradePickMessage(session, user, locale), {
             parse_mode: "HTML",
-            reply_markup: createTradePickKeyboard(session, user, locale),
+            reply_markup: tradeGift.createTradePickKeyboard(session, user, locale),
           })
           .catch(() => {});
         return;
@@ -266,9 +255,9 @@ export function registerTradeGiftHandlers(
         tradeSessionStore.touch(session);
         await ctx.answerCallbackQuery();
         await ctx
-          .editMessageText(formatTradeOfferMessage(session, locale), {
+          .editMessageText(tradeGift.formatTradeOfferMessage(session, locale), {
             parse_mode: "HTML",
-            reply_markup: createTradeOfferKeyboard(session, locale),
+            reply_markup: tradeGift.createTradeOfferKeyboard(session, locale),
           })
           .catch(() => {});
         return;
@@ -283,9 +272,9 @@ export function registerTradeGiftHandlers(
       tradeSessionStore.touch(session);
       await ctx.answerCallbackQuery();
       await ctx
-        .editMessageText(formatTradeConfirmMessage(session, locale), {
+        .editMessageText(tradeGift.formatTradeConfirmMessage(session, locale), {
           parse_mode: "HTML",
-          reply_markup: createTradeConfirmKeyboard(session, locale),
+          reply_markup: tradeGift.createTradeConfirmKeyboard(session, locale),
         })
         .catch(() => {});
       return;
@@ -318,9 +307,9 @@ export function registerTradeGiftHandlers(
     if (!session.initiatorConfirmed || !session.partnerConfirmed) {
       await ctx.answerCallbackQuery();
       await ctx
-        .editMessageText(formatTradeConfirmMessage(session, locale), {
+        .editMessageText(tradeGift.formatTradeConfirmMessage(session, locale), {
           parse_mode: "HTML",
-          reply_markup: createTradeConfirmKeyboard(session, locale),
+          reply_markup: tradeGift.createTradeConfirmKeyboard(session, locale),
         })
         .catch(() => {});
       return;
@@ -408,11 +397,11 @@ export function registerTradeGiftHandlers(
 
     const remainingDaily = giftSessionStore.getRemainingDailyGifts(donorId);
     if (remainingDaily <= 0) {
-      await ctx.reply(t(locale, "gift.dailyLimitReached", { limit: GIFT_DAILY_LIMIT }));
+      await ctx.reply(t(locale, "gift.dailyLimitReached", { limit: tradeGift.GIFT_DAILY_LIMIT }));
       return;
     }
 
-    const parsed = parsePartnerAndPokemonArgs(ctx.message?.text ?? "");
+    const parsed = tradeGift.parsePartnerAndPokemonArgs(ctx.message?.text ?? "");
     const replyFrom = ctx.message?.reply_to_message?.from;
     let recipient: UserEntity | null;
 
@@ -483,16 +472,16 @@ export function registerTradeGiftHandlers(
     });
 
     if (initialPokemon) {
-      await ctx.reply(formatGiftConfirmMessage(session, locale), {
+      await ctx.reply(tradeGift.formatGiftConfirmMessage(session, locale), {
         parse_mode: "HTML",
-        reply_markup: createGiftConfirmKeyboard(session, locale),
+        reply_markup: tradeGift.createGiftConfirmKeyboard(session, locale),
       });
       return;
     }
 
-    await ctx.reply(formatGiftPickMessage(session, donor, remainingDaily, locale), {
+    await ctx.reply(tradeGift.formatGiftPickMessage(session, donor, remainingDaily, locale), {
       parse_mode: "HTML",
-      reply_markup: createGiftPickKeyboard(session, donor, locale),
+      reply_markup: tradeGift.createGiftPickKeyboard(session, donor, locale),
     });
   });
 
@@ -559,17 +548,23 @@ export function registerTradeGiftHandlers(
       if (!donor) return;
 
       if (action === "pg") {
-        const totalPages = Math.max(1, Math.ceil(donor.pokemons.length / TRADE_GIFT_PAGE_SIZE));
+        const totalPages = Math.max(
+          1,
+          Math.ceil(donor.pokemons.length / tradeGift.TRADE_GIFT_PAGE_SIZE),
+        );
         const targetPage = arg ?? 0;
         session.page = ((targetPage % totalPages) + totalPages) % totalPages;
         giftSessionStore.touch(session);
         const remainingDaily = giftSessionStore.getRemainingDailyGifts(callerId);
         await ctx.answerCallbackQuery();
         await ctx
-          .editMessageText(formatGiftPickMessage(session, donor, remainingDaily, locale), {
-            parse_mode: "HTML",
-            reply_markup: createGiftPickKeyboard(session, donor, locale),
-          })
+          .editMessageText(
+            tradeGift.formatGiftPickMessage(session, donor, remainingDaily, locale),
+            {
+              parse_mode: "HTML",
+              reply_markup: tradeGift.createGiftPickKeyboard(session, donor, locale),
+            },
+          )
           .catch(() => {});
         return;
       }
@@ -593,9 +588,9 @@ export function registerTradeGiftHandlers(
 
       await ctx.answerCallbackQuery();
       await ctx
-        .editMessageText(formatGiftConfirmMessage(session, locale), {
+        .editMessageText(tradeGift.formatGiftConfirmMessage(session, locale), {
           parse_mode: "HTML",
-          reply_markup: createGiftConfirmKeyboard(session, locale),
+          reply_markup: tradeGift.createGiftConfirmKeyboard(session, locale),
         })
         .catch(() => {});
       return;
@@ -628,9 +623,9 @@ export function registerTradeGiftHandlers(
     if (!session.donorConfirmed || !session.recipientConfirmed) {
       await ctx.answerCallbackQuery();
       await ctx
-        .editMessageText(formatGiftConfirmMessage(session, locale), {
+        .editMessageText(tradeGift.formatGiftConfirmMessage(session, locale), {
           parse_mode: "HTML",
-          reply_markup: createGiftConfirmKeyboard(session, locale),
+          reply_markup: tradeGift.createGiftConfirmKeyboard(session, locale),
         })
         .catch(() => {});
       return;
@@ -640,7 +635,7 @@ export function registerTradeGiftHandlers(
     try {
       if (giftSessionStore.getRemainingDailyGifts(session.donorId) <= 0) {
         giftSessionStore.delete(giftId);
-        const msg = t(locale, "gift.dailyLimitReached", { limit: GIFT_DAILY_LIMIT });
+        const msg = t(locale, "gift.dailyLimitReached", { limit: tradeGift.GIFT_DAILY_LIMIT });
         await ctx.answerCallbackQuery({ text: msg, show_alert: true });
         await ctx
           .editMessageText(msg, { parse_mode: "HTML", reply_markup: new InlineKeyboard() })

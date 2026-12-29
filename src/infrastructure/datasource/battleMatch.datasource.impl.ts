@@ -1,6 +1,9 @@
 import { prisma } from "../../data/postgres/index.js";
 import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
-import { BattleMatchEntity } from "../../domain/entities/battleMatch.entity.js";
+import {
+  createBattleMatch,
+  type BattleMatchEntity,
+} from "../../domain/entities/battleMatch.entity.js";
 
 export class BattleMatchDataSourceImpl implements BattleMatchDataSource {
   public async recordMatch(match: BattleMatchEntity): Promise<BattleMatchEntity> {
@@ -30,7 +33,7 @@ export class BattleMatchDataSourceImpl implements BattleMatchDataSource {
         finishedAt: match.finishedAt,
       },
     });
-    return BattleMatchEntity.fromObject(record);
+    return createBattleMatch(record);
   }
 
   public async findRecentByTelegramId(
@@ -45,6 +48,6 @@ export class BattleMatchDataSourceImpl implements BattleMatchDataSource {
       orderBy: { finishedAt: "desc" },
       take: Math.max(1, Math.min(50, limit)),
     });
-    return records.map((record) => BattleMatchEntity.fromObject(record));
+    return records.map((record) => createBattleMatch(record));
   }
 }

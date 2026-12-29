@@ -20,9 +20,19 @@ import type {
   GiftPokemonResult,
   PokemonDataSource,
 } from "../../src/domain/datasource/pokemon.datasource.js";
-import { BattleMatchEntity } from "../../src/domain/entities/battleMatch.entity.js";
-import { MAX_TEAM_PRESETS, TeamPresetEntity } from "../../src/domain/entities/teamPreset.entity.js";
-import { GroupChatEntity } from "../../src/domain/entities/groupChat.entity.js";
+import {
+  createBattleMatch,
+  type BattleMatchEntity,
+} from "../../src/domain/entities/battleMatch.entity.js";
+import {
+  createTeamPreset,
+  MAX_TEAM_PRESETS,
+  type TeamPresetEntity,
+} from "../../src/domain/entities/teamPreset.entity.js";
+import {
+  createGroupChat,
+  type GroupChatEntity,
+} from "../../src/domain/entities/groupChat.entity.js";
 import {
   DEFAULT_GROUP_SETTINGS,
   GROUP_SCHEDULED_MAX_MISSED,
@@ -793,7 +803,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
     const now = options.now ?? new Date();
     const existing = this.groups.get(chatId);
     if (existing) {
-      const updated = new GroupChatEntity({
+      const updated = createGroupChat({
         ...existing,
         title: options.title !== undefined ? options.title : existing.title,
         lastMessageAt: options.touchMessage ? now : existing.lastMessageAt,
@@ -804,7 +814,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
       return updated;
     }
 
-    const created = new GroupChatEntity({
+    const created = createGroupChat({
       id: this.nextId++,
       chatId,
       title: options.title ?? null,
@@ -840,7 +850,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
   public async recordSpawn(chatId: bigint, spawnedAt: Date): Promise<void> {
     const existing = this.groups.get(chatId);
     if (!existing) {
-      const created = new GroupChatEntity({
+      const created = createGroupChat({
         id: this.nextId++,
         chatId,
         title: null,
@@ -856,7 +866,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
     }
     this.groups.set(
       chatId,
-      new GroupChatEntity({
+      createGroupChat({
         ...existing,
         lastSpawnAt: spawnedAt,
         updatedAt: spawnedAt,
@@ -870,7 +880,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
     const next = existing.consecutiveMissed + 1;
     this.groups.set(
       chatId,
-      new GroupChatEntity({
+      createGroupChat({
         ...existing,
         consecutiveMissed: next,
         updatedAt: new Date(),
@@ -884,7 +894,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
     if (!existing) return;
     this.groups.set(
       chatId,
-      new GroupChatEntity({
+      createGroupChat({
         ...existing,
         consecutiveMissed: 0,
         updatedAt: new Date(),
@@ -906,7 +916,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
   ): Promise<GroupChatEntity> {
     const clean = sanitizeGroupSettingsPatch(patch);
     const existing = await this.upsertGroup(chatId, title !== undefined ? { title } : {});
-    const updated = new GroupChatEntity({
+    const updated = createGroupChat({
       ...existing,
       ...clean,
       ...(title !== undefined ? { title } : {}),
@@ -928,7 +938,7 @@ export class InMemoryGroupChatDataSource implements GroupChatDataSource {
     if (!this.groups.has(newChatId)) {
       this.groups.set(
         newChatId,
-        new GroupChatEntity({
+        createGroupChat({
           ...existing,
           chatId: newChatId,
           updatedAt: new Date(),
@@ -972,7 +982,7 @@ export class InMemoryBattleMatchDataSource implements BattleMatchDataSource {
   private nextId = 1;
 
   public async recordMatch(match: BattleMatchEntity): Promise<BattleMatchEntity> {
-    const created = new BattleMatchEntity({
+    const created = createBattleMatch({
       id: match.id ?? this.nextId++,
       roomCode: match.roomCode,
       format: match.format,
@@ -1041,7 +1051,7 @@ export class InMemoryTeamPresetDataSource implements TeamPresetDataSource {
       throw new Error(`Maximum of ${MAX_TEAM_PRESETS} team presets reached`);
     }
 
-    const created = new TeamPresetEntity({
+    const created = createTeamPreset({
       id: this.nextId++,
       userId: params.userId,
       name: cleanName,

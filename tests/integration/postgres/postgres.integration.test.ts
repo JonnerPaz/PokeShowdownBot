@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "../../../src/data/postgres/index.js";
-import { BattleMatchEntity } from "../../../src/domain/entities/battleMatch.entity.js";
+import { createBattleMatch } from "../../../src/domain/entities/battleMatch.entity.js";
 import { PokemonEntity } from "../../../src/domain/entities/pokemon.entity.js";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { BattleMatchDataSourceImpl } from "../../../src/infrastructure/datasource/battleMatch.datasource.impl.js";
@@ -194,7 +194,7 @@ describe.skipIf(!runPgTests)("PostgreSQL Real Integration Suite", () => {
 
   it("persists BattleMatch history and GroupChat statistics", async () => {
     await matchDs.recordMatch(
-      new BattleMatchEntity({
+      createBattleMatch({
         id: null,
         roomCode: "PG_ROOM1",
         format: "3v3",

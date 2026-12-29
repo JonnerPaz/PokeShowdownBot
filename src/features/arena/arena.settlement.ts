@@ -6,7 +6,7 @@ import {
 } from "../../domain/battle/battleRewards.js";
 import { CPU_TRAINER_TELEGRAM_ID } from "../../domain/battle/cpu.js";
 import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
-import { BattleMatchEntity } from "../../domain/entities/battleMatch.entity.js";
+import { createBattleMatch } from "../../domain/entities/battleMatch.entity.js";
 import type { ArenaBattlePort } from "./arena.service.js";
 import type {
   ArenaFinishReason,
@@ -88,7 +88,7 @@ export class ArenaSettlementService {
 
     try {
       await this.battleMatchDataSource.recordMatch(
-        new BattleMatchEntity({
+        createBattleMatch({
           roomCode: room.code,
           format: room.format,
           isCpu: room.mode === "cpu",

@@ -1,5 +1,5 @@
 import type { GroupChatDataSource } from "../../domain/datasource/groupChat.datasource.js";
-import { GroupChatEntity } from "../../domain/entities/groupChat.entity.js";
+import { createGroupChat, type GroupChatEntity } from "../../domain/entities/groupChat.entity.js";
 import type { GroupSettingsPatch } from "../../domain/entities/groupSettings.js";
 
 export const GROUP_SETTINGS_CACHE_TTL_MS = 60_000;
@@ -35,7 +35,7 @@ export class GroupSettingsService {
     }
 
     const found = await this.groupChatDataSource.findGroupByChatId(chatId);
-    const entity = found ?? new GroupChatEntity({ id: null, chatId });
+    const entity = found ?? createGroupChat({ id: null, chatId });
     this.setCache(chatId, entity);
     return entity;
   }

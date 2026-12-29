@@ -3,7 +3,11 @@ import type {
   SaveTeamPresetParams,
   TeamPresetDataSource,
 } from "../../domain/datasource/teamPreset.datasource.js";
-import { MAX_TEAM_PRESETS, TeamPresetEntity } from "../../domain/entities/teamPreset.entity.js";
+import {
+  createTeamPreset,
+  MAX_TEAM_PRESETS,
+  type TeamPresetEntity,
+} from "../../domain/entities/teamPreset.entity.js";
 
 export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
   public async findByUserId(userId: number): Promise<TeamPresetEntity[]> {
@@ -11,14 +15,14 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     });
-    return rows.map((row) => TeamPresetEntity.fromObject(row));
+    return rows.map((row) => createTeamPreset(row));
   }
 
   public async findById(id: number, userId: number): Promise<TeamPresetEntity | null> {
     const row = await prisma.teamPreset.findFirst({
       where: { id, userId },
     });
-    return row ? TeamPresetEntity.fromObject(row) : null;
+    return row ? createTeamPreset(row) : null;
   }
 
   public async savePreset(params: SaveTeamPresetParams): Promise<TeamPresetEntity> {
@@ -39,7 +43,7 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
             updatedAt: now,
           },
         });
-        return TeamPresetEntity.fromObject(updated);
+        return createTeamPreset(updated);
       }
 
       const count = await tx.teamPreset.count({ where: { userId: params.userId } });
@@ -57,7 +61,7 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
           updatedAt: now,
         },
       });
-      return TeamPresetEntity.fromObject(created);
+      return createTeamPreset(created);
     });
   }
 
@@ -75,7 +79,7 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
         where: { id },
         data: { name: cleanName, updatedAt: new Date() },
       });
-      return TeamPresetEntity.fromObject(updated);
+      return createTeamPreset(updated);
     });
   }
 

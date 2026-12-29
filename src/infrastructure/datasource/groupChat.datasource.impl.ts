@@ -4,7 +4,7 @@ import type {
   GroupChatStats,
   UpsertGroupChatData,
 } from "../../domain/datasource/groupChat.datasource.js";
-import { GroupChatEntity } from "../../domain/entities/groupChat.entity.js";
+import { createGroupChat, type GroupChatEntity } from "../../domain/entities/groupChat.entity.js";
 import {
   DEFAULT_GROUP_SETTINGS,
   GROUP_SCHEDULED_MAX_MISSED,
@@ -36,12 +36,12 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
         updatedAt: now,
       },
     });
-    return GroupChatEntity.fromObject(record);
+    return createGroupChat(record);
   }
 
   public async findGroupByChatId(chatId: bigint): Promise<GroupChatEntity | null> {
     const record = await prisma.groupChat.findUnique({ where: { chatId } });
-    return record ? GroupChatEntity.fromObject(record) : null;
+    return record ? createGroupChat(record) : null;
   }
 
   public async listEligibleForScheduledSpawn(
@@ -56,7 +56,7 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
       },
       orderBy: [{ lastSpawnAt: "asc" }, { createdAt: "asc" }],
     });
-    return records.map((record) => GroupChatEntity.fromObject(record));
+    return records.map((record) => createGroupChat(record));
   }
 
   public async recordSpawn(chatId: bigint, spawnedAt: Date): Promise<void> {
@@ -122,7 +122,7 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
         updatedAt: now,
       },
     });
-    return GroupChatEntity.fromObject(record);
+    return createGroupChat(record);
   }
 
   public async resetGroupSettings(chatId: bigint, title?: string | null): Promise<GroupChatEntity> {

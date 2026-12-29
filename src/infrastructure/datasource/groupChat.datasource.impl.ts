@@ -1,8 +1,8 @@
 import { prisma } from "../../data/postgres/index.js";
-import {
+import type {
   GroupChatDataSource,
-  type GroupChatStats,
-  type UpsertGroupChatData,
+  GroupChatStats,
+  UpsertGroupChatData,
 } from "../../domain/datasource/groupChat.datasource.js";
 import { GroupChatEntity } from "../../domain/entities/groupChat.entity.js";
 import {

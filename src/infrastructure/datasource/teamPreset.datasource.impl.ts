@@ -1,6 +1,6 @@
 import { prisma } from "../../data/postgres/index.js";
-import {
-  type SaveTeamPresetParams,
+import type {
+  SaveTeamPresetParams,
   TeamPresetDataSource,
 } from "../../domain/datasource/teamPreset.datasource.js";
 import { MAX_TEAM_PRESETS, TeamPresetEntity } from "../../domain/entities/teamPreset.entity.js";

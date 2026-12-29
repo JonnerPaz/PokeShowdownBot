@@ -14,24 +14,24 @@ export interface GroupChatStats {
   paused: number;
 }
 
-export abstract class GroupChatDataSource {
-  abstract upsertGroup(chatId: bigint, data?: UpsertGroupChatData): Promise<GroupChatEntity>;
-  abstract findGroupByChatId(chatId: bigint): Promise<GroupChatEntity | null>;
-  abstract listEligibleForScheduledSpawn(
+export interface GroupChatDataSource {
+  upsertGroup(chatId: bigint, data?: UpsertGroupChatData): Promise<GroupChatEntity>;
+  findGroupByChatId(chatId: bigint): Promise<GroupChatEntity | null>;
+  listEligibleForScheduledSpawn(
     cutoff: Date,
     maxConsecutiveMissed: number,
   ): Promise<GroupChatEntity[]>;
-  abstract recordSpawn(chatId: bigint, spawnedAt: Date): Promise<void>;
-  abstract incrementMissedSpawns(chatId: bigint): Promise<number>;
-  abstract resetMissedSpawns(chatId: bigint): Promise<void>;
-  abstract setScheduledSpawnsEnabled(chatId: bigint, enabled: boolean): Promise<GroupChatEntity>;
-  abstract updateGroupSettings(
+  recordSpawn(chatId: bigint, spawnedAt: Date): Promise<void>;
+  incrementMissedSpawns(chatId: bigint): Promise<number>;
+  resetMissedSpawns(chatId: bigint): Promise<void>;
+  setScheduledSpawnsEnabled(chatId: bigint, enabled: boolean): Promise<GroupChatEntity>;
+  updateGroupSettings(
     chatId: bigint,
     patch: GroupSettingsPatch,
     title?: string | null,
   ): Promise<GroupChatEntity>;
-  abstract resetGroupSettings(chatId: bigint, title?: string | null): Promise<GroupChatEntity>;
-  abstract migrateChatId(oldChatId: bigint, newChatId: bigint): Promise<void>;
-  abstract deleteGroup(chatId: bigint): Promise<void>;
-  abstract getGroupStats(maxConsecutiveMissed?: number): Promise<GroupChatStats>;
+  resetGroupSettings(chatId: bigint, title?: string | null): Promise<GroupChatEntity>;
+  migrateChatId(oldChatId: bigint, newChatId: bigint): Promise<void>;
+  deleteGroup(chatId: bigint): Promise<void>;
+  getGroupStats(maxConsecutiveMissed?: number): Promise<GroupChatStats>;
 }

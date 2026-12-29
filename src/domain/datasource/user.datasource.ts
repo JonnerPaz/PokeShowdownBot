@@ -39,25 +39,25 @@ export interface FindUserOptions {
   includePokemons?: boolean | undefined;
 }
 
-export abstract class UserDataSource {
-  abstract findUserByTelegramId(
+export interface UserDataSource {
+  findUserByTelegramId(
     telegramId: number | bigint,
     options?: FindUserOptions,
   ): Promise<UserEntity | null>;
-  abstract findUserByUsername(username: string): Promise<UserEntity | null>;
-  abstract createUser(user: UserEntity): Promise<UserEntity>;
-  abstract updateUser(user: UserEntity, data: Partial<UserEntity>): Promise<UserEntity>;
+  findUserByUsername(username: string): Promise<UserEntity | null>;
+  createUser(user: UserEntity): Promise<UserEntity>;
+  updateUser(user: UserEntity, data: Partial<UserEntity>): Promise<UserEntity>;
   /**
    * Atomically decrements one ball of the given type from the user's inventory
    * when the stored balance is greater than zero. Returns `null` if the user
    * had no balls of that type left in storage.
    */
-  abstract decrementBall(user: UserEntity, ballType: BallType): Promise<UserEntity | null>;
+  decrementBall(user: UserEntity, ballType: BallType): Promise<UserEntity | null>;
   /**
    * Atomically increments one or more ball counts on the user's inventory so
    * concurrent ball throws or claims cannot lose updates.
    */
-  abstract addBalls(
+  addBalls(
     telegramId: number | bigint,
     delta: {
       pokeballs?: number;
@@ -71,13 +71,13 @@ export abstract class UserDataSource {
    * cutoff, incrementing ball counts instead of overwriting them.
    * Returns `false` if a concurrent claim already consumed the cooldown window.
    */
-  abstract claimDaily(telegramId: number | bigint, params: DailyClaimParams): Promise<boolean>;
+  claimDaily(telegramId: number | bigint, params: DailyClaimParams): Promise<boolean>;
   /**
    * Atomically exchanges `costAmount` of `costField` for `rewardAmount` of
    * `rewardField` when the user has sufficient balance. Returns `null` if the
    * user does not exist or has insufficient balls.
    */
-  abstract exchangeBalls(
+  exchangeBalls(
     telegramId: number | bigint,
     params: ExchangeBallsParams,
   ): Promise<UserEntity | null>;
@@ -86,7 +86,7 @@ export abstract class UserDataSource {
    * lower-tier `change`, and increments `rewardField` by `rewardAmount` in a
    * single conditional update. Returns `null` if any required balance is insufficient.
    */
-  abstract purchaseShopItem(
+  purchaseShopItem(
     telegramId: number | bigint,
     params: PurchaseShopItemParams,
   ): Promise<UserEntity | null>;
@@ -94,13 +94,10 @@ export abstract class UserDataSource {
    * Atomically decrements one consumable item (`rareCandies` or `incenses`) when
    * the stored balance is greater than zero. Returns `null` if insufficient.
    */
-  abstract consumeItem(
-    telegramId: number | bigint,
-    itemField: UserItemField,
-  ): Promise<UserEntity | null>;
-  abstract touchGroupMember(chatId: bigint, telegramId: bigint, now?: Date): Promise<void>;
-  abstract getGroupLeaderboard(chatId: bigint, limit?: number): Promise<UserEntity[]>;
-  abstract getLeaderboard(limit?: number): Promise<UserEntity[]>;
-  abstract countUsers(): Promise<number>;
-  abstract deleteUserByTelegramId(telegramId: number | bigint): Promise<void>;
+  consumeItem(telegramId: number | bigint, itemField: UserItemField): Promise<UserEntity | null>;
+  touchGroupMember(chatId: bigint, telegramId: bigint, now?: Date): Promise<void>;
+  getGroupLeaderboard(chatId: bigint, limit?: number): Promise<UserEntity[]>;
+  getLeaderboard(limit?: number): Promise<UserEntity[]>;
+  countUsers(): Promise<number>;
+  deleteUserByTelegramId(telegramId: number | bigint): Promise<void>;
 }

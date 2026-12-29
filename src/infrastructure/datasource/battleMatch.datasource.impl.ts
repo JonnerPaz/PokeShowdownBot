@@ -1,5 +1,5 @@
 import { prisma } from "../../data/postgres/index.js";
-import { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
+import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
 import { BattleMatchEntity } from "../../domain/entities/battleMatch.entity.js";
 
 export class BattleMatchDataSourceImpl implements BattleMatchDataSource {

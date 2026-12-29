@@ -94,6 +94,12 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     }
   }
 
+  /**
+   * Inserts a newly caught Pokémon inside a transaction that enforces two
+   * roster invariants atomically:
+   *  1. Total distinct species/variants per trainer cannot exceed `MAX_USER_POKEMONS`.
+   *  2. Any 7th+ Pokémon is auto-routed to the PC Storage Box (`isInParty: false`).
+   */
   async createPokemon(pokemon: PokemonEntity, user?: UserEntity): Promise<PokemonEntity> {
     const {
       name,
@@ -244,6 +250,14 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     });
   }
 
+  /**
+   * Swaps two Pokémon between trainers in a single transaction:
+   *  1. Re-verifies live ownership in DB (protects against stale button taps).
+   *  2. Transfers both rows and clears stale `buddyPokemonId` pointers.
+   *  3. Reconciles each receiver: merges duplicates (stacking `timesCaught`
+   *     instead of leaving two rows of the same species/shiny variant) and
+   *     keeps active party size within `[1, MAX_PKMN_PARTY]`.
+   */
   async tradePokemon(
     userA: UserEntity,
     pokemonA: PokemonEntity,
@@ -352,6 +366,14 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     });
   }
 
+  /**
+   * Transfers one Pokémon from donor to recipient atomically:
+   *  - Blocks gifting the donor's last Pokémon (roster cannot become empty).
+   *  - If the recipient already owns the same species + shiny variant, stacks
+   *    `timesCaught` onto the existing row (bypassing the 100-Pokémon cap).
+   *  - Otherwise enforces `MAX_USER_POKEMONS` and routes to party or box.
+   *  - Auto-promotes the earliest boxed Pokémon if the donor's party emptied.
+   */
   async giftPokemon(
     fromUser: UserEntity,
     pokemon: PokemonEntity,

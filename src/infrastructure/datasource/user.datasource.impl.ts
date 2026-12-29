@@ -271,6 +271,12 @@ export class UserDataSourceImpl implements UserDataSource {
     return this.hydrateUser(updatedUser);
   }
 
+  /**
+   * Atomically claims the daily reward only if `lastDailyAt` is null or older
+   * than `cooldownMs`. Pushing the cooldown predicate into the SQL `WHERE`
+   * clause prevents double-claims under concurrent `/daily` requests across
+   * chats without needing a row-level lock or transaction.
+   */
   public async claimDaily(telegramId: number | bigint, params: DailyClaimParams): Promise<boolean> {
     const cutoff = new Date(params.now.getTime() - params.cooldownMs);
     const result = await prisma.user.updateMany({
@@ -307,6 +313,12 @@ export class UserDataSourceImpl implements UserDataSource {
     });
   }
 
+  /**
+   * Atomically validates every ball balance (`where[field] = { gte: spendAmt }`)
+   * and applies the combined spend, exact change, and reward in a single SQL
+   * `UPDATE ... RETURNING` statement. This guarantees balances can never drop
+   * below zero even if a trainer catches a wild Pokémon concurrently.
+   */
   public async purchaseShopItem(
     telegramId: number | bigint,
     params: PurchaseShopItemParams,
@@ -354,6 +366,11 @@ export class UserDataSourceImpl implements UserDataSource {
     return this.hydrateUser(updated);
   }
 
+  /**
+   * Atomically decrements a consumable (`rareCandies` or `incenses`) only while
+   * `count > 0`, returning `null` if a concurrent tap already consumed the last
+   * unit.
+   */
   public async consumeItem(
     telegramId: number | bigint,
     itemField: UserItemField,

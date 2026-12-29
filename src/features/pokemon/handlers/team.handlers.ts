@@ -4,14 +4,17 @@ import { MAX_PKMN_PARTY } from "../../../domain/data/constants.js";
 import {
   MAX_PRESET_NAME_LENGTH,
   MAX_TEAM_PRESETS,
-} from "../../../domain/entities/teamPreset.entity.js";
-import type { UserEntity } from "../../../domain/entities/users.entity.js";
+  type UserEntity,
+} from "../../../domain/entities/index.js";
 import type { AppContext } from "../../../presentation/data/types.js";
-import { isGroupChat } from "../../common/chatHelper.js";
-import { registerFeatureCommand } from "../../common/commandHelper.js";
-import { resolveLocale, t } from "../../common/i18n.js";
-import { dismissMenuMessage } from "../../common/menuLifecycle.js";
-import { escapeHtml } from "../../common/stringHelper.js";
+import {
+  dismissMenuMessage,
+  escapeHtml,
+  isGroupChat,
+  registerFeatureCommand,
+  resolveLocale,
+  t,
+} from "../../common/index.js";
 import {
   createTeamEditorKeyboard,
   createTeamHubKeyboard,

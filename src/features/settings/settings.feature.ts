@@ -13,11 +13,15 @@ import {
   SHINY_CAP_PRESETS,
 } from "../../domain/entities/groupSettings.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import { isGroupChat } from "../common/chatHelper.js";
-import { registerFeatureCommand } from "../common/commandHelper.js";
-import { isGroupAdmin } from "../common/guards.js";
-import { type BotLocale, resolveLocale, t } from "../common/i18n.js";
-import { dismissMenuMessage } from "../common/menuLifecycle.js";
+import {
+  type BotLocale,
+  dismissMenuMessage,
+  isGroupAdmin,
+  isGroupChat,
+  registerFeatureCommand,
+  resolveLocale,
+  t,
+} from "../common/index.js";
 
 import type { GroupSettingsService } from "./groupSettings.service.js";
 import { formatSettingsTab, type SettingsTab } from "./settings.format.js";

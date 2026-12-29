@@ -3,29 +3,33 @@ import { commands, LanguageCodes } from "@grammyjs/commands";
 import { conversations } from "@grammyjs/conversations";
 import { Bot, type BotConfig } from "grammy";
 
-import type { BattleMatchDataSource } from "../domain/datasource/battleMatch.datasource.js";
-import type { GroupChatDataSource } from "../domain/datasource/groupChat.datasource.js";
-import type { PokemonDataSource } from "../domain/datasource/pokemon.datasource.js";
-import type { TeamPresetDataSource } from "../domain/datasource/teamPreset.datasource.js";
-import type { UserDataSource } from "../domain/datasource/user.datasource.js";
-import { createAdminFeature } from "../features/admin/admin.feature.js";
+import type {
+  BattleMatchDataSource,
+  GroupChatDataSource,
+  PokemonDataSource,
+  TeamPresetDataSource,
+  UserDataSource,
+} from "../domain/datasource/index.js";
 import type { ArenaService } from "../features/arena/arena.service.js";
-import { createAuthFeature } from "../features/auth/auth.feature.js";
-import { createBattleFeature, formatArenaBattleResult } from "../features/battle/battle.feature.js";
 import type { BattleService } from "../features/battle/battle.service.js";
-import { t } from "../features/common/i18n.js";
-import { logError, logInfo, logWarn } from "../features/common/logger.js";
+import { logError, logInfo, logWarn, t } from "../features/common/index.js";
 import type { DonationConfig } from "../features/donate/donate.config.js";
-import { createDonateFeature } from "../features/donate/donate.feature.js";
-import { createInlineFeature } from "../features/inline/inline.feature.js";
-import { createInventoryFeature } from "../features/inventory/inventory.feature.js";
-import { createPokedexFeature } from "../features/pokedex/pokedex.feature.js";
+import {
+  createAdminFeature,
+  createAuthFeature,
+  createBattleFeature,
+  createDonateFeature,
+  createInlineFeature,
+  createInventoryFeature,
+  createPokedexFeature,
+  createPokemonFeature,
+  createProfileFeature,
+  createSettingsFeature,
+  createSystemFeature,
+  createTournamentFeature,
+  formatArenaBattleResult,
+} from "../features/index.js";
 import type { GroupEncounterService } from "../features/pokemon/groupEncounter.service.js";
-import { createPokemonFeature } from "../features/pokemon/pokemon.feature.js";
-import { createProfileFeature } from "../features/profile/profile.feature.js";
-import { createSettingsFeature } from "../features/settings/settings.feature.js";
-import { createSystemFeature } from "../features/system/system.feature.js";
-import { createTournamentFeature } from "../features/tournament/tournament.feature.js";
 import type { TournamentService } from "../features/tournament/tournament.service.js";
 
 import { createGroupHydrationMiddleware, createRateLimitMiddleware } from "./botMiddleware.js";

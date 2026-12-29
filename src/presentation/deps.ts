@@ -1,21 +1,25 @@
-import type { BattleMatchDataSource } from "../domain/datasource/battleMatch.datasource.js";
-import type { GroupChatDataSource } from "../domain/datasource/groupChat.datasource.js";
-import type { PokemonDataSource } from "../domain/datasource/pokemon.datasource.js";
-import type { TeamPresetDataSource } from "../domain/datasource/teamPreset.datasource.js";
-import type { UserDataSource } from "../domain/datasource/user.datasource.js";
+import type {
+  BattleMatchDataSource,
+  GroupChatDataSource,
+  PokemonDataSource,
+  TeamPresetDataSource,
+  UserDataSource,
+} from "../domain/datasource/index.js";
 import { ArenaService } from "../features/arena/arena.service.js";
 import type { ArenaRoom } from "../features/arena/arena.types.js";
 import { type BattleService, createBattleService } from "../features/battle/battle.service.js";
-import { normalizeTelegramUsername } from "../features/common/stringHelper.js";
+import { normalizeTelegramUsername } from "../features/common/index.js";
 import { type DonationConfig, resolveDonationConfig } from "../features/donate/donate.config.js";
 import { GroupEncounterService } from "../features/pokemon/groupEncounter.service.js";
 import { GroupSettingsService } from "../features/settings/groupSettings.service.js";
 import { TournamentService } from "../features/tournament/tournament.service.js";
-import { battleMatchDataSource as defaultBattleMatchDataSource } from "../infrastructure/datasource/battleMatch.datasource.impl.js";
-import { groupChatDataSource as defaultGroupChatDataSource } from "../infrastructure/datasource/groupChat.datasource.impl.js";
-import { pokemonDataSource as defaultPokemonDataSource } from "../infrastructure/datasource/pokemon.datasource.impl.js";
-import { teamPresetDataSource as defaultTeamPresetDataSource } from "../infrastructure/datasource/teamPreset.datasource.impl.js";
-import { userDataSource as defaultUserDataSource } from "../infrastructure/datasource/user.datasource.impl.js";
+import {
+  battleMatchDataSource as defaultBattleMatchDataSource,
+  groupChatDataSource as defaultGroupChatDataSource,
+  pokemonDataSource as defaultPokemonDataSource,
+  teamPresetDataSource as defaultTeamPresetDataSource,
+  userDataSource as defaultUserDataSource,
+} from "../infrastructure/datasource/index.js";
 
 import { MetricsService } from "./services/metrics.service.js";
 import { PokeApiService } from "./services/pokeapi.service.js";

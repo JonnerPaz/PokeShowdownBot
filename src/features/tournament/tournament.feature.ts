@@ -2,14 +2,18 @@ import { CommandGroup } from "@grammyjs/commands";
 import { Composer, InlineKeyboard } from "grammy";
 
 import type { BattleFormat } from "../../domain/battle/types.js";
-import type { TeamPresetDataSource } from "../../domain/datasource/teamPreset.datasource.js";
-import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
-import type { UserEntity } from "../../domain/entities/users.entity.js";
+import type { TeamPresetDataSource, UserDataSource } from "../../domain/datasource/index.js";
+import type { UserEntity } from "../../domain/entities/index.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import { isGroupChat } from "../common/chatHelper.js";
-import { registerFeatureCommand } from "../common/commandHelper.js";
-import { isGroupAdmin } from "../common/guards.js";
-import { type BotLocale, type MessageKey, resolveLocale, t } from "../common/i18n.js";
+import {
+  type BotLocale,
+  isGroupAdmin,
+  isGroupChat,
+  type MessageKey,
+  registerFeatureCommand,
+  resolveLocale,
+  t,
+} from "../common/index.js";
 
 import { registerTournamentDmHandlers } from "./tournament.dm.handlers.js";
 import {

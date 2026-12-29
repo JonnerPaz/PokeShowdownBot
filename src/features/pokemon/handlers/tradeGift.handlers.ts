@@ -1,14 +1,16 @@
 import { type Composer, InlineKeyboard } from "grammy";
 
 import { MAX_USER_POKEMONS } from "../../../domain/data/constants.js";
-import type { PokemonEntity } from "../../../domain/entities/pokemon.entity.js";
-import type { UserEntity } from "../../../domain/entities/users.entity.js";
+import type { PokemonEntity, UserEntity } from "../../../domain/entities/index.js";
 import { PokemonStorageFullError } from "../../../domain/errors/storageLimit.error.js";
 import type { AppContext } from "../../../presentation/data/types.js";
-import { isGroupChat } from "../../common/chatHelper.js";
-import { registerFeatureCommand } from "../../common/commandHelper.js";
-import { resolveLocale, t } from "../../common/i18n.js";
-import { escapeHtml } from "../../common/stringHelper.js";
+import {
+  escapeHtml,
+  isGroupChat,
+  registerFeatureCommand,
+  resolveLocale,
+  t,
+} from "../../common/index.js";
 import { getPokemonLevel } from "../pokemon.carousel.js";
 import { findTradePokemon, formatTradePokemonLabel } from "../pokemon.catch.js";
 import {

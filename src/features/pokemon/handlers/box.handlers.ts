@@ -1,10 +1,14 @@
 import { type Composer, InlineKeyboard, InputMediaBuilder } from "grammy";
 
-import type { UserEntity } from "../../../domain/entities/users.entity.js";
+import type { UserEntity } from "../../../domain/entities/index.js";
 import type { AppContext } from "../../../presentation/data/types.js";
-import { registerFeatureCommand } from "../../common/commandHelper.js";
-import { type BotLocale, resolveLocale, t } from "../../common/i18n.js";
-import { dismissMenuMessage } from "../../common/menuLifecycle.js";
+import {
+  type BotLocale,
+  dismissMenuMessage,
+  registerFeatureCommand,
+  resolveLocale,
+  t,
+} from "../../common/index.js";
 import {
   type BoxFilter,
   buildBatchReleasePlan,

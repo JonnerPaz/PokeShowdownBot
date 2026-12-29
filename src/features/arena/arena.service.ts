@@ -23,9 +23,8 @@ import type {
   RoundResolution,
   TrainerBattleProfile,
 } from "../../domain/battle/types.js";
-import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
-import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import type { UserEntity } from "../../domain/entities/users.entity.js";
+import type { BattleMatchDataSource } from "../../domain/datasource/index.js";
+import type { PokemonEntity, UserEntity } from "../../domain/entities/index.js";
 
 import { QuickMatchQueue } from "./arena.matchmaking.js";
 import { ArenaSettlementService } from "./arena.settlement.js";

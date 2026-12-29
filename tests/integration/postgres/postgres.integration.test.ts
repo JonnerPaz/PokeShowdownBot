@@ -4,11 +4,11 @@ import { prisma } from "../../../src/data/postgres/index.js";
 import { createBattleMatch } from "../../../src/domain/entities/battleMatch.entity.js";
 import { PokemonEntity } from "../../../src/domain/entities/pokemon.entity.js";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { BattleMatchDataSourceImpl } from "../../../src/infrastructure/datasource/battleMatch.datasource.impl.js";
-import { GroupChatDataSourceImpl } from "../../../src/infrastructure/datasource/groupChat.datasource.impl.js";
-import { PokemonDataSourceImpl } from "../../../src/infrastructure/datasource/pokemon.datasource.impl.js";
-import { TeamPresetDataSourceImpl } from "../../../src/infrastructure/datasource/teamPreset.datasource.impl.js";
-import { UserDataSourceImpl } from "../../../src/infrastructure/datasource/user.datasource.impl.js";
+import { battleMatchDataSource } from "../../../src/infrastructure/datasource/battleMatch.datasource.impl.js";
+import { groupChatDataSource } from "../../../src/infrastructure/datasource/groupChat.datasource.impl.js";
+import { pokemonDataSource } from "../../../src/infrastructure/datasource/pokemon.datasource.impl.js";
+import { teamPresetDataSource } from "../../../src/infrastructure/datasource/teamPreset.datasource.impl.js";
+import { userDataSource } from "../../../src/infrastructure/datasource/user.datasource.impl.js";
 
 const runPgTests = Boolean(process.env.DATABASE_URL);
 
@@ -22,11 +22,11 @@ function makeSprites(name: string) {
 }
 
 describe.skipIf(!runPgTests)("PostgreSQL Real Integration Suite", () => {
-  const userDs = new UserDataSourceImpl();
-  const pokemonDs = new PokemonDataSourceImpl();
-  const groupDs = new GroupChatDataSourceImpl();
-  const matchDs = new BattleMatchDataSourceImpl();
-  const presetDs = new TeamPresetDataSourceImpl();
+  const userDs = userDataSource;
+  const pokemonDs = pokemonDataSource;
+  const groupDs = groupChatDataSource;
+  const matchDs = battleMatchDataSource;
+  const presetDs = teamPresetDataSource;
 
   const TEST_USER_A_TG = 91000001;
   const TEST_USER_B_TG = 91000002;

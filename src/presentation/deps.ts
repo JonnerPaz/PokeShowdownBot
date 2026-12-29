@@ -10,11 +10,11 @@ import { resolveDonationConfig, type DonationConfig } from "../features/donate/d
 import { GroupEncounterService } from "../features/pokemon/groupEncounter.service.js";
 import { GroupSettingsService } from "../features/settings/groupSettings.service.js";
 import { TournamentService } from "../features/tournament/tournament.service.js";
-import { BattleMatchDataSourceImpl } from "../infrastructure/datasource/battleMatch.datasource.impl.js";
-import { GroupChatDataSourceImpl } from "../infrastructure/datasource/groupChat.datasource.impl.js";
-import { PokemonDataSourceImpl } from "../infrastructure/datasource/pokemon.datasource.impl.js";
-import { TeamPresetDataSourceImpl } from "../infrastructure/datasource/teamPreset.datasource.impl.js";
-import { UserDataSourceImpl } from "../infrastructure/datasource/user.datasource.impl.js";
+import { battleMatchDataSource as defaultBattleMatchDataSource } from "../infrastructure/datasource/battleMatch.datasource.impl.js";
+import { groupChatDataSource as defaultGroupChatDataSource } from "../infrastructure/datasource/groupChat.datasource.impl.js";
+import { pokemonDataSource as defaultPokemonDataSource } from "../infrastructure/datasource/pokemon.datasource.impl.js";
+import { teamPresetDataSource as defaultTeamPresetDataSource } from "../infrastructure/datasource/teamPreset.datasource.impl.js";
+import { userDataSource as defaultUserDataSource } from "../infrastructure/datasource/user.datasource.impl.js";
 import { normalizeTelegramUsername } from "../features/common/stringHelper.js";
 import { MetricsService } from "./services/metrics.service.js";
 import { PokeApiService } from "./services/pokeapi.service.js";
@@ -70,11 +70,11 @@ export interface AppDepsOverrides {
 }
 
 export function createAppDeps(overrides: AppDepsOverrides = {}): AppDeps {
-  const userDataSource = overrides.userDataSource ?? new UserDataSourceImpl();
-  const pokemonDataSource = overrides.pokemonDataSource ?? new PokemonDataSourceImpl();
-  const groupChatDataSource = overrides.groupChatDataSource ?? new GroupChatDataSourceImpl();
-  const battleMatchDataSource = overrides.battleMatchDataSource ?? new BattleMatchDataSourceImpl();
-  const teamPresetDataSource = overrides.teamPresetDataSource ?? new TeamPresetDataSourceImpl();
+  const userDataSource = overrides.userDataSource ?? defaultUserDataSource;
+  const pokemonDataSource = overrides.pokemonDataSource ?? defaultPokemonDataSource;
+  const groupChatDataSource = overrides.groupChatDataSource ?? defaultGroupChatDataSource;
+  const battleMatchDataSource = overrides.battleMatchDataSource ?? defaultBattleMatchDataSource;
+  const teamPresetDataSource = overrides.teamPresetDataSource ?? defaultTeamPresetDataSource;
   const pokeApi = overrides.pokeApi ?? new PokeApiService();
   const rateLimiter = overrides.rateLimiter ?? new RateLimiterService();
   const battleService =

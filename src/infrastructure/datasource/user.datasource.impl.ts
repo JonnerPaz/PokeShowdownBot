@@ -38,50 +38,50 @@ interface PrismaUserRow {
   pokemons?: PrismaPokemonRow[];
 }
 
-export class UserDataSourceImpl implements UserDataSource {
-  private hydrateUser(user: PrismaUserRow): UserEntity {
-    const pokemons = (user.pokemons ?? []).map((pokemon) => hydratePokemonRow(pokemon));
+function hydrateUser(user: PrismaUserRow): UserEntity {
+  const pokemons = (user.pokemons ?? []).map((pokemon) => hydratePokemonRow(pokemon));
 
-    return new UserEntity({
-      ...user,
-      telegramId: user.telegramId !== null ? Number(user.telegramId) : null,
-      pokemons,
+  return new UserEntity({
+    ...user,
+    telegramId: user.telegramId !== null ? Number(user.telegramId) : null,
+    pokemons,
+  });
+}
+
+/**
+ * Hydrates leaderboard rows while loading at most one buddy Pokémon per user
+ * instead of eagerly joining every trainer's full 100-Pokémon collection.
+ */
+async function hydrateLeaderboardUsers(users: PrismaUserRow[]): Promise<UserEntity[]> {
+  const buddyIds = Array.from(
+    new Set(
+      users
+        .map((u) => u.buddyPokemonId)
+        .filter((id): id is number => typeof id === "number" && id > 0),
+    ),
+  );
+
+  const buddyById = new Map<number, PrismaPokemonRow>();
+  if (buddyIds.length > 0) {
+    const buddies = await prisma.pokemon.findMany({
+      where: { id: { in: buddyIds } },
     });
-  }
-
-  /**
-   * Hydrates leaderboard rows while loading at most one buddy Pokémon per user
-   * instead of eagerly joining every trainer's full 100-Pokémon collection.
-   */
-  private async hydrateLeaderboardUsers(users: PrismaUserRow[]): Promise<UserEntity[]> {
-    const buddyIds = Array.from(
-      new Set(
-        users
-          .map((u) => u.buddyPokemonId)
-          .filter((id): id is number => typeof id === "number" && id > 0),
-      ),
-    );
-
-    const buddyById = new Map<number, PrismaPokemonRow>();
-    if (buddyIds.length > 0) {
-      const buddies = await prisma.pokemon.findMany({
-        where: { id: { in: buddyIds } },
-      });
-      for (const buddy of buddies) {
-        buddyById.set(buddy.id, buddy);
-      }
+    for (const buddy of buddies) {
+      buddyById.set(buddy.id, buddy);
     }
-
-    return users.map((user) => {
-      const buddy = user.buddyPokemonId !== null ? buddyById.get(user.buddyPokemonId) : undefined;
-      return this.hydrateUser({
-        ...user,
-        pokemons: buddy ? [buddy] : [],
-      });
-    });
   }
 
-  public async findUserByTelegramId(
+  return users.map((user) => {
+    const buddy = user.buddyPokemonId !== null ? buddyById.get(user.buddyPokemonId) : undefined;
+    return hydrateUser({
+      ...user,
+      pokemons: buddy ? [buddy] : [],
+    });
+  });
+}
+
+export const userDataSource: UserDataSource = {
+  async findUserByTelegramId(
     telegramId: number | bigint,
     options?: FindUserOptions,
   ): Promise<UserEntity | null> {
@@ -99,10 +99,10 @@ export class UserDataSourceImpl implements UserDataSource {
         });
 
     if (!user) return null;
-    return this.hydrateUser(user);
-  }
+    return hydrateUser(user);
+  },
 
-  public async findUserByUsername(username: string): Promise<UserEntity | null> {
+  async findUserByUsername(username: string): Promise<UserEntity | null> {
     const normalized = normalizeTelegramUsername(username);
     if (!normalized) return null;
 
@@ -112,10 +112,10 @@ export class UserDataSourceImpl implements UserDataSource {
     });
 
     if (!user) return null;
-    return this.hydrateUser(user);
-  }
+    return hydrateUser(user);
+  },
 
-  public async createUser(user: UserEntity): Promise<UserEntity> {
+  async createUser(user: UserEntity): Promise<UserEntity> {
     const {
       pokemons,
       updatedAt,
@@ -168,10 +168,10 @@ export class UserDataSourceImpl implements UserDataSource {
       include: { pokemons: { orderBy: { id: "asc" } } },
     });
 
-    return this.hydrateUser(createdUser);
-  }
+    return hydrateUser(createdUser);
+  },
 
-  public async updateUser(user: UserEntity, data: Partial<UserEntity>): Promise<UserEntity> {
+  async updateUser(user: UserEntity, data: Partial<UserEntity>): Promise<UserEntity> {
     if (!user.telegramId) {
       throw new Error("Cannot update user without telegramId");
     }
@@ -211,10 +211,10 @@ export class UserDataSourceImpl implements UserDataSource {
       include: { pokemons: { orderBy: { id: "asc" } } },
     });
 
-    return this.hydrateUser(updatedUser);
-  }
+    return hydrateUser(updatedUser);
+  },
 
-  public async decrementBall(user: UserEntity, ballType: BallType): Promise<UserEntity | null> {
+  async decrementBall(user: UserEntity, ballType: BallType): Promise<UserEntity | null> {
     if (!user.telegramId) {
       throw new Error("Cannot decrement balls for a user without telegramId");
     }
@@ -237,10 +237,10 @@ export class UserDataSourceImpl implements UserDataSource {
       return null;
     }
 
-    return this.hydrateUser(updated);
-  }
+    return hydrateUser(updated);
+  },
 
-  public async addBalls(
+  async addBalls(
     telegramId: number | bigint,
     delta: {
       pokeballs?: number;
@@ -268,8 +268,8 @@ export class UserDataSourceImpl implements UserDataSource {
       include: { pokemons: { orderBy: { id: "asc" } } },
     });
 
-    return this.hydrateUser(updatedUser);
-  }
+    return hydrateUser(updatedUser);
+  },
 
   /**
    * Atomically claims the daily reward only if `lastDailyAt` is null or older
@@ -277,7 +277,7 @@ export class UserDataSourceImpl implements UserDataSource {
    * clause prevents double-claims under concurrent `/daily` requests across
    * chats without needing a row-level lock or transaction.
    */
-  public async claimDaily(telegramId: number | bigint, params: DailyClaimParams): Promise<boolean> {
+  async claimDaily(telegramId: number | bigint, params: DailyClaimParams): Promise<boolean> {
     const cutoff = new Date(params.now.getTime() - params.cooldownMs);
     const result = await prisma.user.updateMany({
       where: {
@@ -296,9 +296,9 @@ export class UserDataSourceImpl implements UserDataSource {
     });
 
     return result.count > 0;
-  }
+  },
 
-  public async exchangeBalls(
+  async exchangeBalls(
     telegramId: number | bigint,
     params: ExchangeBallsParams,
   ): Promise<UserEntity | null> {
@@ -306,12 +306,12 @@ export class UserDataSourceImpl implements UserDataSource {
       return null;
     }
 
-    return this.purchaseShopItem(telegramId, {
+    return userDataSource.purchaseShopItem(telegramId, {
       spend: { [params.costField]: params.costAmount },
       rewardField: params.rewardField,
       rewardAmount: params.rewardAmount,
     });
-  }
+  },
 
   /**
    * Atomically validates every ball balance (`where[field] = { gte: spendAmt }`)
@@ -319,7 +319,7 @@ export class UserDataSourceImpl implements UserDataSource {
    * `UPDATE ... RETURNING` statement. This guarantees balances can never drop
    * below zero even if a trainer catches a wild Pokémon concurrently.
    */
-  public async purchaseShopItem(
+  async purchaseShopItem(
     telegramId: number | bigint,
     params: PurchaseShopItemParams,
   ): Promise<UserEntity | null> {
@@ -363,15 +363,15 @@ export class UserDataSourceImpl implements UserDataSource {
       return null;
     }
 
-    return this.hydrateUser(updated);
-  }
+    return hydrateUser(updated);
+  },
 
   /**
    * Atomically decrements a consumable (`rareCandies` or `incenses`) only while
    * `count > 0`, returning `null` if a concurrent tap already consumed the last
    * unit.
    */
-  public async consumeItem(
+  async consumeItem(
     telegramId: number | bigint,
     itemField: UserItemField,
   ): Promise<UserEntity | null> {
@@ -390,10 +390,10 @@ export class UserDataSourceImpl implements UserDataSource {
       return null;
     }
 
-    return this.hydrateUser(updated);
-  }
+    return hydrateUser(updated);
+  },
 
-  public async touchGroupMember(
+  async touchGroupMember(
     chatId: bigint,
     telegramId: bigint,
     now: Date = new Date(),
@@ -403,9 +403,9 @@ export class UserDataSourceImpl implements UserDataSource {
       create: { chatId, telegramId, lastSeenAt: now },
       update: { lastSeenAt: now },
     });
-  }
+  },
 
-  public async getGroupLeaderboard(chatId: bigint, limit: number = 10): Promise<UserEntity[]> {
+  async getGroupLeaderboard(chatId: bigint, limit: number = 10): Promise<UserEntity[]> {
     const members = await prisma.groupMember.findMany({
       where: { chatId },
       select: { telegramId: true },
@@ -424,10 +424,10 @@ export class UserDataSourceImpl implements UserDataSource {
       take: limit,
     });
 
-    return this.hydrateLeaderboardUsers(users);
-  }
+    return hydrateLeaderboardUsers(users);
+  },
 
-  public async getLeaderboard(limit: number = 10): Promise<UserEntity[]> {
+  async getLeaderboard(limit: number = 10): Promise<UserEntity[]> {
     const users = await prisma.user.findMany({
       where: {
         OR: [{ wins: { gt: 0 } }, { losses: { gt: 0 } }],
@@ -436,14 +436,14 @@ export class UserDataSourceImpl implements UserDataSource {
       take: limit,
     });
 
-    return this.hydrateLeaderboardUsers(users);
-  }
+    return hydrateLeaderboardUsers(users);
+  },
 
-  public async countUsers(): Promise<number> {
+  async countUsers(): Promise<number> {
     return prisma.user.count();
-  }
+  },
 
-  public async deleteUserByTelegramId(telegramId: number | bigint): Promise<void> {
+  async deleteUserByTelegramId(telegramId: number | bigint): Promise<void> {
     await prisma.user.delete({ where: { telegramId: BigInt(telegramId) } });
-  }
-}
+  },
+};

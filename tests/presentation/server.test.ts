@@ -2,11 +2,11 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { Bot } from "grammy";
 import type { AppContext } from "../../src/presentation/data/types.js";
-import { Server } from "../../src/presentation/server.js";
+import { createServer, type AppServer } from "../../src/presentation/server.js";
 import { MockTelegramClient } from "../harness/mockTelegramClient.js";
 
 describe("Server", () => {
-  let server: Server | undefined;
+  let server: AppServer | undefined;
 
   afterEach(async () => {
     if (server) {
@@ -24,7 +24,7 @@ describe("Server", () => {
       },
     });
 
-    server = new Server({
+    server = createServer({
       port: 0,
       bot,
       webhookUrl: "https://example.com/webhook",
@@ -72,7 +72,7 @@ describe("Server", () => {
       },
     });
 
-    server = new Server({
+    server = createServer({
       port: 0,
       bot,
       mode: "polling",
@@ -103,7 +103,7 @@ describe("Server", () => {
       },
     });
 
-    server = new Server({
+    server = createServer({
       port: 0,
       bot,
       mode: "webhook",

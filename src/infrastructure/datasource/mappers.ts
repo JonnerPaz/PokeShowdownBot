@@ -37,8 +37,8 @@ export function extractSprites(raw: unknown): Sprites {
 /**
  * Hydrates a Prisma `Pokemon` row into a validated `PokemonEntity` domain object.
  *
- * Centralizes row-to-entity mapping across `PokemonDataSourceImpl` and
- * `UserDataSourceImpl` so sprite normalization and optional nickname handling
+ * Centralizes row-to-entity mapping across `pokemonDataSource` and
+ * `userDataSource` so sprite normalization and optional nickname handling
  * stay consistent in one place.
  */
 export function hydratePokemonRow(row: PrismaPokemonRow): PokemonEntity {

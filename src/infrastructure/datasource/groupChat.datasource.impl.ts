@@ -12,11 +12,36 @@ import {
   type GroupSettingsPatch,
 } from "../../domain/entities/groupSettings.js";
 
-export class GroupChatDataSourceImpl implements GroupChatDataSource {
-  public async upsertGroup(
-    chatId: bigint,
-    data: UpsertGroupChatData = {},
-  ): Promise<GroupChatEntity> {
+async function updateGroupSettings(
+  chatId: bigint,
+  patch: GroupSettingsPatch,
+  title?: string | null,
+): Promise<GroupChatEntity> {
+  const clean = sanitizeGroupSettingsPatch(patch);
+  const now = new Date();
+  const record = await prisma.groupChat.upsert({
+    where: { chatId },
+    create: {
+      chatId,
+      title: title ?? null,
+      ...DEFAULT_GROUP_SETTINGS,
+      ...clean,
+      consecutiveMissed: 0,
+      createdAt: now,
+      updatedAt: now,
+    },
+    update: {
+      ...(title !== undefined ? { title } : {}),
+      ...clean,
+      ...(clean.scheduledSpawnsEnabled === true ? { consecutiveMissed: 0 } : {}),
+      updatedAt: now,
+    },
+  });
+  return createGroupChat(record);
+}
+
+export const groupChatDataSource: GroupChatDataSource = {
+  async upsertGroup(chatId: bigint, data: UpsertGroupChatData = {}): Promise<GroupChatEntity> {
     const now = data.now ?? new Date();
     const record = await prisma.groupChat.upsert({
       where: { chatId },
@@ -37,14 +62,14 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
       },
     });
     return createGroupChat(record);
-  }
+  },
 
-  public async findGroupByChatId(chatId: bigint): Promise<GroupChatEntity | null> {
+  async findGroupByChatId(chatId: bigint): Promise<GroupChatEntity | null> {
     const record = await prisma.groupChat.findUnique({ where: { chatId } });
     return record ? createGroupChat(record) : null;
-  }
+  },
 
-  public async listEligibleForScheduledSpawn(
+  async listEligibleForScheduledSpawn(
     cutoff: Date,
     maxConsecutiveMissed: number,
   ): Promise<GroupChatEntity[]> {
@@ -57,9 +82,9 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
       orderBy: [{ lastSpawnAt: "asc" }, { createdAt: "asc" }],
     });
     return records.map((record) => createGroupChat(record));
-  }
+  },
 
-  public async recordSpawn(chatId: bigint, spawnedAt: Date): Promise<void> {
+  async recordSpawn(chatId: bigint, spawnedAt: Date): Promise<void> {
     await prisma.groupChat.upsert({
       where: { chatId },
       create: {
@@ -72,64 +97,35 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
         lastSpawnAt: spawnedAt,
       },
     });
-  }
+  },
 
-  public async incrementMissedSpawns(chatId: bigint): Promise<number> {
+  async incrementMissedSpawns(chatId: bigint): Promise<number> {
     const updated = await prisma.groupChat.updateManyAndReturn({
       where: { chatId },
       data: { consecutiveMissed: { increment: 1 } },
       select: { consecutiveMissed: true },
     });
     return updated[0]?.consecutiveMissed ?? 0;
-  }
+  },
 
-  public async resetMissedSpawns(chatId: bigint): Promise<void> {
+  async resetMissedSpawns(chatId: bigint): Promise<void> {
     await prisma.groupChat.updateMany({
       where: { chatId, consecutiveMissed: { gt: 0 } },
       data: { consecutiveMissed: 0 },
     });
-  }
+  },
 
-  public async setScheduledSpawnsEnabled(
-    chatId: bigint,
-    enabled: boolean,
-  ): Promise<GroupChatEntity> {
-    return this.updateGroupSettings(chatId, { scheduledSpawnsEnabled: enabled });
-  }
+  async setScheduledSpawnsEnabled(chatId: bigint, enabled: boolean): Promise<GroupChatEntity> {
+    return updateGroupSettings(chatId, { scheduledSpawnsEnabled: enabled });
+  },
 
-  public async updateGroupSettings(
-    chatId: bigint,
-    patch: GroupSettingsPatch,
-    title?: string | null,
-  ): Promise<GroupChatEntity> {
-    const clean = sanitizeGroupSettingsPatch(patch);
-    const now = new Date();
-    const record = await prisma.groupChat.upsert({
-      where: { chatId },
-      create: {
-        chatId,
-        title: title ?? null,
-        ...DEFAULT_GROUP_SETTINGS,
-        ...clean,
-        consecutiveMissed: 0,
-        createdAt: now,
-        updatedAt: now,
-      },
-      update: {
-        ...(title !== undefined ? { title } : {}),
-        ...clean,
-        ...(clean.scheduledSpawnsEnabled === true ? { consecutiveMissed: 0 } : {}),
-        updatedAt: now,
-      },
-    });
-    return createGroupChat(record);
-  }
+  updateGroupSettings,
 
-  public async resetGroupSettings(chatId: bigint, title?: string | null): Promise<GroupChatEntity> {
-    return this.updateGroupSettings(chatId, { ...DEFAULT_GROUP_SETTINGS }, title);
-  }
+  async resetGroupSettings(chatId: bigint, title?: string | null): Promise<GroupChatEntity> {
+    return updateGroupSettings(chatId, { ...DEFAULT_GROUP_SETTINGS }, title);
+  },
 
-  public async migrateChatId(oldChatId: bigint, newChatId: bigint): Promise<void> {
+  async migrateChatId(oldChatId: bigint, newChatId: bigint): Promise<void> {
     if (oldChatId === newChatId) return;
     await prisma.$transaction(async (tx) => {
       const existingNew = await tx.groupChat.findUnique({ where: { chatId: newChatId } });
@@ -161,16 +157,16 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
         data: { chatId: newChatId },
       });
     });
-  }
+  },
 
-  public async deleteGroup(chatId: bigint): Promise<void> {
+  async deleteGroup(chatId: bigint): Promise<void> {
     await prisma.$transaction([
       prisma.groupMember.deleteMany({ where: { chatId } }),
       prisma.groupChat.deleteMany({ where: { chatId } }),
     ]);
-  }
+  },
 
-  public async getGroupStats(
+  async getGroupStats(
     maxConsecutiveMissed: number = GROUP_SCHEDULED_MAX_MISSED,
   ): Promise<GroupChatStats> {
     const [total, enabled, paused] = await Promise.all([
@@ -184,5 +180,5 @@ export class GroupChatDataSourceImpl implements GroupChatDataSource {
       }),
     ]);
     return { total, enabled, paused };
-  }
-}
+  },
+};

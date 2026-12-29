@@ -6,7 +6,7 @@ import { ScheduledGroupSpawnService } from "./features/pokemon/scheduledSpawn.se
 import { loadRuntimeConfig, type RuntimeConfig } from "./presentation/config.js";
 import type { AppContext } from "./presentation/data/types.js";
 import { MainBot } from "./presentation/mainbot.js";
-import { Server } from "./presentation/server.js";
+import { createServer, type AppServer } from "./presentation/server.js";
 import { createWebApp } from "./presentation/web/app.js";
 
 async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promise<void> {
@@ -31,7 +31,7 @@ async function setupBot(config: RuntimeConfig): Promise<MainBot> {
   return botInstance;
 }
 
-async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise<Server> {
+async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise<AppServer> {
   const { webhookUrl, webhookSecret, apiKey, port, mode } = config;
 
   const arena = botInstance.deps.arena;
@@ -48,7 +48,7 @@ async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise
   const webAppProps = webApp ? { webApp } : {};
   const webhookProps = mode === "webhook" ? { webhookUrl, webhookSecret } : {};
 
-  const server = new Server({
+  const server = createServer({
     port: port,
     bot: botInstance.bot,
     mode: mode,
@@ -99,7 +99,7 @@ function startScheduledSpawns(botInstance: MainBot): ScheduledGroupSpawnService 
 function registerGracefulShutdown(params: {
   mode: RuntimeConfig["mode"];
   botInstance: MainBot;
-  server: Server;
+  server: AppServer;
   scheduledSpawns: ScheduledGroupSpawnService;
 }): void {
   const { mode, botInstance, server, scheduledSpawns } = params;

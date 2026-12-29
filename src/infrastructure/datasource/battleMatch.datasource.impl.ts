@@ -5,8 +5,8 @@ import {
   type BattleMatchEntity,
 } from "../../domain/entities/battleMatch.entity.js";
 
-export class BattleMatchDataSourceImpl implements BattleMatchDataSource {
-  public async recordMatch(match: BattleMatchEntity): Promise<BattleMatchEntity> {
+export const battleMatchDataSource: BattleMatchDataSource = {
+  async recordMatch(match: BattleMatchEntity): Promise<BattleMatchEntity> {
     const record = await prisma.battleMatch.create({
       data: {
         roomCode: match.roomCode,
@@ -34,9 +34,9 @@ export class BattleMatchDataSourceImpl implements BattleMatchDataSource {
       },
     });
     return createBattleMatch(record);
-  }
+  },
 
-  public async findRecentByTelegramId(
+  async findRecentByTelegramId(
     telegramId: number | bigint,
     limit: number = 20,
   ): Promise<BattleMatchEntity[]> {
@@ -49,5 +49,5 @@ export class BattleMatchDataSourceImpl implements BattleMatchDataSource {
       take: Math.max(1, Math.min(50, limit)),
     });
     return records.map((record) => createBattleMatch(record));
-  }
-}
+  },
+};

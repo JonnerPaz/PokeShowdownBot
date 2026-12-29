@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { AppContext } from "../../../src/presentation/data/types.js";
 import { createAppDeps } from "../../../src/presentation/deps.js";
-import { Server } from "../../../src/presentation/server.js";
+import { createServer, type AppServer } from "../../../src/presentation/server.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
@@ -197,7 +197,7 @@ describe("web api", () => {
 });
 
 describe("server with the web layer", () => {
-  let server: Server | undefined;
+  let server: AppServer | undefined;
 
   afterEach(async () => {
     if (!server) return;
@@ -212,7 +212,7 @@ describe("server with the web layer", () => {
     });
     const { deps, arena } = buildDeps();
 
-    server = new Server({
+    server = createServer({
       port: 0,
       bot,
       mode: "polling",

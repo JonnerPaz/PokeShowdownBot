@@ -9,23 +9,23 @@ import {
   type TeamPresetEntity,
 } from "../../domain/entities/teamPreset.entity.js";
 
-export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
-  public async findByUserId(userId: number): Promise<TeamPresetEntity[]> {
+export const teamPresetDataSource: TeamPresetDataSource = {
+  async findByUserId(userId: number): Promise<TeamPresetEntity[]> {
     const rows = await prisma.teamPreset.findMany({
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     });
     return rows.map((row) => createTeamPreset(row));
-  }
+  },
 
-  public async findById(id: number, userId: number): Promise<TeamPresetEntity | null> {
+  async findById(id: number, userId: number): Promise<TeamPresetEntity | null> {
     const row = await prisma.teamPreset.findFirst({
       where: { id, userId },
     });
     return row ? createTeamPreset(row) : null;
-  }
+  },
 
-  public async savePreset(params: SaveTeamPresetParams): Promise<TeamPresetEntity> {
+  async savePreset(params: SaveTeamPresetParams): Promise<TeamPresetEntity> {
     const cleanName = params.name.trim();
     const now = new Date();
 
@@ -63,9 +63,9 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
       });
       return createTeamPreset(created);
     });
-  }
+  },
 
-  public async renamePreset(
+  async renamePreset(
     id: number,
     userId: number,
     newName: string,
@@ -81,12 +81,12 @@ export class TeamPresetDataSourceImpl implements TeamPresetDataSource {
       });
       return createTeamPreset(updated);
     });
-  }
+  },
 
-  public async deletePreset(id: number, userId: number): Promise<boolean> {
+  async deletePreset(id: number, userId: number): Promise<boolean> {
     const deleted = await prisma.teamPreset.deleteMany({
       where: { id, userId },
     });
     return deleted.count > 0;
-  }
-}
+  },
+};

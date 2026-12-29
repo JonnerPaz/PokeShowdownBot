@@ -9,7 +9,7 @@ import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.
 import { prisma } from "../../data/postgres/index.js";
 import { hydratePokemonRow } from "./mappers.js";
 
-export class PokemonDataSourceImpl implements PokemonDataSource {
+export const pokemonDataSource: PokemonDataSource = {
   async findUserPokemonByNameAndVariant(
     userId: number,
     name: string,
@@ -25,7 +25,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
     if (!pokemon) return null;
     return hydratePokemonRow(pokemon);
-  }
+  },
 
   async updatePokemon(
     pokemon: PokemonEntity,
@@ -92,7 +92,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
       }
       throw error;
     }
-  }
+  },
 
   /**
    * Inserts a newly caught Pokémon inside a transaction that enforces two
@@ -149,7 +149,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     });
 
     return hydratePokemonRow(createdPokemon);
-  }
+  },
 
   async deletePokemon(target: PokemonEntity | number, userId?: number): Promise<boolean> {
     const id = typeof target === "number" ? target : target.id;
@@ -199,7 +199,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
       return true;
     });
-  }
+  },
 
   async deletePokemonsBatch(pokemonIds: number[], userId: number): Promise<number> {
     const uniqueIds = Array.from(new Set(pokemonIds)).filter(
@@ -248,7 +248,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
       return deleted.count;
     });
-  }
+  },
 
   /**
    * Swaps two Pokémon between trainers in a single transaction:
@@ -364,7 +364,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
       await reconcileReceiver(userAId, liveB);
       await reconcileReceiver(userBId, liveA);
     });
-  }
+  },
 
   /**
    * Transfers one Pokémon from donor to recipient atomically:
@@ -462,7 +462,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
       return result;
     });
-  }
+  },
 
   async setPokemonPartyStatus(
     pokemonId: number,
@@ -499,7 +499,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
     });
 
     return hydratePokemonRow(updated);
-  }
+  },
 
   async swapPokemonPartyStatus(
     boxPokemonId: number,
@@ -540,7 +540,7 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
         }),
       ]);
     });
-  }
+  },
 
   async applyPartyPreset(userId: number, pokemonIds: number[]): Promise<number[]> {
     const requestedIds = Array.from(new Set(pokemonIds))
@@ -572,9 +572,9 @@ export class PokemonDataSourceImpl implements PokemonDataSource {
 
       return activeIds;
     });
-  }
+  },
 
-  public async countPokemons(): Promise<number> {
+  async countPokemons(): Promise<number> {
     return prisma.pokemon.count();
-  }
-}
+  },
+};

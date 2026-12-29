@@ -62,8 +62,7 @@ evitar confusiones.
   retroceso, confusión, movimientos multigolpe y habilidades.
 - Cuando un Pokémon cae debilitado y quedan compañeros sanos, se exige un cambio
   forzado antes de la siguiente ronda.
-- Cada fase tiene un límite de **90 segundos** por defecto
-  (`ARENA_TURN_TIMEOUT_SEC`).
+- Cada fase tiene un límite de **90 segundos**.
 - El combate tiene un tope de **99 rondas**; superarlo termina en empate.
 
 ### Ausencias y rendiciones

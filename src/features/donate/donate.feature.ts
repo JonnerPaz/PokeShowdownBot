@@ -19,11 +19,9 @@ import {
 } from "./donate.config.js";
 import { customStarsDonationConversation } from "./donate.conversations.js";
 import {
-  createBinanceInfoKeyboard,
   createDonateGroupKeyboard,
   createDonateMainKeyboard,
   createDonateStarsKeyboard,
-  formatBinanceInfoMessage,
   formatDonateGroupDmFailedMessage,
   formatDonateGroupDmSentMessage,
   formatDonateMainMessage,
@@ -220,25 +218,6 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
 
     await ctx.answerCallbackQuery();
     await sendStarsDonationInvoice(ctx, locale, amount);
-  });
-
-  feature.callbackQuery("donate:binance", async (ctx) => {
-    const locale = resolveDonateLocale(ctx);
-    if (!donationConfig.binancePayId && !donationConfig.binanceUrl) {
-      await ctx.answerCallbackQuery({
-        text:
-          locale === "es" ? "Binance Pay no está configurado." : "Binance Pay is not configured.",
-        show_alert: true,
-      });
-      return;
-    }
-
-    await ctx.answerCallbackQuery();
-    const text = formatBinanceInfoMessage(locale, donationConfig);
-    const reply_markup = createBinanceInfoKeyboard(locale, donationConfig);
-    await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup }).catch(async () => {
-      await ctx.reply(text, { parse_mode: "HTML", reply_markup });
-    });
   });
 
   feature.on("pre_checkout_query", async (ctx) => {

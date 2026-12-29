@@ -63,7 +63,6 @@ real secrets.
   Empty disables `/api`, `/admin`, and the menu button.
 - **`WEBAPP_AUTH_MAX_AGE_SEC`** _(default `86400`)_ — Max accepted age of
   Telegram `initData` in seconds.
-- **`ARENA_TURN_TIMEOUT_SEC`** _(default `90`)_ — Turn deadline in seconds.
 
 ### Database & Migrations
 
@@ -98,9 +97,6 @@ real secrets.
   access to the `/admin` web panel.
 - **`DONATE_STARS_ENABLED`** _(default `true`)_ — Show Telegram Stars in
   `/donate` (`false` hides it).
-- **`DONATE_PAYPAL_URL` / `DONATE_KOFI_URL` / `DONATE_BINANCE_URL`** — Optional
-  HTTPS donation links shown as buttons in `/donate`.
-- **`DONATE_BINANCE_PAY_ID`** _(optional)_ — Binance Pay ID shown in `/donate`.
 
 ## Health checks
 

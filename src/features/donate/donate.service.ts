@@ -98,29 +98,6 @@ export function formatDonateGroupDmFailedMessage(
   );
 }
 
-export function formatBinanceInfoMessage(locale: DonateLocale, config: DonationConfig): string {
-  const payId = config.binancePayId ? escapeHtml(config.binancePayId) : null;
-  if (locale === "es") {
-    return (
-      `🟡 <b>Donar con Binance Pay</b>\n\n` +
-      (payId
-        ? `Copia el <b>Binance Pay ID</b> (toca para copiar):\n<code>${payId}</code>\n\n`
-        : "") +
-      `<blockquote>1️⃣ Abre Binance → <b>Pay</b> → <b>Enviar</b>.\n` +
-      `2️⃣ Selecciona <b>Pay ID</b> y pega el código.</blockquote>\n\n` +
-      `📜 <i>Contribución 100% voluntaria; no otorga ventajas en el bot.</i>`
-    );
-  }
-
-  return (
-    `🟡 <b>Donate with Binance Pay</b>\n\n` +
-    (payId ? `Tap the <b>Binance Pay ID</b> below to copy:\n<code>${payId}</code>\n\n` : "") +
-    `<blockquote>1️⃣ Open Binance → <b>Pay</b> → <b>Send</b>.\n` +
-    `2️⃣ Choose <b>Pay ID</b> and paste the code.</blockquote>\n\n` +
-    `📜 <i>100% voluntary contribution; grants no in-game perks.</i>`
-  );
-}
-
 export function formatDonationThankYouMessage(locale: DonateLocale, stars: number): string {
   if (locale === "es") {
     return (
@@ -159,24 +136,7 @@ export function createDonateMainKeyboard(
   const kb = new InlineKeyboard();
 
   if (config.starsEnabled) {
-    kb.text(locale === "es" ? "⭐ Telegram Stars" : "⭐ Telegram Stars", "donate:stars:menu").row();
-  }
-
-  const externalRowCount = Number(Boolean(config.paypalUrl)) + Number(Boolean(config.kofiUrl));
-  if (config.paypalUrl) {
-    kb.url("💙 PayPal.me", config.paypalUrl);
-  }
-  if (config.kofiUrl) {
-    kb.url("☕ Ko-fi", config.kofiUrl);
-  }
-  if (externalRowCount > 0) {
-    kb.row();
-  }
-
-  if (config.binancePayId) {
-    kb.text("🟡 Binance Pay", "donate:binance");
-  } else if (config.binanceUrl) {
-    kb.url("🟡 Binance Pay", config.binanceUrl);
+    kb.text(locale === "es" ? "⭐ Telegram Stars" : "⭐ Telegram Stars", "donate:stars:menu");
   }
 
   return kb;
@@ -208,21 +168,6 @@ export function createDonateGroupKeyboard(
     locale === "es" ? "💖 Abrir chat privado" : "💖 Open Private Chat",
     `https://t.me/${botUsername}?start=donate`,
   );
-}
-
-export function createBinanceInfoKeyboard(
-  locale: DonateLocale,
-  config: DonationConfig,
-): InlineKeyboard {
-  const kb = new InlineKeyboard();
-  if (config.binanceUrl) {
-    kb.url(
-      locale === "es" ? "🔗 Abrir Binance Pay" : "🔗 Open Binance Pay",
-      config.binanceUrl,
-    ).row();
-  }
-  kb.text(locale === "es" ? "⬅️ Volver" : "⬅️ Back", "donate:menu");
-  return kb;
 }
 
 export async function sendStarsDonationInvoice(

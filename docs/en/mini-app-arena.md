@@ -61,7 +61,7 @@ ambiguity.
   confusion, multi-hit moves, and combat abilities.
 - When an active Pokémon faints and healthy teammates remain, a forced switch is
   required before the next round starts.
-- Each phase has a **90-second** deadline by default (`ARENA_TURN_TIMEOUT_SEC`).
+- Each phase has a **90-second** deadline.
 - Battles are capped at **99 rounds**; exceeding the cap ends in a draw.
 
 ### Absences and forfeits

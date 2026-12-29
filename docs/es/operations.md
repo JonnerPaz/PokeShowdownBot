@@ -64,8 +64,6 @@ subas secretos reales al repositorio.
   Vacío desactiva `/api`, `/admin` y el botón de menú.
 - **`WEBAPP_AUTH_MAX_AGE_SEC`** _(por defecto `86400`)_ — Antigüedad máxima
   aceptada del `initData` de Telegram (segundos).
-- **`ARENA_TURN_TIMEOUT_SEC`** _(por defecto `90`)_ — Tiempo límite por turno
-  (segundos).
 
 ### Base de datos y migraciones
 
@@ -102,9 +100,6 @@ subas secretos reales al repositorio.
   con acceso al panel web `/admin`.
 - **`DONATE_STARS_ENABLED`** _(por defecto `true`)_ — Muestra Telegram Stars en
   `/donate` (`false` lo oculta).
-- **`DONATE_PAYPAL_URL` / `DONATE_KOFI_URL` / `DONATE_BINANCE_URL`** — Enlaces
-  HTTPS opcionales mostrados como botones en `/donate`.
-- **`DONATE_BINANCE_PAY_ID`** _(opcional)_ — ID de Binance Pay en `/donate`.
 
 ## Health checks
 

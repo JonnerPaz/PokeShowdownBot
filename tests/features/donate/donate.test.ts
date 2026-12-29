@@ -22,29 +22,13 @@ function getInlineButtons(replyMarkup: unknown): InlineButton[] {
 }
 
 describe("Donation Configuration", () => {
-  it("enables Telegram Stars by default and validates HTTPS URLs and Binance Pay ID", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const config = resolveDonationConfig({
-        DONATE_PAYPAL_URL: "https://paypal.me/trainer/",
-        DONATE_BINANCE_URL: "http://insecure.example.com",
-        DONATE_BINANCE_PAY_ID: "123456789",
-        DONATE_KOFI_URL: "https://ko-fi.com/trainer",
-      });
-
-      expect(config.starsEnabled).toBe(true);
-      expect(config.paypalUrl).toBe("https://paypal.me/trainer");
-      expect(config.binanceUrl).toBeUndefined();
-      expect(config.binancePayId).toBe("123456789");
-      expect(config.kofiUrl).toBe("https://ko-fi.com/trainer");
-      expect(hasAnyDonationMethod(config)).toBe(true);
-      expect(warnSpy).toHaveBeenCalled();
-    } finally {
-      warnSpy.mockRestore();
-    }
+  it("enables Telegram Stars by default", () => {
+    const config = resolveDonationConfig({});
+    expect(config.starsEnabled).toBe(true);
+    expect(hasAnyDonationMethod(config)).toBe(true);
   });
 
-  it("can disable all methods cleanly", () => {
+  it("can disable Telegram Stars cleanly", () => {
     const config = resolveDonationConfig({ DONATE_STARS_ENABLED: "false" });
     expect(config.starsEnabled).toBe(false);
     expect(hasAnyDonationMethod(config)).toBe(false);
@@ -67,13 +51,9 @@ describe("Donation Configuration", () => {
 describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
   const fullConfig = {
     starsEnabled: true,
-    paypalUrl: "https://paypal.me/pokebotdev",
-    binancePayId: "987654321",
-    binanceUrl: "https://pay.binance.com/en/checkout/test",
-    kofiUrl: "https://ko-fi.com/pokebotdev",
   };
 
-  it("renders bilingual /donate and /donar panels with purpose, policy disclaimer, and configured buttons", async () => {
+  it("renders bilingual /donate and /donar panels with purpose, policy disclaimer, and Stars button", async () => {
     const { dispatchCommand, client } = await createTestBot({ donationConfig: fullConfig });
 
     await dispatchCommand("/donate", { fromId: 701, username: "ash" });
@@ -84,10 +64,8 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     expect(enMsg?.text).toContain("grant no in-game advantage");
 
     const enButtons = getInlineButtons(enMsg?.reply_markup);
-    expect(enButtons.some((b) => b.callback_data === "donate:stars:menu")).toBe(true);
-    expect(enButtons.some((b) => b.url === "https://paypal.me/pokebotdev")).toBe(true);
-    expect(enButtons.some((b) => b.url === "https://ko-fi.com/pokebotdev")).toBe(true);
-    expect(enButtons.some((b) => b.callback_data === "donate:binance")).toBe(true);
+    expect(enButtons).toHaveLength(1);
+    expect(enButtons[0]?.callback_data).toBe("donate:stars:menu");
 
     client.clear();
 
@@ -159,7 +137,7 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     expect(client.getSentMessages()[0]?.text).toContain("Support PokeBotShowdown");
   });
 
-  it("navigates Stars menu, Binance Pay ID view, and sends native XTR invoice", async () => {
+  it("navigates Stars menu and sends native XTR invoice", async () => {
     const { dispatchCommand, dispatchCallback, client } = await createTestBot({
       donationConfig: fullConfig,
     });
@@ -189,16 +167,6 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     await dispatchCommand("/donate 0", { fromId: 720, username: "gold" });
     expect(client.getSentInvoices()).toHaveLength(0);
     expect(client.getSentMessages()[0]?.text).toContain("valid Stars amount");
-
-    client.clear();
-    await dispatchCallback("donate:binance", { fromId: 720, username: "gold" });
-    const binanceEdit = client.getEditedMessages()[0];
-    expect(binanceEdit?.text).toContain("<code>987654321</code>");
-    expect(
-      getInlineButtons(binanceEdit?.reply_markup).some(
-        (b) => b.url === "https://pay.binance.com/en/checkout/test",
-      ),
-    ).toBe(true);
   });
 
   it("supports custom star amounts via conversation", async () => {

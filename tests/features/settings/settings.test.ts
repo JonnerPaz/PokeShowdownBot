@@ -47,6 +47,35 @@ describe("Group Settings Domain Validation", () => {
     expect(sanitized.language).toBe("es");
     expect(sanitized.tournamentRewardTier).toBe("generous");
   });
+
+  it("omits undefined and unknown keys while normalizing booleans, enums, and numeric bounds", () => {
+    const patch = {
+      language: "fr",
+      messageSpawnRate: "invalid",
+      encounterTimeoutMinutes: 99,
+      defaultTournamentFormat: "6v6",
+      battlesEnabled: 0,
+      tradesEnabled: 1,
+      shinyCap: 999,
+      evolveCap: 1,
+      scheduledSpawnsEnabled: undefined,
+      strayKey: "should-be-dropped",
+    } as Record<string, unknown>;
+
+    const sanitized = sanitizeGroupSettingsPatch(patch);
+    expect(sanitized).toEqual({
+      language: "auto",
+      messageSpawnRate: "normal",
+      encounterTimeoutMinutes: 2,
+      defaultTournamentFormat: "6v6",
+      battlesEnabled: false,
+      tradesEnabled: true,
+      shinyCap: 30,
+      evolveCap: 3,
+    });
+    expect("scheduledSpawnsEnabled" in sanitized).toBe(false);
+    expect("strayKey" in sanitized).toBe(false);
+  });
 });
 
 describe("Group Settings Panel (/settings · /configuracion) Integration", () => {

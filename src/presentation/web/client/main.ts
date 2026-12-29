@@ -588,7 +588,7 @@ async function createCpuRoom(): Promise<void> {
 
 async function switchToCpuRoom(): Promise<void> {
   const current = state.room;
-  if (!current || current.status !== "open" || current.mode !== "pvp") return;
+  if (current?.status !== "open" || current.mode !== "pvp") return;
 
   const format = current.format;
   sound.play("confirm");
@@ -682,7 +682,7 @@ async function syncCurrentRoom(): Promise<void> {
 
 function toggleDraftPokemon(pokemonId: number): void {
   const room = state.room;
-  if (!room || room.status !== "open") return;
+  if (room?.status !== "open") return;
   const maxSize = room.format === "6v6" ? 6 : 3;
 
   const existingIndex = state.draftTeamIds.indexOf(pokemonId);
@@ -746,7 +746,7 @@ async function confirmTeam(): Promise<void> {
 function applyPresetToDraft(presetId: number): void {
   const room = state.room;
   const profile = state.profile;
-  if (!room || room.status !== "open" || !profile) return;
+  if (room?.status !== "open" || !profile) return;
 
   const preset = state.presets.find((item) => item.id === presetId);
   if (!preset) return;

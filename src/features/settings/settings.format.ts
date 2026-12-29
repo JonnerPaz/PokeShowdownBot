@@ -75,7 +75,6 @@ export function formatSettingsTab(
       return t(locale, "settings.tabCosts", commonVars);
     case "reset":
       return t(locale, "settings.resetConfirm", commonVars);
-    case "home":
     default:
       return t(locale, "settings.home", commonVars);
   }

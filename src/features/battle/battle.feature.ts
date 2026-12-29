@@ -19,7 +19,7 @@ export interface BattleFeatureDeps {
 
 function formatRewardSummary(room: ArenaRoom, locale: BotLocale = "en"): string {
   const reward = room.reward;
-  if (!reward || !reward.granted) return "";
+  if (!reward?.granted) return "";
 
   const items: string[] = [];
   if (reward.balls.pokeballs > 0) items.push(`+${reward.balls.pokeballs} 🔴 Pokéball`);

@@ -22,7 +22,7 @@ export function parsePublicHttpsUrl(raw: string | undefined): string | undefined
   if (!value) return undefined;
 
   const url = URL.parse(value);
-  if (!url || url.protocol !== "https:") return undefined;
+  if (url?.protocol !== "https:") return undefined;
   if (url.username || url.password || url.search || url.hash) return undefined;
   if (!isPublicDomain(url.hostname)) return undefined;
 

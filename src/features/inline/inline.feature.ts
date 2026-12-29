@@ -184,7 +184,7 @@ export function createInlineFeature(deps: InlineFeatureDeps): Composer<AppContex
     const user = await deps.userDataSource.findUserByTelegramId(userId);
     const results = [];
 
-    if (user && user.buddyPokemonId) {
+    if (user?.buddyPokemonId) {
       const buddy = user.pokemons.find((p) => p.id === user.buddyPokemonId);
       if (buddy) {
         const photoUrl =

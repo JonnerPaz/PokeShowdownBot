@@ -784,7 +784,7 @@ export class ArenaService {
     if (isForcedSwitchPhase) {
       const switches = state.pendingSwitches.map((id) => {
         const action = room.pendingActions.get(Number(id));
-        if (!action || action.type !== "switch") {
+        if (action?.type !== "switch") {
           throw new ArenaError("invalid_switch", 400, "Missing switch target");
         }
         return { trainerId: id, targetIndex: action.targetIndex };
@@ -955,7 +955,7 @@ export class ArenaService {
 
   private async handleTurnTimeout(code: string, deadline: number): Promise<void> {
     const room = this.store.get(code);
-    if (!room || room.status !== "battle" || !room.state || room.turnDeadline !== deadline) return;
+    if (room?.status !== "battle" || !room.state || room.turnDeadline !== deadline) return;
 
     const state = room.state;
     const isForcedSwitchPhase = state.pendingSwitches.length > 0;

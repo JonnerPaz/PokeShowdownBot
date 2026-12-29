@@ -113,7 +113,7 @@ export function registerTournamentDmHandlers(
     const locale = resolveLocale(ctx);
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
-    if (!tournament || tournament.status !== "registration") {
+    if (tournament?.status !== "registration") {
       await ctx.reply(t(locale, "tournament.noLongerAccepting"));
       return;
     }
@@ -255,7 +255,7 @@ export function registerTournamentDmHandlers(
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
     customDrafts.delete(`${tournamentId}:${userId}`);
-    if (!tournament || tournament.status !== "registration") {
+    if (tournament?.status !== "registration") {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.declarationClosed"),
         show_alert: true,
@@ -302,7 +302,7 @@ export function registerTournamentDmHandlers(
     const locale = resolveLocale(ctx);
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
-    if (!tournament || tournament.status !== "registration") {
+    if (tournament?.status !== "registration") {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.declarationClosed"),
         show_alert: true,
@@ -404,7 +404,7 @@ export function registerTournamentDmHandlers(
 
     const tournament = deps.tournamentService.getTournament(tournamentId);
     customDrafts.delete(`${tournamentId}:${userId}`);
-    if (!tournament || tournament.status !== "registration") {
+    if (tournament?.status !== "registration") {
       await ctx.answerCallbackQuery({
         text: t(locale, "tournament.declarationClosed"),
         show_alert: true,

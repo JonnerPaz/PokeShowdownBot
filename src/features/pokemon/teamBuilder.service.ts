@@ -215,7 +215,7 @@ export class TeamDraftStore {
     editorMessageId?: number,
   ): TeamDraftSession | null {
     const draft = this.get(telegramId);
-    if (!draft || draft.target.kind !== "preset") return null;
+    if (draft?.target.kind !== "preset") return null;
 
     draft.awaitingRename = awaiting;
     if (editorMessageId !== undefined) {
@@ -227,7 +227,7 @@ export class TeamDraftStore {
 
   public applyRename(telegramId: number, newName: string): TeamDraftSession | null {
     const draft = this.get(telegramId);
-    if (!draft || draft.target.kind !== "preset") return null;
+    if (draft?.target.kind !== "preset") return null;
 
     draft.target = { ...draft.target, name: newName.trim() };
     draft.awaitingRename = false;
@@ -279,7 +279,6 @@ function filterDisplayLabel(filter: TeamCollectionFilter, locale: BotLocale): st
       return t(locale, "team.filterBox");
     case "shiny":
       return t(locale, "team.filterShiny");
-    case "all":
     default:
       return t(locale, "team.filterAll");
   }

@@ -393,10 +393,10 @@ export class TournamentService {
   public handleArenaBattleStarted(room: ArenaRoom): void {
     if (!room.tournamentId) return;
     const tournament = this.tournaments.get(room.tournamentId);
-    if (!tournament || tournament.status !== "in_progress") return;
+    if (tournament?.status !== "in_progress") return;
 
     const match = this.findMatchByRoomCode(tournament, room.code);
-    if (!match || match.status !== "ready") return;
+    if (match?.status !== "ready") return;
 
     match.status = "in_battle";
     match.checkInDeadline = null;
@@ -406,7 +406,7 @@ export class TournamentService {
   public async handleArenaRoomFinished(room: ArenaRoom): Promise<void> {
     if (!room.tournamentId) return;
     const tournament = this.tournaments.get(room.tournamentId);
-    if (!tournament || tournament.status !== "in_progress") return;
+    if (tournament?.status !== "in_progress") return;
 
     const match = this.findMatchByRoomCode(tournament, room.code);
     if (!match || match.status === "finished") return;
@@ -471,7 +471,7 @@ export class TournamentService {
 
   private async handleRegistrationTimeout(tournamentId: string): Promise<void> {
     const tournament = this.tournaments.get(tournamentId);
-    if (!tournament || tournament.status !== "registration") return;
+    if (tournament?.status !== "registration") return;
 
     tournament.registrationTimer = null;
     const lockedCount = tournament.players.filter((p) => p.team !== null).length;
@@ -506,7 +506,7 @@ export class TournamentService {
    */
   private async handleCheckInTimeout(tournamentId: string, matchId: string): Promise<void> {
     const tournament = this.tournaments.get(tournamentId);
-    if (!tournament || tournament.status !== "in_progress") return;
+    if (tournament?.status !== "in_progress") return;
 
     const match = this.findMatchById(tournament, matchId);
     if (!match || match.status === "finished" || !match.arenaRoomCode) return;

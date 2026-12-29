@@ -173,7 +173,7 @@ export async function generatePokemonConversation(
   }
 
   const user = await conv.external(() => deps.userDataSource.findUserByTelegramId(userId));
-  if (!user || !user.id) {
+  if (!user?.id) {
     await ctx.reply(t(locale, "common.notRegisteredShort"));
     return;
   }

@@ -48,7 +48,7 @@ export function getAvailableSwitchIndices(trainer: TrainerBattleProfile): number
 export function getDefaultAction(trainer: TrainerBattleProfile): BattleAction {
   const active = getActivePokemon(trainer);
   const validMoveIdx = active.moves.findIndex((m) => m.pp > 0);
-  return { type: "move", moveIndex: validMoveIdx >= 0 ? validMoveIdx : 0 };
+  return { type: "move", moveIndex: Math.max(validMoveIdx, 0) };
 }
 
 /**

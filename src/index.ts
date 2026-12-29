@@ -10,6 +10,7 @@ import {
 } from "./domain/data/constants.js";
 import { ARENA_DEFAULT_TURN_TIMEOUT_MS } from "./features/arena/arena.service.js";
 import { normalizeTelegramUsername } from "./features/common/stringHelper.js";
+import { parsePublicHttpsUrl } from "./features/common/urlHelper.js";
 import { resolveDonationConfig } from "./features/donate/donate.config.js";
 import { ScheduledGroupSpawnService } from "./features/pokemon/scheduledSpawn.service.js";
 import type { AppContext } from "./presentation/data/types.js";
@@ -34,39 +35,24 @@ function normalizeWebhookSecret(raw: string | undefined): string | undefined {
 function resolveWebAppUrl(raw: string | undefined): string | undefined {
   const value = raw?.trim();
   if (!value) return undefined;
-  if (!value.startsWith("https://")) {
-    console.error("WEBAPP_URL must start with https://; the web layer stays disabled");
-    return undefined;
+  const parsed = parsePublicHttpsUrl(value);
+  if (!parsed) {
+    console.error("WEBAPP_URL must be a clean public https:// URL; the web layer stays disabled");
   }
-  return value.replace(/\/+$/, "");
+  return parsed;
 }
 
-function readMaxAgeSeconds(raw: string | undefined): number | undefined {
-  if (!raw) return undefined;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) return undefined;
-  return Math.floor(value);
-}
-
-function readSecondsAsMs(raw: string | undefined, fallbackMs: number): number {
-  if (!raw) return fallbackMs;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0) return fallbackMs;
-  return Math.floor(value * 1000);
-}
-
-function readHoursAsMsAllowZero(raw: string | undefined, fallbackMs: number): number {
-  if (raw === undefined || raw.trim() === "") return fallbackMs;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) return fallbackMs;
-  return Math.floor(value * 60 * 60 * 1000);
-}
-
-function readPositiveInt(raw: string | undefined, fallback: number): number {
-  if (raw === undefined || raw.trim() === "") return fallback;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0) return fallback;
-  return Math.floor(value);
+function readEnvNumber(
+  raw: string | undefined,
+  options: { allowZero?: boolean; multiplier?: number } = {},
+): number | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) return undefined;
+  const scaled = Math.floor(value * (options.multiplier ?? 1));
+  if (options.allowZero ? scaled < 0 : scaled <= 0) return undefined;
+  return scaled;
 }
 
 async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promise<void> {
@@ -95,25 +81,27 @@ async function startup() {
 
   // Dual-mode transport resolution: explicit `BOT_MODE` wins; otherwise fall
   // back to long polling when `WEBHOOK_URL` is omitted (homelabs / local dev).
-  const mode =
-    rawBotMode?.toLowerCase() === "webhook"
-      ? "webhook"
-      : rawBotMode?.toLowerCase() === "polling" || !webhookUrl
-        ? "polling"
-        : "webhook";
-
-  const dropPendingUpdates = rawDropPending === "true";
+  let mode: "polling" | "webhook";
+  if (rawBotMode?.toLowerCase() === "webhook") {
+    mode = "webhook";
+  } else if (rawBotMode?.toLowerCase() === "polling" || !webhookUrl) {
+    mode = "polling";
+  } else {
+    mode = "webhook";
+  }
 
   if (mode === "webhook") {
     if (!webhookUrl) throw new Error("WEBHOOK_URL is not defined");
     if (!webhookSecret) throw new Error("WEBHOOK_SECRET is not defined");
   }
 
+  // Telegram's `drop_pending_updates`. Clear the bot's update queue on startup.
+  const dropPendingUpdates = rawDropPending === "true";
+
   const webAppUrl = resolveWebAppUrl(process.env.WEBAPP_URL);
-  const turnTimeoutMs = readSecondsAsMs(
-    process.env.ARENA_TURN_TIMEOUT_SEC,
-    ARENA_DEFAULT_TURN_TIMEOUT_MS,
-  );
+  const turnTimeoutMs =
+    readEnvNumber(process.env.ARENA_TURN_TIMEOUT_SEC, { multiplier: 1_000 }) ??
+    ARENA_DEFAULT_TURN_TIMEOUT_MS;
   const generateAllowedUsername = normalizeTelegramUsername(process.env.GENERATE_ALLOWED_USERNAME);
   const donationConfig = resolveDonationConfig(process.env);
 
@@ -126,16 +114,16 @@ async function startup() {
   await botInstance.registerControllers();
 
   const arena = botInstance.deps.arena;
-  const webApp =
-    webAppUrl && arena
-      ? createWebApp({
-          deps: botInstance.deps,
-          botToken: apiKey,
-          botUsername: botInstance.bot.botInfo.username,
-          maxAgeSeconds: readMaxAgeSeconds(process.env.WEBAPP_AUTH_MAX_AGE_SEC),
-          arena,
-        })
-      : undefined;
+  let webApp: ReturnType<typeof createWebApp> | undefined;
+  if (webAppUrl && arena) {
+    webApp = createWebApp({
+      deps: botInstance.deps,
+      botToken: apiKey,
+      botUsername: botInstance.bot.botInfo.username,
+      maxAgeSeconds: readEnvNumber(process.env.WEBAPP_AUTH_MAX_AGE_SEC, { allowZero: true }),
+      arena,
+    });
+  }
 
   const server = new Server({
     port,
@@ -165,19 +153,16 @@ async function startup() {
       });
   }
 
-  const scheduledIntervalMs = readHoursAsMsAllowZero(
-    process.env.GROUP_SPAWN_INTERVAL_HOURS,
-    GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-  );
+  const scheduledIntervalMs =
+    readEnvNumber(process.env.GROUP_SPAWN_INTERVAL_HOURS, {
+      allowZero: true,
+      multiplier: 60 * 60 * 1_000,
+    }) ?? GROUP_SCHEDULED_SPAWN_INTERVAL_MS;
   const scheduledTimeoutMs =
-    readPositiveInt(
-      process.env.GROUP_SCHEDULED_TIMEOUT_MIN,
-      Math.round(GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS / 60_000),
-    ) * 60_000;
-  const scheduledMaxMissed = readPositiveInt(
-    process.env.GROUP_SCHEDULED_MAX_MISSED,
-    GROUP_SCHEDULED_MAX_MISSED,
-  );
+    readEnvNumber(process.env.GROUP_SCHEDULED_TIMEOUT_MIN, { multiplier: 60_000 }) ??
+    GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS;
+  const scheduledMaxMissed =
+    readEnvNumber(process.env.GROUP_SCHEDULED_MAX_MISSED) ?? GROUP_SCHEDULED_MAX_MISSED;
 
   const scheduledSpawns = new ScheduledGroupSpawnService({
     api: botInstance.bot.api,

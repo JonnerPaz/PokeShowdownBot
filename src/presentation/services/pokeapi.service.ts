@@ -1,4 +1,3 @@
-import { PokemonBuilder } from "../../domain/entities/PokemonBuilder.entity.js";
 import { SHINY_ODDS, TOTAL_OF_POKEMON } from "../../domain/data/constants.js";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import {
@@ -408,7 +407,6 @@ export class PokeApiService {
   }
 
   private buildPokemon(pokemon: RawPokemonData, isShiny = false): PokemonEntity {
-    const builder = new PokemonBuilder();
     const frontDefault =
       pokemon.sprites.other?.["official-artwork"]?.front_default ??
       pokemon.sprites.front_default ??
@@ -417,18 +415,13 @@ export class PokeApiService {
     const backDefault = pokemon.sprites.back_default ?? frontDefault;
     const backShiny = pokemon.sprites.back_shiny ?? frontShiny;
 
-    return builder
-      .setName(pokemon.name)
-      .setTypes(pokemon.types.map((type) => type.type.name))
-      .setAbility(pokemon.abilities[0]?.ability?.name ?? "unknown")
-      .setShiny(isShiny)
-      .setSprite({
-        frontShiny,
-        frontDefault,
-        backShiny,
-        backDefault,
-      })
-      .build();
+    return PokemonEntity.fromObject({
+      name: pokemon.name,
+      types: pokemon.types.map((type) => type.type.name),
+      ability: pokemon.abilities[0]?.ability?.name ?? "unknown",
+      isShiny,
+      sprites: { frontShiny, frontDefault, backShiny, backDefault },
+    });
   }
 
   private randomizer<T>(array?: T[]): T | number {

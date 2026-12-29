@@ -241,6 +241,15 @@ export function createBattlesRouter(options: BattlesRouterOptions): Router {
   return router;
 }
 
+/**
+ * Server-Sent Events (SSE) handler for `/api/battles/:code/events`.
+ *
+ * Authenticates via a short-lived HMAC query ticket, caps concurrent streams
+ * per `(room, participant)`, disables reverse-proxy buffering
+ * (`X-Accel-Buffering: no`) so frames flush immediately through Nginx/Render,
+ * sends a full room snapshot as the first frame, and emits `: ping` comment
+ * heartbeats to keep idle proxies from dropping the connection.
+ */
 export function createBattleEventsHandler(options: BattleEventsOptions): RequestHandler {
   const { arena, ticketKey } = options;
   const heartbeatMs = options.heartbeatMs ?? ARENA_SSE_HEARTBEAT_MS;
@@ -334,6 +343,8 @@ export function createBattleEventsHandler(options: BattleEventsOptions): Request
         }
       });
 
+      // SSE comment frame (`: ping`) keeps load balancers and proxies from
+      // closing idle streams without triggering client-side `EventSource` events.
       heartbeat = setInterval(() => {
         if (!res.writableEnded && !streamClosed) res.write(": ping\n\n");
       }, heartbeatMs);

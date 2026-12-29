@@ -294,6 +294,9 @@ export function buildPlaybackTimeline(
   const prevSides =
     previous && previous.battleId === next.battleId ? resolveSides(previous, myTelegramId) : null;
 
+  // When a new batch arrives while a previous batch is still playing (e.g. a
+  // forced switch right after a KO), `initialOverrides` carries over the tail
+  // step's HP/active state so the HP bar continues smoothly without snapping.
   const mineState = initialOverrides
     ? cloneOverride(initialOverrides.mine)
     : snapshotTrainer(prevSides ? prevSides.mine : nextSides.mine);
@@ -312,6 +315,8 @@ export function buildPlaybackTimeline(
   let stepId = 1;
 
   for (const event of events) {
+    // Capture pre-beat HP% so the UI can animate both the primary fill and the
+    // delayed damage-trail bar from the exact previous width.
     const mineBeforePct = hpPercent(mineState.currentHp, mineState.maxHp);
     const rivalBeforePct = hpPercent(rivalState.currentHp, rivalState.maxHp);
     const caption = formatBattleEventCaption(event, t);

@@ -74,6 +74,11 @@ const state: AppState = {
   reactionsHidden: false,
 };
 
+// Playback & concurrency state:
+// - `playbackQueue` / `lastPlayedEventRevision` serialize round animations beat
+//   by beat so incoming SSE revisions never cut off an active HP-drain sequence.
+// - `quickMatchPollTimer` is compared by timer ID inside the async callback so
+//   stale in-flight polls from a cancelled queue are discarded.
 let stopStream: (() => void) | null = null;
 let lastErrorCode: string | null = null;
 let playbackQueue: PlaybackStep[] = [];
@@ -103,6 +108,9 @@ function applyTheme(): void {
   telegram.setBackgroundColor?.("bg_color");
 }
 
+// Re-renders the entire screen; deferred whenever `state.playback !== null` so
+// background SSE updates (stream status, profile refresh, spectator joins) do
+// not stomp on an in-progress battle animation.
 function render(): void {
   appRoot.innerHTML = renderScreen(state, t);
   animateHpBars();

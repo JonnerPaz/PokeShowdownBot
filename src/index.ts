@@ -93,6 +93,8 @@ async function startup() {
   const port = process.env.PORT ? Number(process.env.PORT) : 5000;
   if (!apiKey) throw new Error("API_KEY is not defined");
 
+  // Dual-mode transport resolution: explicit `BOT_MODE` wins; otherwise fall
+  // back to long polling when `WEBHOOK_URL` is omitted (homelabs / local dev).
   const mode =
     rawBotMode?.toLowerCase() === "webhook"
       ? "webhook"
@@ -188,6 +190,9 @@ async function startup() {
   });
   scheduledSpawns.start();
 
+  // Guard against duplicate SIGINT/SIGTERM deliveries (e.g. container stop +
+  // terminal Ctrl-C) and tear down timers, active encounters, polling, SSE
+  // connections, and Prisma in dependency order so open streams never hang exit.
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
     if (shuttingDown) return;

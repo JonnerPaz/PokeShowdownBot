@@ -24,6 +24,14 @@ export class StreamTicketError extends Error {
 const DIGITS_PATTERN = /^\d+$/;
 const HEX64_PATTERN = /^[a-f0-9]{64}$/i;
 
+/**
+ * Derives the HMAC signing key for short-lived SSE stream tickets from the
+ * Telegram bot token using a domain-separated label (`arena-stream`).
+ *
+ * Tickets exist because browsers' native `EventSource` API cannot send custom
+ * `X-Telegram-Init-Data` headers; passing a room-scoped, 15-minute signed
+ * ticket in `?ticket=...` keeps reconnects stateless and avoids DB lookups.
+ */
 export function deriveStreamTicketKey(botToken: string): Buffer {
   return createHmac("sha256", "arena-stream").update(botToken).digest();
 }
@@ -71,6 +79,8 @@ export function verifyStreamTicket(
   const expected = createHmac("sha256", key).update(payload).digest();
   const received = Buffer.from(signature, "hex");
 
+  // Constant-time HMAC comparison prevents timing side-channels on the
+  // signature before checking room binding and expiration.
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
     throw new StreamTicketError("bad_ticket_signature", 401, "Stream ticket signature is invalid");
   }

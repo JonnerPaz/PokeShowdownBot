@@ -66,6 +66,10 @@ export function sideHazardsFor(
     : field.hazards.trainerB;
 }
 
+/**
+ * Rolls multi-hit move count. Standard 2–5 hit moves use main-series weighted
+ * probabilities (35% for 2, 35% for 3, 15% for 4, 15% for 5) rather than uniform.
+ */
 export function rollMultiHitCount(min: number, max: number, rng: () => number): number {
   if (min >= max) return min;
   if (min === 2 && max === 5) {
@@ -108,6 +112,10 @@ export function createEmptyStages(): StatStages {
   };
 }
 
+/**
+ * Standard Pokémon stat-stage multiplier clamped to [-6, +6]:
+ * positive stages scale linearly by (2 + s)/2 (up to 4x), negative by 2/(2 - s) (down to 0.25x).
+ */
 export function getStatStageMultiplier(stage: number): number {
   const clamped = Math.max(MIN_STAGE, Math.min(MAX_STAGE, Math.trunc(stage)));
   return clamped >= 0 ? (2 + clamped) / 2 : 2 / (2 - clamped);
@@ -117,6 +125,10 @@ export function getEffectiveStat(base: number, stage: number): number {
   return Math.max(1, Math.floor(base * getStatStageMultiplier(stage)));
 }
 
+/**
+ * Computes effective combat speed including stat stages, paralysis halving (0.5x),
+ * and Choice Scarf (1.5x). Used for turn order, end-of-turn chip order, and CPU heuristics.
+ */
 export function getEffectiveSpeed(pokemon: BattlePokemonStats): number {
   const staged = getEffectiveStat(pokemon.speed, pokemon.stages.speed);
   const itemBoosted = Math.max(1, Math.floor(staged * getHeldItemSpeedMultiplier(pokemon)));

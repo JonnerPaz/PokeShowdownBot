@@ -189,7 +189,9 @@ export class BattleEngine {
     };
     const events: BattleEvent[] = [];
 
-    // Clear per-turn Protect shield & flinch flags before the round begins.
+    // Step 1: Clear per-turn transient flags (Protect shield, flinch) before resolving actions.
+    // Non-Protect actions reset protectStreak immediately so consecutive Protect decay
+    // only counts back-to-back Protect turns.
     const activeA = BattleEngine.getActivePokemon(trainerA);
     const activeB = BattleEngine.getActivePokemon(trainerB);
     activeA.isProtected = false;
@@ -205,7 +207,8 @@ export class BattleEngine {
     if (!isProtectAction(trainerA, actionA)) activeA.protectStreak = 0;
     if (!isProtectAction(trainerB, actionB)) activeB.protectStreak = 0;
 
-    // Order actions: Switch > Priority > Effective Speed > rng tie-break.
+    // Step 2: Order both trainers' secret actions deterministically:
+    // Voluntary Switch (+6 priority) > Move Priority > Effective Speed > RNG tie-break.
     const prioA = actionPriority(trainerA, actionA);
     const prioB = actionPriority(trainerB, actionB);
     let aFirst: boolean;
@@ -231,6 +234,8 @@ export class BattleEngine {
           { actor: trainerA, opponent: trainerB, action: actionA },
         ];
 
+    // Step 3: Execute actions sequentially. Stop early if either trainer has no healthy
+    // Pokémon left, and skip the slower trainer's action if they fainted before moving.
     for (const step of ordered) {
       if (!hasAlivePokemon(trainerA) || !hasAlivePokemon(trainerB)) break;
       const actorMon = BattleEngine.getActivePokemon(step.actor);
@@ -256,7 +261,9 @@ export class BattleEngine {
       }
     }
 
-    // End-of-turn residual effects (weather chip + decay, Leftovers, burn/poison) in speed order.
+    // Step 4: End-of-turn residual effects (Sandstorm chip & weather decay, Leftovers,
+    // burn/poison) resolved in effective speed order. Each loop exits early if a KO
+    // wipes out a trainer's final Pokémon so post-match phantom chip never fires.
     if (hasAlivePokemon(trainerA) && hasAlivePokemon(trainerB)) {
       const endA = BattleEngine.getActivePokemon(trainerA);
       const endB = BattleEngine.getActivePokemon(trainerB);

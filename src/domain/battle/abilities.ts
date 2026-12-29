@@ -35,10 +35,19 @@ const PINCH_TYPE_BY_ABILITY: Record<string, PokemonType> = {
   swarm: "bug",
 };
 
+/**
+ * Normalizes PokéAPI / DB ability strings into lowercase hyphenated slugs
+ * (e.g. "Flash Fire" -> "flash-fire") so all hook tables match reliably.
+ */
 export function normalizeAbility(ability: string | undefined): string {
   return (ability ?? "").trim().toLowerCase().replace(/\s+/g, "-");
 }
 
+/**
+ * Evaluates abilities that trigger immediately upon switching onto the field
+ * (Intimidate and weather-setting abilities). Weather abilities still fire even
+ * if the opposing active slot is currently at 0 HP during a forced switch.
+ */
 export function checkSwitchInAbility(incoming: BattlePokemonStats): SwitchInAbilityResult | null {
   const ability = normalizeAbility(incoming.ability);
   if (ability === "intimidate") {
@@ -84,6 +93,10 @@ export function checkSwitchInAbility(incoming: BattlePokemonStats): SwitchInAbil
   return null;
 }
 
+/**
+ * Evaluates defensive immunities, absorptions, and damage-reducing abilities
+ * before damage calculation runs (e.g. Levitate, Water Absorb, Thick Fat).
+ */
 export function checkDefenseAbility(
   defender: BattlePokemonStats,
   move: BattleMove,

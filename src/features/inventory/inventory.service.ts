@@ -268,6 +268,13 @@ const BALL_FIELD_EMOJIS: ReadonlyArray<{ field: BallUserField; emoji: string }> 
   { field: "masterballs", emoji: BALL_CONFIGS.masterball.emoji },
 ];
 
+/**
+ * Computes a trainer's effective purchasing power for a shop item.
+ *
+ * Items with `allowHigherTierBalls` (shop `item` category priced in Pokéballs)
+ * accept Great and Ultra Balls at their Pokéball-equivalent value. Master Balls
+ * are intentionally excluded so players never accidentally auto-spend them.
+ */
 export function getShopPurchasingPower(user: UserEntity, item: ShopItem): number {
   if (item.allowHigherTierBalls && item.cost.ballType === "pokeball") {
     return (
@@ -279,6 +286,19 @@ export function getShopPurchasingPower(user: UserEntity, item: ShopItem): number
   return getUserBallCount(user, item.cost.ballType);
 }
 
+/**
+ * Builds an atomic spend + change plan for purchasing `quantity` of `item`.
+ *
+ * For ball upgrades (or non-Pokéball-priced items), exact currency is spent.
+ * For `allowHigherTierBalls` items (Rare Candy, Incense), payment runs in 3 steps:
+ *  1. Spend greedily from cheapest to priciest tier (Poké -> Great -> Ultra)
+ *     so higher-tier balls are preserved whenever lower-tier stock suffices.
+ *  2. Net out any overshoot caused by `Math.ceil` on Great/Ultra balls by
+ *     reducing already-earmarked lower-tier spend first (avoids silly "+3 ⚪
+ *     change" when we could simply spend 3 fewer Pokéballs up front).
+ *  3. Return any remaining overshoot as exact change (Great Balls first, then
+ *     Pokéballs) so the net value deducted equals `totalCost` to the unit.
+ */
 export function computeShopPaymentPlan(
   user: UserEntity,
   item: ShopItem,
@@ -308,6 +328,7 @@ export function computeShopPaymentPlan(
     return null;
   }
 
+  // Step 1: Greedy spend from cheapest tier up (Poké -> Great -> Ultra).
   let remaining = totalCost;
   let spendPoke = Math.min(user.pokeballs, remaining);
   remaining -= spendPoke;
@@ -324,6 +345,8 @@ export function computeShopPaymentPlan(
     remaining -= spendUltra * ultraVal;
   }
 
+  // Step 2: Netting pass — if rounding up a Great/Ultra Ball overshot the cost,
+  // trim lower-tier spend before issuing change.
   let excess = remaining < 0 ? -remaining : 0;
   if (excess > 0 && spendPoke > 0) {
     const refundPoke = Math.min(spendPoke, excess);
@@ -336,6 +359,7 @@ export function computeShopPaymentPlan(
     excess -= refundGreat * greatVal;
   }
 
+  // Step 3: Convert any leftover overshoot into minimal exact change.
   const changeGreat = Math.floor(excess / greatVal);
   const changePoke = excess % greatVal;
 

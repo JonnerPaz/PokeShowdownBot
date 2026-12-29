@@ -98,6 +98,12 @@ export function filterBoxPokemons(box: PokemonEntity[], filter: BoxFilter): Poke
   });
 }
 
+/**
+ * Packs a `BoxFilter` into a compact `type~shiny~query` token suitable for
+ * Telegram's strict 64-byte `callback_data` limit. Colons and tildes are
+ * stripped and `query` is capped at 16 chars so pagination/action prefixes
+ * plus caller ID always fit without overflowing.
+ */
 export function encodeBoxFilter(filter: BoxFilter): string {
   const typePart = filter.type ?? "";
   const shinyPart = filter.shiny === true ? "1" : filter.shiny === false ? "0" : "";
@@ -150,6 +156,14 @@ export interface BatchReleasePlan {
   totalReward: { pokeballs: number; greatballs: number; ultraballs: number };
 }
 
+/**
+ * Computes which boxed Pokémon will be released for a given filter while
+ * enforcing three safety invariants:
+ *  1. The trainer's active Buddy is never batch-released.
+ *  2. Shinies are skipped unless the trainer explicitly opts in (`includeShinies`).
+ *  3. At least 1 Pokémon must remain across party + box (`maxReleasable = total - 1`)
+ *     so a trainer can never soft-lock with an empty roster.
+ */
 export function buildBatchReleasePlan(
   user: UserEntity,
   filter: BoxFilter,

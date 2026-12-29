@@ -50,6 +50,10 @@ export interface InventoryFeatureDeps {
 export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<AppContext> {
   const feature = new Composer<AppContext>();
   const commandGroup = new CommandGroup<AppContext>();
+  // In-flight mutexes: `dailyInFlight` and `candyInFlight` are keyed by userId
+  // to absorb rapid double-taps before the DB guard runs; `incenseInFlight` is
+  // keyed by chatId so two trainers in the same group cannot pop two Incenses
+  // simultaneously into one wild encounter slot.
   const dailyInFlight = new Set<number>();
   const incenseInFlight = new Set<number>();
   const candyInFlight = new Set<number>();
@@ -67,6 +71,11 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     shopMenus.schedule(api, chatId, messageId);
   };
 
+  /**
+   * Executes a shop purchase with one optimistic retry: if a concurrent catch
+   * or tap changed the user's ball counts between planning and the atomic DB
+   * update, re-read the user once and recompute the payment plan.
+   */
   async function executeShopPurchase(
     userId: number,
     initialUser: UserEntity,

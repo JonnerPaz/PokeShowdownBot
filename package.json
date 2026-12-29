@@ -1,6 +1,6 @@
 {
   "name": "showdownbot",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A feature-rich Telegram bot to catch, evolve, trade, and battle Pokemon with friends",
   "private": false,
   "main": "src/index.ts",

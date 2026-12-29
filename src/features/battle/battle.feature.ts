@@ -1,7 +1,7 @@
 import { CommandGroup } from "@grammyjs/commands";
 import { Composer, InlineKeyboard } from "grammy";
 
-import { BattleEngine } from "../../domain/battle/battleEngine.js";
+import { getActivePokemon } from "../../domain/battle/battleEngine.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { ArenaService } from "../arena/arena.service.js";
@@ -44,17 +44,17 @@ export function formatArenaBattleResult(room: ArenaRoom, locale: BotLocale = "en
   if (!room.state) return null;
 
   const { trainerA, trainerB } = room.state;
-  const activeA = BattleEngine.getActivePokemon(trainerA);
-  const activeB = BattleEngine.getActivePokemon(trainerB);
+  const activeA = getActivePokemon(trainerA);
+  const activeB = getActivePokemon(trainerB);
 
   if (room.winnerTelegramId !== null) {
     const winner =
       Number(trainerA.telegramId ?? trainerA.id) === room.winnerTelegramId ? trainerA : trainerB;
     const loser = winner === trainerA ? trainerB : trainerA;
     const winnerName = escapeHtml(winner.name);
-    const winnerPokemon = escapeHtml(BattleEngine.getActivePokemon(winner).name);
+    const winnerPokemon = escapeHtml(getActivePokemon(winner).name);
     const loserName = escapeHtml(loser.name);
-    const loserPokemon = escapeHtml(BattleEngine.getActivePokemon(loser).name);
+    const loserPokemon = escapeHtml(getActivePokemon(loser).name);
     const rewardLine = formatRewardSummary(room, locale);
     const vars = {
       winnerName,

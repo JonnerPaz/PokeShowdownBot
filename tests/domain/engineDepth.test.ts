@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { BattleEngine, createEmptyStages } from "../../src/domain/battle/battleEngine.js";
+import {
+  createEmptyStages,
+  getActivePokemon,
+  initBattle,
+  resolveRound,
+} from "../../src/domain/battle/battleEngine.js";
 import { recommendHeldItem } from "../../src/domain/battle/heldItems.js";
 import { buildMovesetForPokemon, createExtraMove } from "../../src/domain/battle/moveCatalog.js";
 import { computeCombatStats, deriveBaseStats } from "../../src/domain/battle/statDerivation.js";
@@ -154,7 +159,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
       ],
     });
 
-    const state = BattleEngine.initBattle(
+    const state = initBattle(
       "item-test",
       makeTrainer("1", "ash", [glass]),
       makeTrainer("2", "gary", [tank]),
@@ -162,15 +167,15 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
       () => 0.5,
     );
 
-    const res = BattleEngine.resolveRound(
+    const res = resolveRound(
       state,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
       () => 0.5,
     );
 
-    const aAfter = BattleEngine.getActivePokemon(res.state.trainerA);
-    const bAfter = BattleEngine.getActivePokemon(res.state.trainerB);
+    const aAfter = getActivePokemon(res.state.trainerA);
+    const bAfter = getActivePokemon(res.state.trainerB);
     expect(aAfter.currentHp).toBe(1);
     expect(aAfter.heldItemConsumed).toBe(true);
     expect(res.events.some((e) => e.kind === "item_triggered" && e.item === "focus-sash")).toBe(
@@ -194,14 +199,14 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
       maxHp: 160,
       heldItem: "rocky-helmet",
     });
-    const s2 = BattleEngine.initBattle(
+    const s2 = initBattle(
       "item-test-2",
       makeTrainer("1", "ash", [lefty]),
       makeTrainer("2", "gary", [helmet]),
       "3v3",
       () => 0.5,
     );
-    const r2 = BattleEngine.resolveRound(
+    const r2 = resolveRound(
       s2,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -241,7 +246,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
       speed: 100,
     });
 
-    const state = BattleEngine.initBattle(
+    const state = initBattle(
       "weather-hazard",
       makeTrainer("1", "ash", [ttar]),
       makeTrainer("2", "gary", [blastoise, charizard]),
@@ -252,7 +257,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
     expect(state.lastRoundEvents.some((e) => e.kind === "weather_changed")).toBe(true);
 
     // Turn 1: Tyranitar sets Stealth Rock; Gary switches to Charizard (4x weak to Rock => 50% HP!)
-    const r1 = BattleEngine.resolveRound(
+    const r1 = resolveRound(
       state,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -268,7 +273,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
     expect(r1.events.some((e) => e.kind === "weather_damage" && e.weather === "sand")).toBe(true);
 
     // Turn 2: Tyranitar sets Stealth Rock again while Gary switches to Charizard (Wait: switch goes first, so set SR then switch on Turn 3)
-    const r2 = BattleEngine.resolveRound(
+    const r2 = resolveRound(
       r1.state,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -282,7 +287,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
         trainerB: { stealthRock: true, spikes: 1 },
       },
     };
-    const r3 = BattleEngine.resolveRound(
+    const r3 = resolveRound(
       stateWithSR,
       { type: "move", moveIndex: 1 },
       { type: "switch", targetIndex: 1 },
@@ -316,7 +321,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
       moves: [createExtraMove("confuse-ray")],
     });
 
-    const state = BattleEngine.initBattle(
+    const state = initBattle(
       "flinch-multi",
       makeTrainer("1", "ash", [faster]),
       makeTrainer("2", "gary", [slower]),
@@ -325,7 +330,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
     );
 
     // rng() = 0.1 triggers 30% flinch on Air Slash -> Snorlax flinches and cannot move
-    const r1 = BattleEngine.resolveRound(
+    const r1 = resolveRound(
       state,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -335,7 +340,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
     expect(r1.events.some((e) => e.kind === "confusion_inflicted")).toBe(false);
 
     // Bullet Seed hits multiple times (rng() = 0.5 -> 3 hits) and Snorlax inflicts Confusion
-    const r2 = BattleEngine.resolveRound(
+    const r2 = resolveRound(
       r1.state,
       { type: "move", moveIndex: 1 },
       { type: "move", moveIndex: 0 },
@@ -346,7 +351,7 @@ describe("Phase 3: Stat fidelity, held items, weather, hazards, flinch, confusio
     expect(r2.events.some((e) => e.kind === "confusion_inflicted")).toBe(true);
 
     // Next turn with rng() = 0.1 (< 1/3) -> Togekiss hits itself in confusion!
-    const r3 = BattleEngine.resolveRound(
+    const r3 = resolveRound(
       r2.state,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },

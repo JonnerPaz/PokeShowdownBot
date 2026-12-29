@@ -1,4 +1,4 @@
-import { BattleEngine } from "../../domain/battle/battleEngine.js";
+import { getActivePokemon } from "../../domain/battle/battleEngine.js";
 import type { BattleRewardGrant } from "../../domain/battle/battleRewards.js";
 import type {
   BattleEvent,
@@ -179,7 +179,7 @@ function cloneStatsForDto(mon: BattlePokemonStats): BattlePokemonStats {
 }
 
 function serializeTrainer(trainer: TrainerBattleProfile): ArenaBattleTrainerDto {
-  const active = BattleEngine.getActivePokemon(trainer);
+  const active = getActivePokemon(trainer);
   return {
     telegramId: String(trainer.telegramId ?? trainer.id),
     name: trainer.name,

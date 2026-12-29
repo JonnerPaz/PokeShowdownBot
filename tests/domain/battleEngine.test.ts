@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  BattleEngine,
   createEmptyStages,
   getEffectiveSpeed,
   getStatStageMultiplier,
+  initBattle,
+  renderHpBar,
+  resolveForcedSwitches,
+  resolveRound,
 } from "../../src/domain/battle/battleEngine.js";
 import { buildMovesetForPokemon } from "../../src/domain/battle/moveCatalog.js";
 import { getTypeEffectiveness } from "../../src/domain/battle/typeEffectiveness.js";
@@ -90,7 +93,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     });
     const pikachu = makeTestPokemon({ name: "Pikachu", speed: 110 });
 
-    const battle = BattleEngine.initBattle(
+    const battle = initBattle(
       "b-init",
       makeTrainer("t1", "Ash", pikachu),
       makeTrainer("t2", "Misty", gyarados),
@@ -131,7 +134,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
       ],
     });
 
-    const battle = BattleEngine.initBattle(
+    const battle = initBattle(
       "b-prio",
       makeTrainer("t1", "Ash", fast),
       makeTrainer("t2", "Gary", slowWithPriority),
@@ -139,7 +142,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     );
     const snapshot = JSON.parse(JSON.stringify(battle));
 
-    const { state, events } = BattleEngine.resolveRound(
+    const { state, events } = resolveRound(
       battle,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -186,7 +189,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
       ],
     });
 
-    const battle = BattleEngine.initBattle(
+    const battle = initBattle(
       "b-protect",
       makeTrainer("t1", "Ash", attacker),
       makeTrainer("t2", "Gary", defender),
@@ -194,7 +197,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     );
 
     // Round 1: Protect succeeds (100% rate -> rng 0.6 < 1.0)
-    const r1 = BattleEngine.resolveRound(
+    const r1 = resolveRound(
       battle,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -204,7 +207,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     expect(r1.state.trainerB.team[0]?.protectStreak).toBe(1);
 
     // Round 2: Consecutive Protect has 50% rate -> rng 0.6 fails
-    const r2 = BattleEngine.resolveRound(
+    const r2 = resolveRound(
       r1.state,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -247,7 +250,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
       ],
     });
 
-    const battle = BattleEngine.initBattle(
+    const battle = initBattle(
       "b-burn",
       makeTrainer("t1", "Ash", fireMon),
       makeTrainer("t2", "Bruno", machamp),
@@ -255,7 +258,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     );
 
     // Without burn
-    const unburned = BattleEngine.resolveRound(
+    const unburned = resolveRound(
       battle,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -267,13 +270,13 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
 
     // Check Fire type is immune to burn
     const fireTarget = makeTestPokemon({ name: "Flareon", types: ["fire"], speed: 50 });
-    const immuneBattle = BattleEngine.initBattle(
+    const immuneBattle = initBattle(
       "b-burn-imm",
       makeTrainer("t1", "Ash", fireMon),
       makeTrainer("t2", "Blaine", fireTarget),
       "3v3",
     );
-    const immuneRes = BattleEngine.resolveRound(
+    const immuneRes = resolveRound(
       immuneBattle,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -315,13 +318,13 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
       ],
     });
 
-    const b1 = BattleEngine.initBattle(
+    const b1 = initBattle(
       "b-levitate",
       makeTrainer("t1", "A", groundAttacker),
       makeTrainer("t2", "B", gengar),
       "3v3",
     );
-    const r1 = BattleEngine.resolveRound(
+    const r1 = resolveRound(
       b1,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -339,13 +342,13 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
       currentHp: 100,
       speed: 40,
     });
-    const b2 = BattleEngine.initBattle(
+    const b2 = initBattle(
       "b-sturdy",
       makeTrainer("t1", "A", groundAttacker),
       makeTrainer("t2", "B", magnemite),
       "3v3",
     );
-    const r2 = BattleEngine.resolveRound(
+    const r2 = resolveRound(
       b2,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -381,7 +384,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
       speed: 30,
     });
 
-    const battle = BattleEngine.initBattle(
+    const battle = initBattle(
       "b-switch",
       makeTrainer("t1", "Red", [sweeper]),
       makeTrainer("t2", "Blue", [weakLead, benchMon]),
@@ -389,7 +392,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     );
 
     // Voluntary switch executes before Mewtwo's move, so Snorlax takes the hit instead of Caterpie
-    const vol = BattleEngine.resolveRound(
+    const vol = resolveRound(
       battle,
       { type: "move", moveIndex: 0 },
       { type: "switch", targetIndex: 1 },
@@ -400,7 +403,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     expect(vol.state.trainerB.team[1]?.currentHp).toBeLessThan(200);
 
     // Now test forced switch after Caterpie faints
-    const koRound = BattleEngine.resolveRound(
+    const koRound = resolveRound(
       battle,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -409,7 +412,7 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     expect(koRound.state.isFinished).toBe(false);
     expect(koRound.state.pendingSwitches).toEqual(["t2"]);
 
-    const afterSwitch = BattleEngine.resolveForcedSwitches(
+    const afterSwitch = resolveForcedSwitches(
       koRound.state,
       [{ trainerId: "t2", targetIndex: 1 }],
       () => 0.5,
@@ -425,13 +428,13 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
     });
     const opponent = makeTestPokemon({ name: "Meowth", speed: 50 });
 
-    const battle = BattleEngine.initBattle(
+    const battle = initBattle(
       "b-struggle",
       makeTrainer("t1", "A", emptyPpMon),
       makeTrainer("t2", "B", opponent),
       "3v3",
     );
-    const res = BattleEngine.resolveRound(
+    const res = resolveRound(
       battle,
       { type: "move", moveIndex: 0 },
       { type: "move", moveIndex: 0 },
@@ -442,10 +445,10 @@ describe("BattleEngine v2 (simultaneous singles with teams)", () => {
   });
 
   it("renders visual HP bar accurately", () => {
-    expect(BattleEngine.renderHpBar(100, 100, 5)).toBe("🟩🟩🟩🟩🟩");
-    expect(BattleEngine.renderHpBar(60, 100, 5)).toBe("🟩🟩🟩⬜⬜");
-    expect(BattleEngine.renderHpBar(30, 100, 5)).toBe("🟨🟨⬜⬜⬜");
-    expect(BattleEngine.renderHpBar(10, 100, 5)).toBe("🟥⬜⬜⬜⬜");
-    expect(BattleEngine.renderHpBar(0, 100, 5)).toBe("⬜⬜⬜⬜⬜");
+    expect(renderHpBar(100, 100, 5)).toBe("🟩🟩🟩🟩🟩");
+    expect(renderHpBar(60, 100, 5)).toBe("🟩🟩🟩⬜⬜");
+    expect(renderHpBar(30, 100, 5)).toBe("🟨🟨⬜⬜⬜");
+    expect(renderHpBar(10, 100, 5)).toBe("🟥⬜⬜⬜⬜");
+    expect(renderHpBar(0, 100, 5)).toBe("⬜⬜⬜⬜⬜");
   });
 });

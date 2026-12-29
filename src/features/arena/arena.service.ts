@@ -1,6 +1,13 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import { BattleEngine } from "../../domain/battle/battleEngine.js";
+import {
+  getActivePokemon,
+  getAvailableSwitchIndices,
+  getDefaultAction,
+  initBattle,
+  resolveForcedSwitches,
+  resolveRound,
+} from "../../domain/battle/battleEngine.js";
 import type { BallRewardDelta } from "../../domain/battle/battleRewards.js";
 import {
   buildCpuTeam,
@@ -607,7 +614,7 @@ export class ArenaService {
     const [first, second] = room.participants;
     if (!first || !second) return;
 
-    room.state = BattleEngine.initBattle(
+    room.state = initBattle(
       room.code,
       this.toBattleProfile(first),
       this.toBattleProfile(second),
@@ -617,8 +624,8 @@ export class ArenaService {
     room.status = "battle";
     room.pendingActions.clear();
 
-    const leadA = BattleEngine.getActivePokemon(room.state.trainerA);
-    const leadB = BattleEngine.getActivePokemon(room.state.trainerB);
+    const leadA = getActivePokemon(room.state.trainerA);
+    const leadB = getActivePokemon(room.state.trainerB);
     this.appendLog(
       room,
       "system",
@@ -678,7 +685,7 @@ export class ArenaService {
       if (rawAction.type !== "switch") {
         throw new ArenaError("invalid_switch", 400, "You must switch to a healthy Pokemon");
       }
-      const validIndices = BattleEngine.getAvailableSwitchIndices(trainer);
+      const validIndices = getAvailableSwitchIndices(trainer);
       if (!validIndices.includes(rawAction.targetIndex)) {
         throw new ArenaError("invalid_switch", 400, "Selected Pokemon cannot be switched in");
       }
@@ -753,14 +760,14 @@ export class ArenaService {
 
   private validateRoundAction(trainer: TrainerBattleProfile, action: BattleAction): void {
     if (action.type === "switch") {
-      const validIndices = BattleEngine.getAvailableSwitchIndices(trainer);
+      const validIndices = getAvailableSwitchIndices(trainer);
       if (!validIndices.includes(action.targetIndex)) {
         throw new ArenaError("invalid_switch", 400, "Selected Pokemon cannot be switched in");
       }
       return;
     }
 
-    const active = BattleEngine.getActivePokemon(trainer);
+    const active = getActivePokemon(trainer);
     if (action.moveIndex < 0 || action.moveIndex >= active.moves.length) {
       throw new ArenaError("invalid_action", 400, "Invalid move index");
     }
@@ -781,13 +788,13 @@ export class ArenaService {
         }
         return { trainerId: id, targetIndex: action.targetIndex };
       });
-      resolution = BattleEngine.resolveForcedSwitches(state, switches, this.rng);
+      resolution = resolveForcedSwitches(state, switches, this.rng);
     } else {
       const idA = Number(state.trainerA.telegramId ?? state.trainerA.id);
       const idB = Number(state.trainerB.telegramId ?? state.trainerB.id);
       const actionA = room.pendingActions.get(idA)!;
       const actionB = room.pendingActions.get(idB)!;
-      resolution = BattleEngine.resolveRound(state, actionA, actionB, this.rng);
+      resolution = resolveRound(state, actionA, actionB, this.rng);
     }
 
     room.pendingActions.clear();
@@ -1017,12 +1024,12 @@ export class ArenaService {
       if (!trainer) continue;
 
       if (isForcedSwitchPhase) {
-        const nextIdx = BattleEngine.getAvailableSwitchIndices(trainer)[0];
+        const nextIdx = getAvailableSwitchIndices(trainer)[0];
         if (nextIdx !== undefined) {
           room.pendingActions.set(missing.telegramId, { type: "switch", targetIndex: nextIdx });
         }
       } else {
-        room.pendingActions.set(missing.telegramId, BattleEngine.getDefaultAction(trainer));
+        room.pendingActions.set(missing.telegramId, getDefaultAction(trainer));
       }
       this.appendLog(
         room,
@@ -1065,7 +1072,7 @@ export class ArenaService {
       const winningTrainer = room.state
         ? this.trainerProfileOf(room.state, winner.telegramId)
         : null;
-      const activePokemon = winningTrainer ? BattleEngine.getActivePokemon(winningTrainer) : null;
+      const activePokemon = winningTrainer ? getActivePokemon(winningTrainer) : null;
       const activePokemonId = activePokemon?.id ?? winner.pokemonIds[0];
 
       try {

@@ -1,4 +1,9 @@
-import { BattleEngine, canInflictStatus, createEmptyStages } from "./battleEngine.js";
+import {
+  canInflictStatus,
+  createEmptyStages,
+  getActivePokemon,
+  getAvailableSwitchIndices,
+} from "./battleEngine.js";
 import { recommendHeldItem } from "./heldItems.js";
 import { buildMovesetForPokemon } from "./moveCatalog.js";
 import { computeCombatStats } from "./statDerivation.js";
@@ -121,7 +126,7 @@ export function chooseCpuSwitchIndex(
   cpuTrainer: TrainerBattleProfile,
   opponentActive: BattlePokemonStats,
 ): number | null {
-  const available = BattleEngine.getAvailableSwitchIndices(cpuTrainer);
+  const available = getAvailableSwitchIndices(cpuTrainer);
   if (available.length === 0) return null;
 
   let bestIndex = available[0]!;
@@ -149,8 +154,8 @@ export function chooseCpuAction(
   const isA = String(state.trainerA.id) === String(cpuTrainerId);
   const cpuTrainer = isA ? state.trainerA : state.trainerB;
   const rivalTrainer = isA ? state.trainerB : state.trainerA;
-  const active = BattleEngine.getActivePokemon(cpuTrainer);
-  const rival = BattleEngine.getActivePokemon(rivalTrainer);
+  const active = getActivePokemon(cpuTrainer);
+  const rival = getActivePokemon(rivalTrainer);
 
   // Forced switch phase
   if (state.pendingSwitches.some((id) => String(id) === String(cpuTrainerId))) {

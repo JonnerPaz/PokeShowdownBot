@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BattleEngine, createEmptyStages } from "../../src/domain/battle/battleEngine.js";
+import { createEmptyStages, initBattle } from "../../src/domain/battle/battleEngine.js";
 import {
   buildCpuTeam,
   chooseCpuAction,
@@ -70,7 +70,7 @@ describe("cpu", () => {
     const cpuMon = makeMon({ name: "Blastoise", types: ["water"] });
     const rivalMon = makeMon({ name: "Charizard", types: ["fire", "flying"] });
 
-    const state = BattleEngine.initBattle(
+    const state = initBattle(
       "cpu-test",
       { id: 1, name: "Ash", team: [rivalMon], activeIndex: 0 },
       { id: CPU_TRAINER_TELEGRAM_ID, name: "ArenaBot", team: [cpuMon], activeIndex: 0 },

@@ -61,8 +61,6 @@ real secrets.
 
 - **`WEBAPP_URL`** _(optional)_ — Public `https://` origin (no trailing slash).
   Empty disables `/api`, `/admin`, and the menu button.
-- **`WEBAPP_AUTH_MAX_AGE_SEC`** _(default `86400`)_ — Max accepted age of
-  Telegram `initData` in seconds.
 
 ### Database & Migrations
 
@@ -80,17 +78,8 @@ real secrets.
 - **`DB_MAX_ATTEMPTS`** _(default `40`)_ — Migration retries in
   `docker-entrypoint.sh`.
 
-### Gameplay, Admin & Donations
+### Admin & Donations
 
-- **`SHINY_ODDS`** _(default `512`)_ — Natural wild shiny odds
-  (`1 / SHINY_ODDS`).
-- **`SPAWN_POOL_SIZE`** _(default `1025`)_ — Species pool size for spawns.
-- **`GROUP_SPAWN_INTERVAL_HOURS`** _(default `6`)_ — Hours between periodic
-  scheduled group spawns (`0` disables globally).
-- **`GROUP_SCHEDULED_TIMEOUT_MIN`** _(default `20`)_ — Minutes a scheduled group
-  encounter stays catchable.
-- **`GROUP_SCHEDULED_MAX_MISSED`** _(default `3`)_ — Consecutive missed spawns
-  before pausing scheduled spawns in a quiet group.
 - **`GENERATE_ALLOWED_USERNAME`** _(optional)_ — Telegram `@username` allowed to
   run restricted admin commands (fail-closed).
 - **`ADMIN_IDS`** _(optional)_ — Comma-separated Telegram numeric IDs granted

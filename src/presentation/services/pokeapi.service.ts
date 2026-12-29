@@ -440,14 +440,8 @@ export class PokeApiService {
 
   private static resolveEncounterConfig(): EncounterConfig {
     return {
-      shinyOdds: PokeApiService.readPositiveInt(process.env.SHINY_ODDS, SHINY_ODDS),
-      spawnPoolSize: PokeApiService.readPositiveInt(process.env.SPAWN_POOL_SIZE, TOTAL_OF_POKEMON),
+      shinyOdds: SHINY_ODDS,
+      spawnPoolSize: TOTAL_OF_POKEMON,
     };
-  }
-
-  private static readPositiveInt(raw: string | undefined, fallback: number): number {
-    if (raw === undefined) return fallback;
-    const parsed = Number(raw);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
   }
 }

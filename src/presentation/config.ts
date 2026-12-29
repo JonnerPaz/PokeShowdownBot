@@ -1,19 +1,10 @@
 import { createHash } from "node:crypto";
 
-import {
-  GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
-  GROUP_SCHEDULED_MAX_MISSED,
-  GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-} from "../domain/data/constants.js";
 import { normalizeTelegramUsername } from "../features/common/stringHelper.js";
 import { parsePublicHttpsUrl } from "../features/common/urlHelper.js";
 import { resolveDonationConfig, type DonationConfig } from "../features/donate/donate.config.js";
 
-export interface ScheduledSpawnConfig {
-  intervalMs: number;
-  encounterTimeoutMs: number;
-  maxConsecutiveMissed: number;
-}
+const DEFAULT_PORT = 5000;
 
 export interface RuntimeConfig {
   apiKey: string;
@@ -23,10 +14,8 @@ export interface RuntimeConfig {
   webhookSecret: string | undefined;
   dropPendingUpdates: boolean;
   webAppUrl: string | undefined;
-  webAppAuthMaxAgeSec: number | undefined;
   generateAllowedUsername: string | null;
   donationConfig: DonationConfig;
-  scheduledSpawns: ScheduledSpawnConfig;
 }
 
 /**
@@ -56,22 +45,16 @@ function resolveWebAppUrl(raw: string | undefined): string | undefined {
   return parsedUrl;
 }
 
-function readEnvNumber(
-  raw: string | undefined,
-  options: { allowZero?: boolean; multiplier?: number } = {},
-): number | undefined {
+function readPort(raw: string | undefined): number {
   const trimmed = raw?.trim();
-  if (!trimmed) return undefined;
-  const value = Number(trimmed);
-  if (!Number.isFinite(value)) return undefined;
-  const scaled = Math.floor(value * (options.multiplier ?? 1));
-  if (options.allowZero ? scaled < 0 : scaled <= 0) return undefined;
-  return scaled;
+  if (!trimmed) return DEFAULT_PORT;
+  const value = Math.floor(Number(trimmed));
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_PORT;
 }
 
 /**
  * Parses and validates all process environment variables required to boot the
- * bot, Express server, Mini App Arena, and scheduled group spawns.
+ * bot, Express server, and Mini App Arena.
  */
 export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig {
   const apiKey = env.API_KEY;
@@ -90,26 +73,13 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
 
   return {
     apiKey,
-    port: readEnvNumber(env.PORT) ?? 5000,
-    mode: mode,
+    port: readPort(env.PORT),
+    mode,
     webhookUrl,
     webhookSecret,
     dropPendingUpdates: env.DROP_PENDING_UPDATES === "true",
     webAppUrl: resolveWebAppUrl(env.WEBAPP_URL),
-    webAppAuthMaxAgeSec: readEnvNumber(env.WEBAPP_AUTH_MAX_AGE_SEC, { allowZero: true }),
     generateAllowedUsername: normalizeTelegramUsername(env.GENERATE_ALLOWED_USERNAME),
     donationConfig: resolveDonationConfig(env),
-    scheduledSpawns: {
-      intervalMs:
-        readEnvNumber(env.GROUP_SPAWN_INTERVAL_HOURS, {
-          allowZero: true,
-          multiplier: 60 * 60 * 1_000,
-        }) ?? GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-      encounterTimeoutMs:
-        readEnvNumber(env.GROUP_SCHEDULED_TIMEOUT_MIN, { multiplier: 60_000 }) ??
-        GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
-      maxConsecutiveMissed:
-        readEnvNumber(env.GROUP_SCHEDULED_MAX_MISSED) ?? GROUP_SCHEDULED_MAX_MISSED,
-    },
   };
 }

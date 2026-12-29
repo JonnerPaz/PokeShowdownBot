@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
-  GROUP_SCHEDULED_MAX_MISSED,
-  GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-} from "../../src/domain/data/constants.js";
 import { loadRuntimeConfig, normalizeWebhookSecret } from "../../src/presentation/config.js";
 
 describe("loadRuntimeConfig", () => {
@@ -20,11 +15,8 @@ describe("loadRuntimeConfig", () => {
     expect(config.port).toBe(5000);
     expect(config.dropPendingUpdates).toBe(false);
     expect(config.webAppUrl).toBeUndefined();
-    expect(config.scheduledSpawns).toEqual({
-      intervalMs: GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-      encounterTimeoutMs: GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
-      maxConsecutiveMissed: GROUP_SCHEDULED_MAX_MISSED,
-    });
+    expect(config.generateAllowedUsername).toBeNull();
+    expect(config.donationConfig.starsEnabled).toBe(true);
   });
 
   it("infers webhook mode when WEBHOOK_URL is provided and validates WEBHOOK_SECRET", () => {
@@ -80,23 +72,13 @@ describe("loadRuntimeConfig", () => {
     expect(normalizeWebhookSecret("   ")).toBeUndefined();
   });
 
-  it("parses numeric overrides, allows 0 for zero-permitted settings, and ignores invalid values", () => {
+  it("falls back to default port when PORT is invalid", () => {
     const config = loadRuntimeConfig({
       API_KEY: "bot-token",
-      WEBAPP_AUTH_MAX_AGE_SEC: "0",
-      GROUP_SPAWN_INTERVAL_HOURS: "0",
-      GROUP_SCHEDULED_TIMEOUT_MIN: "10",
-      GROUP_SCHEDULED_MAX_MISSED: "5",
       PORT: "not-a-number",
     });
 
     expect(config.port).toBe(5000);
-    expect(config.webAppAuthMaxAgeSec).toBe(0);
-    expect(config.scheduledSpawns).toEqual({
-      intervalMs: 0,
-      encounterTimeoutMs: 600_000,
-      maxConsecutiveMissed: 5,
-    });
   });
 
   it("accepts clean https WEBAPP_URL and rejects non-https URLs", () => {

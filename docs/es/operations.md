@@ -62,8 +62,6 @@ subas secretos reales al repositorio.
 
 - **`WEBAPP_URL`** _(opcional)_ — Origen `https://` público sin barra final.
   Vacío desactiva `/api`, `/admin` y el botón de menú.
-- **`WEBAPP_AUTH_MAX_AGE_SEC`** _(por defecto `86400`)_ — Antigüedad máxima
-  aceptada del `initData` de Telegram (segundos).
 
 ### Base de datos y migraciones
 
@@ -82,18 +80,8 @@ subas secretos reales al repositorio.
 - **`DB_MAX_ATTEMPTS`** _(por defecto `40`)_ — Reintentos de migración en
   `docker-entrypoint.sh`.
 
-### Jugabilidad, Administración y Donaciones
+### Administración y Donaciones
 
-- **`SHINY_ODDS`** _(por defecto `512`)_ — Probabilidad natural de shiny salvaje
-  (`1 / SHINY_ODDS`).
-- **`SPAWN_POOL_SIZE`** _(por defecto `1025`)_ — Tamaño del catálogo de especies
-  para apariciones aleatorias.
-- **`GROUP_SPAWN_INTERVAL_HOURS`** _(por defecto `6`)_ — Horas entre apariciones
-  periódicas en grupos (`0` desactiva globalmente).
-- **`GROUP_SCHEDULED_TIMEOUT_MIN`** _(por defecto `20`)_ — Minutos que dura
-  capturable una aparición programada.
-- **`GROUP_SCHEDULED_MAX_MISSED`** _(por defecto `3`)_ — Apariciones sin
-  atención antes de pausar en un grupo inactivo.
 - **`GENERATE_ALLOWED_USERNAME`** _(opcional)_ — `@username` autorizado para
   comandos admin (cerrado por defecto).
 - **`ADMIN_IDS`** _(opcional)_ — IDs numéricos de Telegram separados por coma

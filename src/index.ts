@@ -32,7 +32,7 @@ async function setupBot(config: RuntimeConfig): Promise<MainBot> {
 }
 
 async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise<Server> {
-  const { webhookUrl, webhookSecret, webAppAuthMaxAgeSec, apiKey, port, mode } = config;
+  const { webhookUrl, webhookSecret, apiKey, port, mode } = config;
 
   const arena = botInstance.deps.arena;
   let webApp: ReturnType<typeof createWebApp> | null = null;
@@ -41,7 +41,6 @@ async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise
       deps: botInstance.deps,
       botToken: apiKey,
       botUsername: botInstance.bot.botInfo.username,
-      maxAgeSeconds: webAppAuthMaxAgeSec,
       arena,
     });
   }
@@ -86,16 +85,12 @@ async function startBotTransport(bot: Bot<AppContext>, config: RuntimeConfig): P
     });
 }
 
-function startScheduledSpawns(
-  botInstance: MainBot,
-  config: RuntimeConfig,
-): ScheduledGroupSpawnService {
+function startScheduledSpawns(botInstance: MainBot): ScheduledGroupSpawnService {
   const scheduledSpawns = new ScheduledGroupSpawnService({
     api: botInstance.bot.api,
     groupChatDataSource: botInstance.deps.groupChatDataSource,
     groupEncounterService: botInstance.deps.groupEncounterService,
     pokeApi: botInstance.deps.pokeApi,
-    ...config.scheduledSpawns,
   });
   scheduledSpawns.start();
   return scheduledSpawns;
@@ -144,7 +139,7 @@ async function startup(): Promise<void> {
   const botInstance = await setupBot(config);
   const server = await startServer(botInstance, config);
   await startBotTransport(botInstance.bot, config);
-  const scheduledSpawns = startScheduledSpawns(botInstance, config);
+  const scheduledSpawns = startScheduledSpawns(botInstance);
 
   registerGracefulShutdown({
     mode: config.mode,

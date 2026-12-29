@@ -1,64 +1,18 @@
-import { createHash } from "node:crypto";
-
 import "dotenv/config";
 import type { Bot } from "grammy";
+
 import { prisma } from "./data/postgres/index.js";
-import {
-  GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS,
-  GROUP_SCHEDULED_MAX_MISSED,
-  GROUP_SCHEDULED_SPAWN_INTERVAL_MS,
-} from "./domain/data/constants.js";
-import { ARENA_DEFAULT_TURN_TIMEOUT_MS } from "./features/arena/arena.service.js";
-import { normalizeTelegramUsername } from "./features/common/stringHelper.js";
-import { parsePublicHttpsUrl } from "./features/common/urlHelper.js";
-import { resolveDonationConfig } from "./features/donate/donate.config.js";
 import { ScheduledGroupSpawnService } from "./features/pokemon/scheduledSpawn.service.js";
+import { loadRuntimeConfig, type RuntimeConfig } from "./presentation/config.js";
 import type { AppContext } from "./presentation/data/types.js";
 import { MainBot } from "./presentation/mainbot.js";
 import { Server } from "./presentation/server.js";
 import { createWebApp } from "./presentation/web/app.js";
 
-const WEBAPP_MENU_TEXT = "Open Arena";
-const TELEGRAM_WEBHOOK_SECRET_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
-
-function normalizeWebhookSecret(raw: string | undefined): string | undefined {
-  const value = raw?.trim();
-  if (!value) return undefined;
-  if (TELEGRAM_WEBHOOK_SECRET_PATTERN.test(value)) {
-    return value;
-  }
-  // Auto-generated PaaS secrets (e.g. Render base64) may contain +, /, = which
-  // Telegram rejects in setWebhook. Derive a deterministic Telegram-safe hex token.
-  return createHash("sha256").update(value).digest("hex");
-}
-
-function resolveWebAppUrl(raw: string | undefined): string | undefined {
-  const value = raw?.trim();
-  if (!value) return undefined;
-  const parsed = parsePublicHttpsUrl(value);
-  if (!parsed) {
-    console.error("WEBAPP_URL must be a clean public https:// URL; the web layer stays disabled");
-  }
-  return parsed;
-}
-
-function readEnvNumber(
-  raw: string | undefined,
-  options: { allowZero?: boolean; multiplier?: number } = {},
-): number | undefined {
-  const trimmed = raw?.trim();
-  if (!trimmed) return undefined;
-  const value = Number(trimmed);
-  if (!Number.isFinite(value)) return undefined;
-  const scaled = Math.floor(value * (options.multiplier ?? 1));
-  if (options.allowZero ? scaled < 0 : scaled <= 0) return undefined;
-  return scaled;
-}
-
 async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promise<void> {
   try {
     await bot.api.setChatMenuButton({
-      menu_button: { type: "web_app", text: WEBAPP_MENU_TEXT, web_app: { url } },
+      menu_button: { type: "web_app", text: "Open Arena", web_app: { url } },
     });
     console.log(`Arena menu button registered for ${url}`);
   } catch (error) {
@@ -67,113 +21,93 @@ async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promi
   }
 }
 
-async function startup() {
-  const {
-    API_KEY: apiKey,
-    WEBHOOK_URL: webhookUrl,
-    WEBHOOK_SECRET: rawWebhookSecret,
-    BOT_MODE: rawBotMode,
-    DROP_PENDING_UPDATES: rawDropPending,
-  } = process.env;
-  const webhookSecret = normalizeWebhookSecret(rawWebhookSecret);
-  const port = process.env.PORT ? Number(process.env.PORT) : 5000;
-  if (!apiKey) throw new Error("API_KEY is not defined");
-
-  // Dual-mode transport resolution: explicit `BOT_MODE` wins; otherwise fall
-  // back to long polling when `WEBHOOK_URL` is omitted (homelabs / local dev).
-  let mode: "polling" | "webhook";
-  if (rawBotMode?.toLowerCase() === "webhook") {
-    mode = "webhook";
-  } else if (rawBotMode?.toLowerCase() === "polling" || !webhookUrl) {
-    mode = "polling";
-  } else {
-    mode = "webhook";
-  }
-
-  if (mode === "webhook") {
-    if (!webhookUrl) throw new Error("WEBHOOK_URL is not defined");
-    if (!webhookSecret) throw new Error("WEBHOOK_SECRET is not defined");
-  }
-
-  // Telegram's `drop_pending_updates`. Clear the bot's update queue on startup.
-  const dropPendingUpdates = rawDropPending === "true";
-
-  const webAppUrl = resolveWebAppUrl(process.env.WEBAPP_URL);
-  const turnTimeoutMs =
-    readEnvNumber(process.env.ARENA_TURN_TIMEOUT_SEC, { multiplier: 1_000 }) ??
-    ARENA_DEFAULT_TURN_TIMEOUT_MS;
-  const generateAllowedUsername = normalizeTelegramUsername(process.env.GENERATE_ALLOWED_USERNAME);
-  const donationConfig = resolveDonationConfig(process.env);
-
-  const botInstance = new MainBot(apiKey, {
-    webAppUrl,
-    turnTimeoutMs,
-    generateAllowedUsername,
-    donationConfig,
+async function setupBot(config: RuntimeConfig): Promise<MainBot> {
+  const botInstance = new MainBot(config.apiKey, {
+    webAppUrl: config.webAppUrl,
+    generateAllowedUsername: config.generateAllowedUsername,
+    donationConfig: config.donationConfig,
   });
   await botInstance.registerControllers();
+  return botInstance;
+}
+
+async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise<Server> {
+  const { webhookUrl, webhookSecret, webAppAuthMaxAgeSec, apiKey, port, mode } = config;
 
   const arena = botInstance.deps.arena;
-  let webApp: ReturnType<typeof createWebApp> | undefined;
-  if (webAppUrl && arena) {
+  let webApp: ReturnType<typeof createWebApp> | null = null;
+  if (config.webAppUrl && arena) {
     webApp = createWebApp({
       deps: botInstance.deps,
       botToken: apiKey,
       botUsername: botInstance.bot.botInfo.username,
-      maxAgeSeconds: readEnvNumber(process.env.WEBAPP_AUTH_MAX_AGE_SEC, { allowZero: true }),
+      maxAgeSeconds: webAppAuthMaxAgeSec,
       arena,
     });
   }
 
+  const webAppProps = webApp ? { webApp } : {};
+  const webhookProps = mode === "webhook" ? { webhookUrl, webhookSecret } : {};
+
   const server = new Server({
-    port,
+    port: port,
     bot: botInstance.bot,
-    mode,
-    ...(webApp ? { webApp } : {}),
-    ...(mode === "webhook" ? { webhookUrl, webhookSecret } : {}),
+    mode: mode,
+    ...webAppProps,
+    ...webhookProps,
   });
+
   await server.setup();
+  return server;
+}
 
-  if (webAppUrl) {
-    await registerArenaMenuButton(botInstance.bot, webAppUrl);
+/**
+ *  Start the bot transport (polling or webhook) based on the runtime configuration.
+ */
+async function startBotTransport(bot: Bot<AppContext>, config: RuntimeConfig): Promise<void> {
+  if (config.webAppUrl) {
+    await registerArenaMenuButton(bot, config.webAppUrl);
   }
 
-  if (mode === "polling") {
-    await botInstance.bot.api.deleteWebhook({ drop_pending_updates: dropPendingUpdates });
-    void botInstance.bot
-      .start({
-        drop_pending_updates: dropPendingUpdates,
-        onStart: (info) => {
-          console.log(`Bot @${info.username} started in polling mode`);
-        },
-      })
-      .catch((err) => {
-        console.error("Bot polling failed:", err);
-        process.exit(1);
-      });
-  }
+  if (config.mode !== "polling") return;
 
-  const scheduledIntervalMs =
-    readEnvNumber(process.env.GROUP_SPAWN_INTERVAL_HOURS, {
-      allowZero: true,
-      multiplier: 60 * 60 * 1_000,
-    }) ?? GROUP_SCHEDULED_SPAWN_INTERVAL_MS;
-  const scheduledTimeoutMs =
-    readEnvNumber(process.env.GROUP_SCHEDULED_TIMEOUT_MIN, { multiplier: 60_000 }) ??
-    GROUP_SCHEDULED_ENCOUNTER_TIMEOUT_MS;
-  const scheduledMaxMissed =
-    readEnvNumber(process.env.GROUP_SCHEDULED_MAX_MISSED) ?? GROUP_SCHEDULED_MAX_MISSED;
+  // Drop any pending updates before starting polling to avoid processing stale messages.
+  await bot.api.deleteWebhook({ drop_pending_updates: config.dropPendingUpdates });
+  void bot
+    .start({
+      drop_pending_updates: config.dropPendingUpdates,
+      onStart: (info) => {
+        console.log(`Bot @${info.username} started in polling mode`);
+      },
+    })
+    .catch((err) => {
+      console.error("Bot polling failed:", err);
+      process.exit(1);
+    });
+}
 
+function startScheduledSpawns(
+  botInstance: MainBot,
+  config: RuntimeConfig,
+): ScheduledGroupSpawnService {
   const scheduledSpawns = new ScheduledGroupSpawnService({
     api: botInstance.bot.api,
     groupChatDataSource: botInstance.deps.groupChatDataSource,
     groupEncounterService: botInstance.deps.groupEncounterService,
     pokeApi: botInstance.deps.pokeApi,
-    intervalMs: scheduledIntervalMs,
-    encounterTimeoutMs: scheduledTimeoutMs,
-    maxConsecutiveMissed: scheduledMaxMissed,
+    ...config.scheduledSpawns,
   });
   scheduledSpawns.start();
+  return scheduledSpawns;
+}
+
+function registerGracefulShutdown(params: {
+  mode: RuntimeConfig["mode"];
+  botInstance: MainBot;
+  server: Server;
+  scheduledSpawns: ScheduledGroupSpawnService;
+}): void {
+  const { mode, botInstance, server, scheduledSpawns } = params;
 
   // Guard against duplicate SIGINT/SIGTERM deliveries (e.g. container stop +
   // terminal Ctrl-C) and tear down timers, active encounters, polling, SSE
@@ -190,7 +124,7 @@ async function startup() {
       if (mode === "polling") {
         await botInstance.bot.stop();
       }
-      arena?.destroy();
+      botInstance.deps.arena?.destroy();
       await server.close();
       await prisma.$disconnect();
       console.log("Cleanup complete. Process exiting.");
@@ -203,6 +137,21 @@ async function startup() {
 
   process.on("SIGINT", () => void shutdown("SIGINT"));
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
+}
+
+async function startup(): Promise<void> {
+  const config = loadRuntimeConfig(process.env);
+  const botInstance = await setupBot(config);
+  const server = await startServer(botInstance, config);
+  await startBotTransport(botInstance.bot, config);
+  const scheduledSpawns = startScheduledSpawns(botInstance, config);
+
+  registerGracefulShutdown({
+    mode: config.mode,
+    botInstance,
+    server,
+    scheduledSpawns,
+  });
 }
 
 await startup();

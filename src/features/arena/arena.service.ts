@@ -11,20 +11,22 @@ import {
 import type { BallRewardDelta } from "../../domain/battle/battleRewards.js";
 import {
   buildCpuTeam,
-  chooseCpuAction,
   CPU_TRAINER_TELEGRAM_ID,
   CPU_TRAINER_USERNAME,
+  chooseCpuAction,
 } from "../../domain/battle/cpu.js";
 import type {
   BattleAction,
   BattleEvent,
   BattleFormat,
   BattlePokemonStats,
+  RoundResolution,
   TrainerBattleProfile,
 } from "../../domain/battle/types.js";
 import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
+
 import { QuickMatchQueue } from "./arena.matchmaking.js";
 import { ArenaSettlementService } from "./arena.settlement.js";
 import { ArenaRoomStore } from "./arena.store.js";
@@ -778,7 +780,7 @@ export class ArenaService {
     isForcedSwitchPhase: boolean,
   ): Promise<BattleEvent[]> {
     const state = room.state!;
-    let resolution;
+    let resolution: RoundResolution;
 
     if (isForcedSwitchPhase) {
       const switches = state.pendingSwitches.map((id) => {

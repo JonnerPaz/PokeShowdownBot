@@ -1,11 +1,12 @@
-import { Composer, InlineKeyboard } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
+import { Composer, InlineKeyboard } from "grammy";
 
 import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
-import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
 import type { GroupChatDataSource } from "../../domain/datasource/groupChat.datasource.js";
 import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
+import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
 import { getAdminCommands } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
@@ -17,6 +18,7 @@ import { resolveLocale, t } from "../common/i18n.js";
 import { logInfo } from "../common/logger.js";
 import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
+
 import {
   buildBallDelta,
   formatAdminStatsCard,
@@ -178,7 +180,7 @@ export function createAdminFeature(deps: AdminFeatureDeps): Composer<AppContext>
         ? Number(speciesArg)
         : speciesArg.toLowerCase();
 
-      let pokemon;
+      let pokemon: PokemonEntity;
       try {
         pokemon = await deps.pokeApi.createPokemon(speciesQuery);
       } catch {

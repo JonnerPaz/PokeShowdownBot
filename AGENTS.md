@@ -34,7 +34,7 @@
 - **Production run**: `pnpm start` (executes pre-built `node dist/index.js` via `prestart` hook for minimal memory and zero JIT overhead).
 - **Dev watch**: `pnpm dev` (tsx watch `src/index.ts`, boots bot + Express shell with hot reloading; run `pnpm dev:web` in a second terminal for client changes).
 - **Static analysis**: `pnpm run typecheck` (tsc --noEmit, strict null checks on).
-- **Lint / format**: `pnpm lint`, `pnpm lint:fix`, `pnpm format`, `pnpm format:check` (Prettier; formatted paths are scoped in package.json to avoid `postgres/` permission issues).
+- **Lint / format**: `pnpm check`, `pnpm check:fix`, `pnpm lint`, `pnpm lint:fix`, `pnpm format`, `pnpm format:check` (Biome 2.6+ configured in `biome.json`, covering TS, JSON, CSS, HTML, YAML, and 80-col wrapped Markdown in `docs/`).
 - **Migrations**: `pnpm run prisma:migrate -- --name <desc>` (requires live DB connection).
 - **Codegen**: `pnpm run prisma:generate` after migrations/schema edits.
 - **Testing**: Vitest suite (domain, feature integration, presentation). Run all tests with `pnpm test`, or a single file with `pnpm vitest run tests/<path>`. Tests run natively with no extra compiler plugins. Feature tests use grammY's `ApiClientOptions.fetch` mock harness and in-memory datasources (`tests/harness/`). CI runs `pnpm test`.

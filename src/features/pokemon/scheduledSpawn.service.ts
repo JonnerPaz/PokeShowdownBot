@@ -68,6 +68,14 @@ function delay(ms: number): Promise<void> {
   });
 }
 
+/**
+ * Periodic group-spawn scheduler.
+ *
+ * Sweeps eligible groups on a fixed tick, enforces an anti-farm minimum member
+ * threshold (`>= 3` members = at least 2 humans + the bot), staggers Telegram
+ * sends to respect global flood limits, and auto-pauses quiet groups after
+ * `maxConsecutiveMissed` unattended spawns (resuming on any catch/interaction).
+ */
 export class ScheduledGroupSpawnService {
   private readonly api: Api;
   private readonly groupChatDataSource: GroupChatDataSource;
@@ -101,6 +109,12 @@ export class ScheduledGroupSpawnService {
     this.now = options.now ?? (() => Date.now());
   }
 
+  /**
+   * Anti-farm guard: requires at least `minGroupMembers` (default 3 = 2 humans
+   * + the bot) before spawning so 1-person private farm groups don't trigger
+   * free periodic spawns. Results are cached to avoid hitting Telegram's
+   * `getChatMemberCount` rate limit on every sweep tick.
+   */
   private async hasEnoughMembers(chatId: bigint, currentNow: number): Promise<boolean> {
     if (this.minGroupMembers <= 0 || typeof this.api.getChatMemberCount !== "function") {
       return true;
@@ -146,6 +160,10 @@ export class ScheduledGroupSpawnService {
     }
   }
 
+  /**
+   * Runs one sweep pass. Guarded by `isRunning` so slow PokéAPI/Telegram calls
+   * or stagger delays never cause overlapping ticks to double-spawn a group.
+   */
   public async runTick(): Promise<number> {
     if (this.intervalMs <= 0 || this.isRunning) {
       return 0;
@@ -201,6 +219,9 @@ export class ScheduledGroupSpawnService {
           group.encounterTimeoutMinutes !== DEFAULT_ENCOUNTER_TIMEOUT_MINUTES
             ? group.encounterTimeoutMinutes * 60 * 1000
             : this.encounterTimeoutMs;
+        // Auto-pause / auto-resume feedback loop: unattended flees increment
+        // `consecutiveMissedSpawns` until the group falls out of
+        // `listEligibleForScheduledSpawn`; any ball throw resets it to 0.
         try {
           await this.groupEncounterService.spawnGroupPokemon(
             this.api,

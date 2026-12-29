@@ -313,6 +313,8 @@ export class TournamentService {
       resolvedTeam.push({ ...stats, name: mon.nickname ?? mon.name });
     }
 
+    // Re-check status after awaiting PokéAPI resolution in case the registration
+    // timer expired or an admin started the bracket while this call was in flight.
     if (tournament.status !== "registration") {
       throw new TournamentError("invalid_state", "Tournament already started while locking team.");
     }
@@ -337,6 +339,9 @@ export class TournamentService {
       );
     }
 
+    // Single-elimination brackets require a power-of-two size (4 or 8). If an
+    // 8-player lobby only has 4–7 locked teams at start time, auto-downscale to
+    // a 4-player bracket using the first 4 locked-in trainers (no awkward byes).
     let bracketSize: TournamentSize;
     let competitors: TournamentPlayer[];
     if (tournament.maxPlayers === 8 && lockedPlayers.length === 8) {
@@ -490,6 +495,11 @@ export class TournamentService {
     }
   }
 
+  /**
+   * Resolves a match whose Arena check-in window expired before both players
+   * entered: awards an automatic walkover if exactly one player checked in, or
+   * escalates to group admins if neither showed up (avoiding arbitrary draws).
+   */
   private async handleCheckInTimeout(tournamentId: string, matchId: string): Promise<void> {
     const tournament = this.tournaments.get(tournamentId);
     if (!tournament || tournament.status !== "in_progress") return;
@@ -524,6 +534,8 @@ export class TournamentService {
     const round = tournament.rounds[roundIndex];
     if (!round) return;
 
+    // Re-check status before and after each awaited callback: a concurrent admin
+    // cancellation or walkover can terminate the tournament mid-loop.
     for (const match of round) {
       if (tournament.status !== "in_progress") return;
       if (match.playerAId === null || match.playerBId === null || match.status !== "pending") {
@@ -573,6 +585,8 @@ export class TournamentService {
     match.checkInDeadline = null;
     this.clearCheckInTimer(match);
 
+    // Binary bracket advancement: match `i` feeds into match `floor(i / 2)` of
+    // the next round (even indices take slot A, odd indices take slot B).
     const nextRound = tournament.rounds[match.roundIndex + 1];
     if (nextRound) {
       const nextMatch = nextRound[Math.floor(match.matchIndex / 2)];

@@ -39,6 +39,13 @@ export interface TeamToggleResult {
   outcome: "added" | "removed" | "full" | "invalid";
 }
 
+/**
+ * Per-trainer in-memory draft store for the private-chat `/team` builder.
+ *
+ * Keyed by `telegramId` rather than `chatId` because `/team` redirects group
+ * invocations to private chat (preventing opponents from scouting party or
+ * preset edits in public groups). Drafts expire lazily after `TEAM_DRAFT_TTL_MS`.
+ */
 export class TeamDraftStore {
   private readonly drafts = new Map<number, TeamDraftSession>();
   private readonly ttlMs: number;

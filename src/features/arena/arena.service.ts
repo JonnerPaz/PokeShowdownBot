@@ -101,6 +101,14 @@ export interface ArenaServiceOptions {
   onFinished?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
 }
 
+/**
+ * Single-replica in-memory coordinator for Mini App Arena rooms, Quick Match
+ * queues, CPU practice matches, and SSE listener fan-out.
+ *
+ * Rooms are ephemeral by design (swept after lobby/post-battle TTLs) and rely
+ * on in-process state and timers, so horizontal scaling would require moving
+ * `ArenaRoomStore` and event pub/sub to a shared store (Redis/Postgres).
+ */
 export class ArenaService {
   private readonly store = new ArenaRoomStore();
   private readonly listeners = new Map<string, Set<ArenaListener>>();
@@ -397,6 +405,7 @@ export class ArenaService {
       participant.team = locked.team;
     }
 
+    // Promote spectator -> participant if they were watching before joining.
     room.spectatorIds.delete(telegramId);
     room.participants.push(participant);
     this.store.markActive(telegramId, room.code);
@@ -462,6 +471,8 @@ export class ArenaService {
       resolvedTeam.push({ ...stats, name: pokemon.nickname ?? pokemon.name });
     }
 
+    // Re-validate room membership after awaiting PokéAPI stat resolution: the
+    // lobby may have been closed, swept, or started while `resolveBattlePokemon` ran.
     if (
       room.status !== "open" ||
       !room.participants.includes(participant) ||
@@ -525,6 +536,9 @@ export class ArenaService {
       throw new ArenaError("invalid_state", 409, "This room is already finished");
     }
 
+    // Normal lobbies close when the creator leaves, but tournament lobbies must
+    // stay open so the remaining scheduled player can still check in and win by
+    // walkover if Player A backs out before battle start.
     if (room.creatorTelegramId === telegramId && !room.tournamentId) {
       this.closeLobby(room);
       return null;
@@ -573,6 +587,8 @@ export class ArenaService {
       return cpuRematch;
     }
 
+    // Preserve group context (`chatId`, `rewardsEnabled`, `locale`) on rematches
+    // so group-scoped reward toggles and language don't reset on the second game.
     const nextRoom = this.createRoom(user, finishedRoom.chatId, finishedRoom.format, "pvp", {
       rewardsEnabled: finishedRoom.rewardsEnabled,
       locale: finishedRoom.locale,

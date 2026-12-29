@@ -108,6 +108,14 @@ export function parsePartnerAndPokemonArgs(rawText: string): ParsedPartnerAndPok
   };
 }
 
+/**
+ * Stateless in-memory store for group `/trade` sessions.
+ *
+ * Replaced `@grammyjs/conversations` because grammY conversations lock state
+ * per chat (`ctx.chatId`), which caused concurrent trades or battles in the
+ * same group to collide or abort each other. Each session carries an
+ * `isExecuting` mutex to block double-tap duplicate swaps.
+ */
 export class TradeSessionStore {
   private readonly sessions = new Map<string, TradeSession>();
   private readonly ttlMs: number;
@@ -187,6 +195,12 @@ export class TradeSessionStore {
   }
 }
 
+/**
+ * Stateless in-memory store for `/gift` sessions and the per-donor 24h sliding
+ * window cap (`dailyLimit` gifts per `dailyWindowMs`), which discourages
+ * funneling Pokémon from alt accounts into a main account without requiring
+ * extra database tables.
+ */
 export class GiftSessionStore {
   private readonly sessions = new Map<string, GiftSession>();
   private readonly dailySends = new Map<number, number[]>();

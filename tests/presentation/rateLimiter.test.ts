@@ -1,11 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
-  CALLBACK_RATE_LIMIT_MAX,
-  COMMAND_RATE_LIMIT_MAX,
-  HEAVY_COMMAND_RATE_LIMIT_MAX,
-  MEMORY_PRUNE_INTERVAL,
-} from "../../src/domain/data/constants.js";
-import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
+  RATE_LIMITS,
+  RateLimiterService,
+} from "../../src/presentation/services/rateLimiter.service.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../src/presentation/services/slidingWindowStore.js";
 import { createTestBot } from "../harness/testHarness.js";
 
 describe("RateLimiterService", () => {
@@ -55,19 +53,19 @@ describe("RateLimiterService", () => {
   });
 
   it("enforces consume() sliding windows for commands, heavy commands, and callbacks", () => {
-    for (let i = 0; i < COMMAND_RATE_LIMIT_MAX; i += 1) {
+    for (let i = 0; i < RATE_LIMITS.command.max; i += 1) {
       expect(rateLimiter.consume(42, "command").allowed).toBe(true);
     }
     const blockedCmd = rateLimiter.consume(42, "command");
     expect(blockedCmd.allowed).toBe(false);
     expect(blockedCmd.retryAfterSec).toBeGreaterThanOrEqual(1);
 
-    for (let i = 0; i < HEAVY_COMMAND_RATE_LIMIT_MAX; i += 1) {
+    for (let i = 0; i < RATE_LIMITS.heavy_command.max; i += 1) {
       expect(rateLimiter.consume(99, "heavy_command").allowed).toBe(true);
     }
     expect(rateLimiter.consume(99, "heavy_command").allowed).toBe(false);
 
-    for (let i = 0; i < CALLBACK_RATE_LIMIT_MAX; i += 1) {
+    for (let i = 0; i < RATE_LIMITS.callback.max; i += 1) {
       expect(rateLimiter.consume(77, "callback").allowed).toBe(true);
     }
     expect(rateLimiter.consume(77, "callback").allowed).toBe(false);
@@ -75,12 +73,12 @@ describe("RateLimiterService", () => {
 
   it("throttles flooded bot commands with at most one slow-down notice per window", async () => {
     const botCtx = await createTestBot();
-    for (let i = 0; i < COMMAND_RATE_LIMIT_MAX + 5; i += 1) {
+    for (let i = 0; i < RATE_LIMITS.command.max + 5; i += 1) {
       await botCtx.dispatchCommand("/help", { fromId: 8080, username: "flooder" });
     }
 
     const warnings = botCtx.client.getSentMessages().filter((m) => m.text?.includes("Slow down!"));
     expect(warnings).toHaveLength(1);
-    expect(botCtx.client.getSentMessages().length).toBe(COMMAND_RATE_LIMIT_MAX + 1);
+    expect(botCtx.client.getSentMessages().length).toBe(RATE_LIMITS.command.max + 1);
   });
 });

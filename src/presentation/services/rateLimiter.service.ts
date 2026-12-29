@@ -1,18 +1,4 @@
-import {
-  CALLBACK_RATE_LIMIT_MAX,
-  CALLBACK_RATE_LIMIT_WINDOW_MS,
-  CATCH_RATE_LIMIT_MAX,
-  CATCH_RATE_LIMIT_WINDOW_MS,
-  COMMAND_RATE_LIMIT_MAX,
-  COMMAND_RATE_LIMIT_WINDOW_MS,
-  HEAVY_COMMAND_RATE_LIMIT_MAX,
-  HEAVY_COMMAND_RATE_LIMIT_WINDOW_MS,
-  MEMORY_PRUNE_INTERVAL,
-  RATE_LIMIT_NOTICE_MAX,
-  RATE_LIMIT_NOTICE_WINDOW_MS,
-  SPAWN_RATE_LIMIT_MAX,
-  SPAWN_RATE_LIMIT_WINDOW_MS,
-} from "../../domain/data/constants.js";
+import { MEMORY_PRUNE_INTERVAL } from "./slidingWindowStore.js";
 
 export type RateLimitAction =
   "spawn" | "catch" | "command" | "heavy_command" | "callback" | "rl_notice";
@@ -22,16 +8,14 @@ interface RateLimitRule {
   max: number;
 }
 
-const RULES: Record<RateLimitAction, RateLimitRule> = {
-  spawn: { windowMs: SPAWN_RATE_LIMIT_WINDOW_MS, max: SPAWN_RATE_LIMIT_MAX },
-  catch: { windowMs: CATCH_RATE_LIMIT_WINDOW_MS, max: CATCH_RATE_LIMIT_MAX },
-  command: { windowMs: COMMAND_RATE_LIMIT_WINDOW_MS, max: COMMAND_RATE_LIMIT_MAX },
-  heavy_command: {
-    windowMs: HEAVY_COMMAND_RATE_LIMIT_WINDOW_MS,
-    max: HEAVY_COMMAND_RATE_LIMIT_MAX,
-  },
-  callback: { windowMs: CALLBACK_RATE_LIMIT_WINDOW_MS, max: CALLBACK_RATE_LIMIT_MAX },
-  rl_notice: { windowMs: RATE_LIMIT_NOTICE_WINDOW_MS, max: RATE_LIMIT_NOTICE_MAX },
+/** Sliding-window rate-limit rules per user action (window in ms + max hits). */
+export const RATE_LIMITS: Readonly<Record<RateLimitAction, RateLimitRule>> = {
+  spawn: { windowMs: 10_000, max: 1 },
+  catch: { windowMs: 5_000, max: 1 },
+  command: { windowMs: 30_000, max: 10 },
+  heavy_command: { windowMs: 30_000, max: 4 },
+  callback: { windowMs: 15_000, max: 20 },
+  rl_notice: { windowMs: 15_000, max: 1 },
 };
 
 export interface RateLimitConsumeResult {
@@ -50,14 +34,14 @@ export class RateLimiterService {
 
   public isAllowed(userId: number, action: RateLimitAction): boolean {
     const now = Date.now();
-    const rule = RULES[action];
+    const rule = RATE_LIMITS[action];
     const timestamps = this.getTimestamps(userId, action);
     return timestamps.filter((ts) => now - ts < rule.windowMs).length < rule.max;
   }
 
   public hit(userId: number, action: RateLimitAction): void {
     const now = Date.now();
-    const rule = RULES[action];
+    const rule = RATE_LIMITS[action];
     const timestamps = this.getTimestamps(userId, action).filter((ts) => now - ts < rule.windowMs);
     timestamps.push(now);
     this.setTimestamps(userId, action, timestamps);
@@ -71,7 +55,7 @@ export class RateLimiterService {
 
   public consume(userId: number, action: RateLimitAction): RateLimitConsumeResult {
     const now = Date.now();
-    const rule = RULES[action];
+    const rule = RATE_LIMITS[action];
     const fresh = this.getTimestamps(userId, action).filter((ts) => now - ts < rule.windowMs);
 
     if (fresh.length >= rule.max) {
@@ -101,7 +85,7 @@ export class RateLimiterService {
   private prune(now: number): void {
     for (const [userId, actions] of this.hits) {
       for (const [action, timestamps] of actions) {
-        const windowMs = RULES[action].windowMs;
+        const windowMs = RATE_LIMITS[action].windowMs;
         const fresh = timestamps.filter((ts) => now - ts < windowMs);
         if (fresh.length === 0) {
           actions.delete(action);

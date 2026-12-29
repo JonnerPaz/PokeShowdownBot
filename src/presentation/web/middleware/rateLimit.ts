@@ -1,6 +1,6 @@
 import type { Request, RequestHandler, Response } from "express";
 
-import { MEMORY_PRUNE_INTERVAL } from "../../../domain/data/constants.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../services/slidingWindowStore.js";
 import { sendApiError } from "../errors.js";
 
 export interface WebRateLimitOptions {

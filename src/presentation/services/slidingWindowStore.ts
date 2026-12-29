@@ -1,3 +1,6 @@
+/** Number of store operations between opportunistic expired-entry pruning passes. */
+export const MEMORY_PRUNE_INTERVAL = 100;
+
 /**
  * Bounded in-memory sliding-window timestamp store.
  *

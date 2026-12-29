@@ -1,6 +1,6 @@
 import { InlineKeyboard, type Composer } from "grammy";
 
-import { GIFT_DAILY_LIMIT, MAX_USER_POKEMONS } from "../../../domain/data/constants.js";
+import { MAX_USER_POKEMONS } from "../../../domain/data/constants.js";
 import type { PokemonEntity } from "../../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../../domain/entities/users.entity.js";
 import { PokemonStorageFullError } from "../../../domain/errors/storageLimit.error.js";
@@ -22,6 +22,7 @@ import {
   formatTradeConfirmMessage,
   formatTradeOfferMessage,
   formatTradePickMessage,
+  GIFT_DAILY_LIMIT,
   parsePartnerAndPokemonArgs,
   TRADE_GIFT_PAGE_SIZE,
 } from "../tradeGift.service.js";

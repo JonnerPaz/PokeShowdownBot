@@ -3,7 +3,7 @@ import type { AppContext, AppConversation } from "../../presentation/data/types.
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { UserEntity } from "../../domain/entities/users.entity.js";
-import { CONVERSATION_TIMEOUT_MS } from "../../domain/data/constants.js";
+import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
 import { createStarterKeyboard, createDeleteAccountKeyboard } from "./auth.keyboards.js";
 

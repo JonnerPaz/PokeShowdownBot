@@ -1,19 +1,19 @@
 import { randomBytes } from "node:crypto";
 import { InlineKeyboard } from "grammy";
 
-import {
-  GIFT_DAILY_LIMIT,
-  GIFT_DAILY_WINDOW_MS,
-  MEMORY_PRUNE_INTERVAL,
-} from "../../domain/data/constants.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../presentation/services/slidingWindowStore.js";
 import { t, type BotLocale } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 import { formatTradePokemonLabel, getPokemonLevel } from "./pokemon.service.js";
 
 export const TRADE_GIFT_PAGE_SIZE = 6;
 export const TRADE_GIFT_SESSION_TTL_MS = 5 * 60 * 1000;
+/** Maximum Pokémon gifts a trainer can send within `GIFT_DAILY_WINDOW_MS`. */
+export const GIFT_DAILY_LIMIT = 5;
+/** Sliding window (ms) for the per-trainer `/gift` send limit (24 hours). */
+export const GIFT_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type TradeSessionStatus = "pick_initiator" | "open_offer" | "pick_partner" | "confirm";
 

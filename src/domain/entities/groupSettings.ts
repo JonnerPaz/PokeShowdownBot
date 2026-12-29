@@ -1,16 +1,13 @@
 import type { BattleFormat } from "../battle/types.js";
-import {
-  EVOLVE_CAP,
-  EVOLVE_CAP_MAX,
-  EVOLVE_CAP_MIN,
-  EVOLVE_CAP_PRESETS,
-  SHINY_CAP,
-  SHINY_CAP_MAX,
-  SHINY_CAP_MIN,
-  SHINY_CAP_PRESETS,
-} from "../data/constants.js";
+import { EVOLVE_CAP, SHINY_CAP } from "../data/constants.js";
 
-export { EVOLVE_CAP_PRESETS, SHINY_CAP_PRESETS };
+/** Selectable preset values for per-group shiny conversion cost in `/settings`. */
+export const SHINY_CAP_PRESETS = [5, 10, 15, 20, 30] as const;
+/** Selectable preset values for per-group evolution cost in `/settings`. */
+export const EVOLVE_CAP_PRESETS = [3, 5, 8, 10] as const;
+
+/** Consecutive unattended scheduled spawns before auto-pausing a quiet group. */
+export const GROUP_SCHEDULED_MAX_MISSED = 3;
 
 export type GroupLanguageSetting = "auto" | "en" | "es";
 export type GroupMessageSpawnRate = "normal" | "relaxed" | "quiet";
@@ -115,13 +112,19 @@ export function normalizeDefaultTournamentFormat(value: unknown): BattleFormat {
 export function clampShinyCap(value: unknown): number {
   const num = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(num)) return SHINY_CAP;
-  return Math.max(SHINY_CAP_MIN, Math.min(SHINY_CAP_MAX, Math.round(num)));
+  return Math.max(
+    SHINY_CAP_PRESETS[0],
+    Math.min(SHINY_CAP_PRESETS[SHINY_CAP_PRESETS.length - 1]!, Math.round(num)),
+  );
 }
 
 export function clampEvolveCap(value: unknown): number {
   const num = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(num)) return EVOLVE_CAP;
-  return Math.max(EVOLVE_CAP_MIN, Math.min(EVOLVE_CAP_MAX, Math.round(num)));
+  return Math.max(
+    EVOLVE_CAP_PRESETS[0],
+    Math.min(EVOLVE_CAP_PRESETS[EVOLVE_CAP_PRESETS.length - 1]!, Math.round(num)),
+  );
 }
 
 export function sanitizeGroupSettingsPatch(patch: GroupSettingsPatch): GroupSettingsPatch {

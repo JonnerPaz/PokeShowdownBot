@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { GIFT_DAILY_LIMIT, MAX_USER_POKEMONS } from "../../../src/domain/data/constants.js";
+import { MAX_USER_POKEMONS } from "../../../src/domain/data/constants.js";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { PokemonStorageFullError } from "../../../src/domain/errors/storageLimit.error.js";
 import {
+  GIFT_DAILY_LIMIT,
   GiftSessionStore,
   parsePartnerAndPokemonArgs,
   TradeSessionStore,

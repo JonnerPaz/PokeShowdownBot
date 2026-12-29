@@ -9,7 +9,8 @@ import type { MetricsService } from "../../presentation/services/metrics.service
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { CONVERSATION_TIMEOUT_MS, MAX_PKMN_PARTY } from "../../domain/data/constants.js";
+import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
+import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
 import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
 import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
 import {

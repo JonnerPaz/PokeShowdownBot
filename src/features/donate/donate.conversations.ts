@@ -1,6 +1,6 @@
 import { InlineKeyboard } from "grammy";
 
-import { CONVERSATION_TIMEOUT_MS } from "../../domain/data/constants.js";
+import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
 import type { AppContext, AppConversation } from "../../presentation/data/types.js";
 import { MAX_STAR_AMOUNT, MIN_STAR_AMOUNT, parseStarAmount } from "./donate.config.js";
 import { resolveDonateLocale, sendStarsDonationInvoice } from "./donate.service.js";

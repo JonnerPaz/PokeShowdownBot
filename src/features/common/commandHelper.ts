@@ -3,6 +3,9 @@ import type { AppContext } from "../../presentation/data/types.js";
 import { type CommandKeys, getCommandInfo } from "../../presentation/controllers/commands.js";
 import { displayCommandError } from "./errorHandler.js";
 
+/** Max inactivity time (ms) before a grammY conversation step times out and aborts. */
+export const CONVERSATION_TIMEOUT_MS = 60_000;
+
 export function registerFeatureCommand<T extends AppContext>(
   group: CommandGroup<T>,
   cmdName: CommandKeys,

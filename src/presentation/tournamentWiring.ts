@@ -1,6 +1,5 @@
 import type { Bot } from "grammy";
 
-import type { AppContext } from "./data/types.js";
 import { t } from "../features/common/i18n.js";
 import {
   formatChampionAnnouncement,
@@ -15,6 +14,8 @@ import {
   createMatchReadyKeyboard,
 } from "../features/tournament/tournament.keyboards.js";
 import type { TournamentService } from "../features/tournament/tournament.service.js";
+
+import type { AppContext } from "./data/types.js";
 
 /**
  * Connects `TournamentService` lifecycle events to Telegram group/DM

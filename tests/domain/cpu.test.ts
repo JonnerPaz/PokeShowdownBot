@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createEmptyStages, initBattle } from "../../src/domain/battle/battleEngine.js";
 import {
   buildCpuTeam,
+  CPU_TRAINER_TELEGRAM_ID,
   chooseCpuAction,
   chooseCpuSwitchIndex,
-  CPU_TRAINER_TELEGRAM_ID,
 } from "../../src/domain/battle/cpu.js";
 import type { BattleMove, BattlePokemonStats } from "../../src/domain/battle/types.js";
 

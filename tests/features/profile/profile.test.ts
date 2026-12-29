@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  createMockPokemon,
-  createTestBot,
-  type TestBotContext,
-} from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
   calculateWinRate,
@@ -12,6 +8,11 @@ import {
   formatProfileCard,
   getTrainerRankTitle,
 } from "../../../src/features/profile/profile.service.js";
+import {
+  createMockPokemon,
+  createTestBot,
+  type TestBotContext,
+} from "../../harness/testHarness.js";
 
 describe("Profile & Leaderboard Service Unit Tests", () => {
   it("computes trainer rank titles based on battle victories", () => {

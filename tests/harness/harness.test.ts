@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createMockPokemon, createTestBot } from "./testHarness.js";
+
 import { InMemoryPokemonDataSource, InMemoryUserDataSource } from "./inMemoryDatasources.js";
+import { createMockPokemon, createTestBot } from "./testHarness.js";
 
 describe("Integration Test Harness (ApiClientOptions)", () => {
   it("initializes MainBot with mocked Telegram API client and registers commands", async () => {

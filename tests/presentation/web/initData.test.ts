@@ -1,9 +1,11 @@
 import { createHmac } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
+
 import {
   InitDataError,
-  validateInitData,
   type InitDataErrorCode,
+  validateInitData,
 } from "../../../src/presentation/web/initData.js";
 
 const BOT_TOKEN = "123456:TEST_TOKEN";

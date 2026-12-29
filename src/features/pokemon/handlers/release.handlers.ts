@@ -1,4 +1,4 @@
-import { InlineKeyboard, type Composer } from "grammy";
+import { type Composer, InlineKeyboard } from "grammy";
 
 import type { AppContext } from "../../../presentation/data/types.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
@@ -24,6 +24,7 @@ import {
   getReleaseReward,
 } from "../pokemon.release.js";
 import { RELEASE_PAGE_SIZE } from "../pokemon.upgrade.js";
+
 import { editCarouselMedia } from "./carousel.handlers.js";
 import type { PokemonFeatureRuntime } from "./runtime.js";
 

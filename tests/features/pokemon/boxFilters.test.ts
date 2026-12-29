@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  createMockPokemon,
-  createTestBot,
-  type TestBotContext,
-} from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
   buildBatchReleasePlan,
@@ -14,6 +10,11 @@ import {
   getReleaseReward,
   parseBoxFilterArgs,
 } from "../../../src/features/pokemon/pokemon.service.js";
+import {
+  createMockPokemon,
+  createTestBot,
+  type TestBotContext,
+} from "../../harness/testHarness.js";
 
 describe("PC Box Filters & Batch Release Unit Tests", () => {
   it("parses combined type, shiny, and partial query arguments", () => {

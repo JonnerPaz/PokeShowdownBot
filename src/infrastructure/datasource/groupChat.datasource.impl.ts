@@ -8,8 +8,8 @@ import { createGroupChat, type GroupChatEntity } from "../../domain/entities/gro
 import {
   DEFAULT_GROUP_SETTINGS,
   GROUP_SCHEDULED_MAX_MISSED,
-  sanitizeGroupSettingsPatch,
   type GroupSettingsPatch,
+  sanitizeGroupSettingsPatch,
 } from "../../domain/entities/groupSettings.js";
 
 async function updateGroupSettings(

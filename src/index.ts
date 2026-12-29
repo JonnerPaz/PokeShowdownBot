@@ -6,7 +6,7 @@ import { ScheduledGroupSpawnService } from "./features/pokemon/scheduledSpawn.se
 import { loadRuntimeConfig, type RuntimeConfig } from "./presentation/config.js";
 import type { AppContext } from "./presentation/data/types.js";
 import { MainBot } from "./presentation/mainbot.js";
-import { createServer, type AppServer } from "./presentation/server.js";
+import { type AppServer, createServer } from "./presentation/server.js";
 import { createWebApp } from "./presentation/web/app.js";
 
 async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promise<void> {

@@ -1,20 +1,22 @@
-import { Composer, InlineKeyboard } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
-import type { AppContext } from "../../presentation/data/types.js";
+import { Composer, InlineKeyboard } from "grammy";
+
+import { EVOLVE_CAP } from "../../domain/data/constants.js";
 import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { EVOLVE_CAP } from "../../domain/data/constants.js";
 import { BALL_CONFIGS } from "../../domain/items/ballTypes.js";
+import type { AppContext } from "../../presentation/data/types.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
-import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, resolveLocale, t } from "../common/i18n.js";
 import { dismissMenuMessage, MenuAutoDeleteManager } from "../common/menuLifecycle.js";
 import { escapeHtml } from "../common/stringHelper.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
 import { getPokemonLevel } from "../pokemon/pokemon.service.js";
+
 import {
   buildBagKeyboard,
   buildCandyPokemonKeyboard,

@@ -1,6 +1,8 @@
-import { Command, CommandGroup, LanguageCodes } from "@grammyjs/commands";
-import type { AppContext } from "../../presentation/data/types.js";
+import { type Command, type CommandGroup, LanguageCodes } from "@grammyjs/commands";
+
 import { type CommandKeys, getCommandInfo } from "../../presentation/controllers/commands.js";
+import type { AppContext } from "../../presentation/data/types.js";
+
 import { displayCommandError } from "./errorHandler.js";
 
 /** Max inactivity time (ms) before a grammY conversation step times out and aborts. */

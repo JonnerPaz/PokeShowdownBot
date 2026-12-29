@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
+  createMockPokemon,
   createTestBot,
   type TestBotContext,
-  createMockPokemon,
 } from "../../harness/testHarness.js";
-import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 
 describe("Inline Queries Feature", () => {
   let bot: TestBotContext;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createTestBot, type TestBotContext } from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
   calculateDailyRewards,
@@ -8,6 +8,7 @@ import {
   processDailyClaim,
   STREAK_EXPIRY_MS,
 } from "../../../src/features/inventory/inventory.service.js";
+import { createTestBot, type TestBotContext } from "../../harness/testHarness.js";
 
 describe("Inventory Service Unit Tests", () => {
   it("calculates basic and milestone streak rewards correctly", () => {

@@ -2,8 +2,8 @@ import { vi } from "vitest";
 
 import { createEmptyStages } from "../../src/domain/battle/battleEngine.js";
 import { buildMovesetForPokemon } from "../../src/domain/battle/moveCatalog.js";
-import type { BattleMatchDataSource } from "../../src/domain/datasource/battleMatch.datasource.js";
 import type { BattlePokemonStats } from "../../src/domain/battle/types.js";
+import type { BattleMatchDataSource } from "../../src/domain/datasource/battleMatch.datasource.js";
 import type { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
 import { ArenaService } from "../../src/features/arena/arena.service.js";
 

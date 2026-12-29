@@ -26,15 +26,16 @@ import { createProfileFeature } from "../features/profile/profile.feature.js";
 import { createSettingsFeature } from "../features/settings/settings.feature.js";
 import { createSystemFeature } from "../features/system/system.feature.js";
 import { createTournamentFeature } from "../features/tournament/tournament.feature.js";
-import { createGroupHydrationMiddleware, createRateLimitMiddleware } from "./botMiddleware.js";
-import { wireTournamentCallbacks } from "./tournamentWiring.js";
 import type { TournamentService } from "../features/tournament/tournament.service.js";
+
+import { createGroupHydrationMiddleware, createRateLimitMiddleware } from "./botMiddleware.js";
 import { getCommandRegistrations } from "./controllers/commands.js";
 import type { AppContext } from "./data/types.js";
-import { createAppDeps, type AppDeps } from "./deps.js";
+import { type AppDeps, createAppDeps } from "./deps.js";
 import type { MetricsService } from "./services/metrics.service.js";
 import type { PokeApiService } from "./services/pokeapi.service.js";
 import type { RateLimiterService } from "./services/rateLimiter.service.js";
+import { wireTournamentCallbacks } from "./tournamentWiring.js";
 
 export interface MainBotOptions {
   botConfig?: BotConfig<AppContext> | undefined;

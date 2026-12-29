@@ -1,13 +1,14 @@
 import { checkSwitchInAbility } from "../abilities.js";
 import { getTypeEffectiveness } from "../typeEffectiveness.js";
 import type { BattleEvent, TrainerBattleProfile } from "../types.js";
+
 import {
   applyStageChange,
   DEFAULT_WEATHER_TURNS,
   getActivePokemon,
   isGrounded,
-  sideHazardsFor,
   type MutableBattleField,
+  sideHazardsFor,
 } from "./helpers.js";
 
 /**

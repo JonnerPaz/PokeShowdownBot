@@ -11,6 +11,7 @@ import type {
   ArenaBattleTrainerDto,
   ArenaRoomDto,
 } from "../../../features/arena/arena.serializer.js";
+
 import type { Translator } from "./i18n.js";
 import type { SoundCue } from "./sound.js";
 import type { BattleSide, FloatTone, StageVfxCue } from "./vfx.js";

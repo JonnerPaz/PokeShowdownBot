@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { MEMORY_PRUNE_INTERVAL } from "../../../src/presentation/services/slidingWindowStore.js";
 import { GroupEncounterService } from "../../../src/features/pokemon/groupEncounter.service.js";
 import { createGroupCatchKeyboard } from "../../../src/features/pokemon/pokemon.keyboards.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../../src/presentation/services/slidingWindowStore.js";
+import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";
 
 describe("GroupEncounterService Unit Tests", () => {
   it("prunes chats that have been silent past the activity TTL", () => {

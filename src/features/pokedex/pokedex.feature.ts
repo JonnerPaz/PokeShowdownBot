@@ -1,9 +1,11 @@
-import { Composer } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
 import { createConversation } from "@grammyjs/conversations";
+import { Composer } from "grammy";
+
 import type { AppContext } from "../../presentation/data/types.js";
-import { pokedexConversation, type PokedexConversationDeps } from "./pokedex.conversations.js";
 import { registerFeatureConversationCommand } from "../common/commandHelper.js";
+
+import { type PokedexConversationDeps, pokedexConversation } from "./pokedex.conversations.js";
 
 export function createPokedexFeature(deps: PokedexConversationDeps): Composer<AppContext> {
   const feature = new Composer<AppContext>();

@@ -1,6 +1,14 @@
-import type { Update, User, Chat, UserFromGetMe } from "grammy/types";
+import type { Chat, Update, User, UserFromGetMe } from "grammy/types";
+
+import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
+import {
+  type BattleService,
+  createBattleService,
+} from "../../src/features/battle/battle.service.js";
 import { MainBot } from "../../src/presentation/mainbot.js";
-import { MockTelegramClient } from "./mockTelegramClient.js";
+import type { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
+import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
+
 import {
   InMemoryBattleMatchDataSource,
   InMemoryGroupChatDataSource,
@@ -8,13 +16,7 @@ import {
   InMemoryTeamPresetDataSource,
   InMemoryUserDataSource,
 } from "./inMemoryDatasources.js";
-import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
-import {
-  createBattleService,
-  type BattleService,
-} from "../../src/features/battle/battle.service.js";
-import type { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
-import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
+import { MockTelegramClient } from "./mockTelegramClient.js";
 
 export const createMockPokemon = (
   name: string,
@@ -103,9 +105,9 @@ export interface TestBotContext {
   }) => Promise<void>;
 }
 
-import type { GroupEncounterService } from "../../src/features/pokemon/groupEncounter.service.js";
 import type { ArenaService } from "../../src/features/arena/arena.service.js";
 import type { DonationConfig } from "../../src/features/donate/donate.config.js";
+import type { GroupEncounterService } from "../../src/features/pokemon/groupEncounter.service.js";
 
 export async function createTestBot(options?: {
   pokeApiService?: Partial<PokeApiService>;

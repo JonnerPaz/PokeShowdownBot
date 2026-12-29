@@ -1,16 +1,11 @@
-import { Composer, InlineKeyboard } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
 import { createConversation } from "@grammyjs/conversations";
+import { Composer, InlineKeyboard } from "grammy";
 
 import type { AppContext } from "../../presentation/data/types.js";
 import { registerFeatureConversationCommand } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
-import {
-  generatePokemonConversation,
-  nicknameConversation,
-  pokemonSummaryConversation,
-  type PokemonConversationDeps,
-} from "./pokemon.conversations.js";
+
 import { registerBoxHandlers } from "./handlers/box.handlers.js";
 import { registerCarouselHandlers } from "./handlers/carousel.handlers.js";
 import { registerGroupSpawnsHandlers } from "./handlers/groupSpawns.handlers.js";
@@ -19,6 +14,12 @@ import { createPokemonFeatureRuntime } from "./handlers/runtime.js";
 import { registerTeamHandlers } from "./handlers/team.handlers.js";
 import { registerTradeGiftHandlers } from "./handlers/tradeGift.handlers.js";
 import { registerUpgradeHandlers } from "./handlers/upgrade.handlers.js";
+import {
+  generatePokemonConversation,
+  nicknameConversation,
+  type PokemonConversationDeps,
+  pokemonSummaryConversation,
+} from "./pokemon.conversations.js";
 
 /**
  * Orchestrates the Pokémon vertical slice by composing its 7 focused domain

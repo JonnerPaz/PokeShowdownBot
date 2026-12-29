@@ -1,10 +1,11 @@
 import type { Server as HttpServer } from "node:http";
 
-import express from "express";
 import type { Express, RequestHandler } from "express";
-import { Bot, BotError, GrammyError, HttpError, webhookCallback } from "grammy";
+import express from "express";
+import { type Bot, BotError, GrammyError, HttpError, webhookCallback } from "grammy";
 
 import { logError, logInfo } from "../features/common/logger.js";
+
 import type { AppContext } from "./data/types.js";
 
 export type ServerMode = "webhook" | "polling";

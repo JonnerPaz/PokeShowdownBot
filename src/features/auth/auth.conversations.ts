@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import type { AppContext, AppConversation } from "../../presentation/data/types.js";
+
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { UserEntity } from "../../domain/entities/users.entity.js";
+import type { AppContext, AppConversation } from "../../presentation/data/types.js";
+import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
-import { createStarterKeyboard, createDeleteAccountKeyboard } from "./auth.keyboards.js";
+
+import { createDeleteAccountKeyboard, createStarterKeyboard } from "./auth.keyboards.js";
 
 export interface AuthConversationDeps {
   userDataSource: UserDataSource;

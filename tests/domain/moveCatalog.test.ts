@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { buildMovesetForPokemon, createStruggleMove } from "../../src/domain/battle/moveCatalog.js";
 import type { PokemonType } from "../../src/domain/battle/types.js";
 

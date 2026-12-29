@@ -6,23 +6,24 @@ import type { GroupTournamentRewardTier } from "../../domain/entities/groupSetti
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import {
-  isBattleFormat,
-  maxTeamSizeForFormat,
   type ArenaBattlePort,
   type ArenaService,
+  isBattleFormat,
+  maxTeamSizeForFormat,
 } from "../arena/arena.service.js";
 import type { ArenaRoom } from "../arena/arena.types.js";
 import type { BotLocale } from "../common/i18n.js";
+
 import {
   GENEROUS_REWARD_COOLDOWN_MS,
   hasTournamentReward,
-  TOURNAMENT_REWARDS,
   TOURNAMENT_REWARD_TIERS,
+  TOURNAMENT_REWARDS,
   type TournamentRewardConfig,
 } from "./tournament.rewards.js";
 import {
-  TournamentError,
   type Tournament,
+  TournamentError,
   type TournamentMatch,
   type TournamentPlayer,
   type TournamentSize,
@@ -37,14 +38,17 @@ export interface TournamentCallbacks {
   onTournamentStarted?: ((tournament: Tournament) => Promise<void> | void) | undefined;
   onRegistrationExpired?: ((tournament: Tournament) => Promise<void> | void) | undefined;
   onMatchReady?:
-    ((tournament: Tournament, match: TournamentMatch) => Promise<void> | void) | undefined;
+    | ((tournament: Tournament, match: TournamentMatch) => Promise<void> | void)
+    | undefined;
   onPlayerUpNext?:
     | ((tournament: Tournament, winnerId: number, nextRoundIndex: number) => Promise<void> | void)
     | undefined;
   onMatchTimeoutNeedsAdmin?:
-    ((tournament: Tournament, match: TournamentMatch) => Promise<void> | void) | undefined;
+    | ((tournament: Tournament, match: TournamentMatch) => Promise<void> | void)
+    | undefined;
   onMatchFinished?:
-    ((tournament: Tournament, match: TournamentMatch) => Promise<void> | void) | undefined;
+    | ((tournament: Tournament, match: TournamentMatch) => Promise<void> | void)
+    | undefined;
   onChampion?: ((tournament: Tournament) => Promise<void> | void) | undefined;
 }
 

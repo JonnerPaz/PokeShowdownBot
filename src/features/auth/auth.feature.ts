@@ -1,11 +1,12 @@
-import { Composer } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
 import { createConversation } from "@grammyjs/conversations";
-import type { AppContext } from "../../presentation/data/types.js";
+import { Composer } from "grammy";
+
 import type { TeamPresetDataSource } from "../../domain/datasource/teamPreset.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { getAllCommands } from "../../presentation/controllers/commands.js";
+import type { AppContext } from "../../presentation/data/types.js";
+import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import {
   registerFeatureCommand,
@@ -13,18 +14,19 @@ import {
 } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
 import {
+  type DonationConfig,
+  hasAnyDonationMethod,
+  resolveDonationConfig,
+} from "../donate/donate.config.js";
+import { createDonateMainKeyboard, formatDonateMainMessage } from "../donate/donate.service.js";
+import {
   DAILY_COOLDOWN_MS,
   formatBagMessage,
   processDailyClaim,
 } from "../inventory/inventory.service.js";
-import {
-  hasAnyDonationMethod,
-  resolveDonationConfig,
-  type DonationConfig,
-} from "../donate/donate.config.js";
-import { createDonateMainKeyboard, formatDonateMainMessage } from "../donate/donate.service.js";
 import { createTeamHubKeyboard, formatTeamHubMessage } from "../pokemon/teamBuilder.service.js";
-import { registerConversation, deleteAccountConversation } from "./auth.conversations.js";
+
+import { deleteAccountConversation, registerConversation } from "./auth.conversations.js";
 import {
   createGroupStartKeyboard,
   createPrivateStartKeyboard,

@@ -1,7 +1,8 @@
 import { InlineKeyboard, InputMediaBuilder } from "grammy";
 import type { InputMediaPhoto } from "grammy/types";
+
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
 
 export function createStarterKeyboard(
   pokemons: PokemonEntity[],

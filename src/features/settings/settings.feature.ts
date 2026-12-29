@@ -6,18 +6,19 @@ import {
   ALLOWED_ENCOUNTER_TIMEOUT_MINUTES,
   ALLOWED_SPAWN_INTERVAL_HOURS,
   EVOLVE_CAP_PRESETS,
-  SHINY_CAP_PRESETS,
   type GroupLanguageSetting,
   type GroupMessageSpawnRate,
   type GroupSettingsPatch,
   type GroupTournamentRewardTier,
+  SHINY_CAP_PRESETS,
 } from "../../domain/entities/groupSettings.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { isGroupAdmin } from "../common/guards.js";
-import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, resolveLocale, t } from "../common/i18n.js";
 import { dismissMenuMessage } from "../common/menuLifecycle.js";
+
 import type { GroupSettingsService } from "./groupSettings.service.js";
 import { formatSettingsTab, type SettingsTab } from "./settings.format.js";
 import { createSettingsKeyboard } from "./settings.keyboards.js";

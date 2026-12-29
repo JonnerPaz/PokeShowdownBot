@@ -1,15 +1,17 @@
 import { Composer, InlineQueryResultBuilder } from "grammy";
+
+import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
-import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
-import {
-  formatInlinePokedexCard,
-  formatInlineBuddyCard,
-  formatInlineTeamCard,
-} from "./inline.service.js";
 import { resolveLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 import { getPokemonFrontSprite, getPokemonLevel } from "../pokemon/pokemon.service.js";
+
+import {
+  formatInlineBuddyCard,
+  formatInlinePokedexCard,
+  formatInlineTeamCard,
+} from "./inline.service.js";
 
 const FALLBACK_BUDDY_SPRITE =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png";

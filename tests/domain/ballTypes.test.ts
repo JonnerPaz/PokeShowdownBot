@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+
+import { UserEntity } from "../../src/domain/entities/users.entity.js";
 import {
   BALL_CONFIGS,
   calculateCatchProbability,
@@ -7,7 +9,6 @@ import {
   rollCatchAttempt,
   rollFlee,
 } from "../../src/domain/items/ballTypes.js";
-import { UserEntity } from "../../src/domain/entities/users.entity.js";
 
 describe("ballTypes domain logic", () => {
   it("defines standard configurations for all 4 ball tiers", () => {

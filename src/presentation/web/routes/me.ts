@@ -1,7 +1,8 @@
 import { Router } from "express";
+
+import { MAX_PKMN_PARTY } from "../../../domain/data/constants.js";
 import type { BattleMatchDataSource } from "../../../domain/datasource/battleMatch.datasource.js";
 import type { TeamPresetDataSource } from "../../../domain/datasource/teamPreset.datasource.js";
-import { MAX_PKMN_PARTY } from "../../../domain/data/constants.js";
 import {
   MAX_PRESET_NAME_LENGTH,
   MAX_TEAM_PRESETS,

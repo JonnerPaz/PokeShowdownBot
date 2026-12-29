@@ -5,10 +5,10 @@ import { ArenaService } from "../../../src/features/arena/arena.service.js";
 import {
   EN_MESSAGES,
   ES_MESSAGES,
+  type MessageKey,
   resolveLocale,
   SPANISH_ONLY_COMMANDS,
   t,
-  type MessageKey,
 } from "../../../src/features/common/i18n.js";
 import {
   formatMatchReadyDm,

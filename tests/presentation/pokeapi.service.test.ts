@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
 import { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
 import {
-  PokenodeClientAdapter,
   type PokeApiClientPort,
+  PokenodeClientAdapter,
   type RawPokemonData,
   type RawPokemonSpeciesData,
 } from "../../src/presentation/services/pokenode.adapter.js";

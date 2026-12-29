@@ -2,7 +2,7 @@ import { InlineKeyboard } from "grammy";
 
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import { resolveLocale, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, resolveLocale } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 
 export type StartLocale = BotLocale;

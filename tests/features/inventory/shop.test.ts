@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestBot, type TestBotContext } from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
   computeShopPaymentPlan,
@@ -15,6 +15,7 @@ import {
   SHOP_ITEMS,
   SHOP_MENU_TIMEOUT_MS,
 } from "../../../src/features/inventory/shop.config.js";
+import { createTestBot, type TestBotContext } from "../../harness/testHarness.js";
 
 interface InlineButton {
   text?: string;

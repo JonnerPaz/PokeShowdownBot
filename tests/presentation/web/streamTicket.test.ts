@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  StreamTicketError,
   deriveStreamTicketKey,
   issueStreamTicket,
+  StreamTicketError,
   verifyStreamTicket,
 } from "../../../src/presentation/web/streamTicket.js";
 

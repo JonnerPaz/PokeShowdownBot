@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
+
 import { InlineKeyboard } from "grammy";
 
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { MEMORY_PRUNE_INTERVAL } from "../../presentation/services/slidingWindowStore.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import { formatTradePokemonLabel, getPokemonLevel } from "./pokemon.service.js";
 
 export const TRADE_GIFT_PAGE_SIZE = 6;

@@ -1,7 +1,8 @@
-import { Composer } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
-import type { AppContext } from "../../presentation/data/types.js";
+import { Composer } from "grammy";
+
 import { getAllCommands } from "../../presentation/controllers/commands.js";
+import type { AppContext } from "../../presentation/data/types.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { displayCommandError } from "../common/errorHandler.js";
 import { resolveLocale, t } from "../common/i18n.js";

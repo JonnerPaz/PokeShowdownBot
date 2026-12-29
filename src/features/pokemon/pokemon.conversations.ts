@@ -1,32 +1,34 @@
 import { InputMediaBuilder } from "grammy";
 import type { InputMediaPhoto } from "grammy/types";
-import type { AppContext, AppConversation } from "../../presentation/data/types.js";
+
+import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
 import type { GroupChatDataSource } from "../../domain/datasource/groupChat.datasource.js";
+import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
 import type { TeamPresetDataSource } from "../../domain/datasource/teamPreset.datasource.js";
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
-import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
-import type { MetricsService } from "../../presentation/services/metrics.service.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
-import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
-import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
-import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
-import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
-import {
-  buildPokemonSummaryCaption,
-  executeCatchAttempt,
-  getPokemonFrontSprite,
-} from "./pokemon.service.js";
-import type { GroupEncounterService } from "./groupEncounter.service.js";
-import type { GroupSettingsService } from "../settings/groupSettings.service.js";
-import { createCatchKeyboard } from "./pokemon.keyboards.js";
 import {
   BALL_CONFIGS,
   type BallType,
   getBallUserField,
   getUserBallCount,
 } from "../../domain/items/ballTypes.js";
+import type { AppContext, AppConversation } from "../../presentation/data/types.js";
+import type { MetricsService } from "../../presentation/services/metrics.service.js";
+import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
+import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
+import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
+import { type BotLocale, resolveLocale, t } from "../common/i18n.js";
+import { escapeHtml, isAllowedDeveloperUsername } from "../common/stringHelper.js";
+import type { GroupSettingsService } from "../settings/groupSettings.service.js";
+
+import type { GroupEncounterService } from "./groupEncounter.service.js";
+import { createCatchKeyboard } from "./pokemon.keyboards.js";
+import {
+  buildPokemonSummaryCaption,
+  executeCatchAttempt,
+  getPokemonFrontSprite,
+} from "./pokemon.service.js";
 
 export interface PokemonConversationDeps {
   userDataSource: UserDataSource;

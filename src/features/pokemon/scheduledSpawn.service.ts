@@ -9,6 +9,7 @@ import {
 } from "../../domain/entities/groupSettings.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { logWarn } from "../common/logger.js";
+
 import type { GroupEncounterService } from "./groupEncounter.service.js";
 
 /** Default tuning parameters for periodic scheduled group spawns. */

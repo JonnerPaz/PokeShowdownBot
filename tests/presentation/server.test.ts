@@ -1,8 +1,10 @@
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+
 import { Bot } from "grammy";
+import { afterEach, describe, expect, it } from "vitest";
+
 import type { AppContext } from "../../src/presentation/data/types.js";
-import { createServer, type AppServer } from "../../src/presentation/server.js";
+import { type AppServer, createServer } from "../../src/presentation/server.js";
 import { MockTelegramClient } from "../harness/mockTelegramClient.js";
 
 describe("Server", () => {

@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  createMockPokemon,
-  createTestBot,
-  type TestBotContext,
-} from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { parseTeamCommand } from "../../../src/features/pokemon/teamPreset.service.js";
 import {
   createTeamEditorKeyboard,
   createTeamHubKeyboard,
@@ -13,6 +8,12 @@ import {
   formatTeamHubMessage,
   TeamDraftStore,
 } from "../../../src/features/pokemon/teamBuilder.service.js";
+import { parseTeamCommand } from "../../../src/features/pokemon/teamPreset.service.js";
+import {
+  createMockPokemon,
+  createTestBot,
+  type TestBotContext,
+} from "../../harness/testHarness.js";
 
 interface InlineButton {
   text?: string;

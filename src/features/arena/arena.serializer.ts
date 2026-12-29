@@ -9,6 +9,7 @@ import type {
   SideHazards,
   TrainerBattleProfile,
 } from "../../domain/battle/types.js";
+
 import type {
   ArenaFinishReason,
   ArenaLogAction,

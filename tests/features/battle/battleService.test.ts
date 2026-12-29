@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+
+import type { PokemonDataSource } from "../../../src/domain/datasource/pokemon.datasource.js";
+import type { UserDataSource } from "../../../src/domain/datasource/user.datasource.js";
+import { PokemonEntity } from "../../../src/domain/entities/pokemon.entity.js";
+import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
   createBattleService,
   resolveBattlePokemon,
 } from "../../../src/features/battle/battle.service.js";
-import { PokemonEntity } from "../../../src/domain/entities/pokemon.entity.js";
-import type { UserDataSource } from "../../../src/domain/datasource/user.datasource.js";
-import type { PokemonDataSource } from "../../../src/domain/datasource/pokemon.datasource.js";
-import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 
 const makePokemon = (overrides: Partial<PokemonEntity> = {}): PokemonEntity =>
   new PokemonEntity({

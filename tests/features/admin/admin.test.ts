@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { Update } from "grammy/types";
+import { describe, expect, it } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";

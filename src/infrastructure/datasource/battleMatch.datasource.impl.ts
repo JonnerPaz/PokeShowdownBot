@@ -1,8 +1,8 @@
 import { prisma } from "../../data/postgres/index.js";
 import type { BattleMatchDataSource } from "../../domain/datasource/battleMatch.datasource.js";
 import {
-  createBattleMatch,
   type BattleMatchEntity,
+  createBattleMatch,
 } from "../../domain/entities/battleMatch.entity.js";
 
 export const battleMatchDataSource: BattleMatchDataSource = {

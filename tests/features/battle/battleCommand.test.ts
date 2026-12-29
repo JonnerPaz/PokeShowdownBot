@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { formatArenaBattleResult } from "../../../src/features/battle/battle.feature.js";
 import type { ArenaRoom } from "../../../src/features/arena/arena.types.js";
+import { formatArenaBattleResult } from "../../../src/features/battle/battle.feature.js";
 import { createTestArena } from "../../harness/arena.js";
 import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { computeCombatStats, deriveBaseStats } from "../../src/domain/battle/statDerivation.js";
 
 describe("statDerivation (zero-PokeAPI)", () => {

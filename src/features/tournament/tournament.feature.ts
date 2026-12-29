@@ -9,7 +9,8 @@ import type { AppContext } from "../../presentation/data/types.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { isGroupAdmin } from "../common/guards.js";
-import { resolveLocale, t, type BotLocale, type MessageKey } from "../common/i18n.js";
+import { type BotLocale, type MessageKey, resolveLocale, t } from "../common/i18n.js";
+
 import { registerTournamentDmHandlers } from "./tournament.dm.handlers.js";
 import {
   formatDmTeamDeclarationPrompt,
@@ -22,7 +23,7 @@ import {
   createTournamentSetupKeyboard,
 } from "./tournament.keyboards.js";
 import type { TournamentService } from "./tournament.service.js";
-import { TournamentError, type Tournament } from "./tournament.types.js";
+import { type Tournament, TournamentError } from "./tournament.types.js";
 
 export interface TournamentFeatureDeps {
   userDataSource: UserDataSource;

@@ -1,7 +1,8 @@
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import { resolveLocale, t, type BotLocale, type MessageKey } from "./i18n.js";
+
+import { type BotLocale, type MessageKey, resolveLocale, t } from "./i18n.js";
 
 /**
  * Checks whether `userId` is currently a creator or administrator in `chatId`.

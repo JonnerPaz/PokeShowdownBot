@@ -1,11 +1,12 @@
-import { InlineKeyboard, InputMediaBuilder, type Composer } from "grammy";
+import { type Composer, InlineKeyboard, InputMediaBuilder } from "grammy";
 
 import type { UserEntity } from "../../../domain/entities/users.entity.js";
 import type { AppContext } from "../../../presentation/data/types.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
-import { resolveLocale, t, type BotLocale } from "../../common/i18n.js";
+import { type BotLocale, resolveLocale, t } from "../../common/i18n.js";
 import { dismissMenuMessage } from "../../common/menuLifecycle.js";
 import {
+  type BoxFilter,
   buildBatchReleasePlan,
   decodeBoxFilter,
   filterBoxPokemons,
@@ -13,7 +14,6 @@ import {
   formatBoxFilterSummary,
   hasActiveBoxFilter,
   parseBoxFilterArgs,
-  type BoxFilter,
 } from "../pokemon.boxFilter.js";
 import { formatPokemonCarouselCard, getPokemonFrontSprite } from "../pokemon.carousel.js";
 import {
@@ -22,6 +22,7 @@ import {
   createPokemonCarouselKeyboard,
 } from "../pokemon.keyboards.js";
 import { formatBallRewardParts, getReleaseReward } from "../pokemon.release.js";
+
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
 function buildBoxView(

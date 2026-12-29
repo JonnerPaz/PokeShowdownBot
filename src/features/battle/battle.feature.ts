@@ -8,7 +8,7 @@ import type { ArenaService } from "../arena/arena.service.js";
 import { ArenaError, type ArenaRoom } from "../arena/arena.types.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
-import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, resolveLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 
 export interface BattleFeatureDeps {

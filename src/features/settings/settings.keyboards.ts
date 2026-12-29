@@ -7,7 +7,8 @@ import {
   EVOLVE_CAP_PRESETS,
   SHINY_CAP_PRESETS,
 } from "../../domain/entities/groupSettings.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
+
 import type { SettingsTab } from "./settings.format.js";
 
 function mark(active: boolean, label: string): string {

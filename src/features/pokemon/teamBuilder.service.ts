@@ -9,8 +9,9 @@ import {
   type TeamPresetEntity,
 } from "../../domain/entities/teamPreset.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import { getPokemonLevel } from "./pokemon.service.js";
 
 export const TEAM_BUILDER_PAGE_SIZE = 6;

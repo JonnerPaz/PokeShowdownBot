@@ -1,14 +1,15 @@
 import { InlineKeyboard } from "grammy";
-import type { UserEntity } from "../../domain/entities/users.entity.js";
 
-import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import type { UserEntity } from "../../domain/entities/users.entity.js";
+import { type BotLocale, t } from "../common/i18n.js";
+
 import {
   type BatchReleasePlan,
   type BoxFilter,
-  encodeBoxFilter,
   EVOLVE_PAGE_SIZE,
+  encodeBoxFilter,
   hasActiveBoxFilter,
   RELEASE_PAGE_SIZE,
   SHINY_PAGE_SIZE,

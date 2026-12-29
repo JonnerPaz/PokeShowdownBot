@@ -1,7 +1,8 @@
+import { EVOLVE_CAP, SHINY_CAP } from "../../domain/data/constants.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { EVOLVE_CAP, SHINY_CAP } from "../../domain/data/constants.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import { getPokemonLevel } from "./pokemon.carousel.js";
 
 export const EVOLVE_PAGE_SIZE = 6;

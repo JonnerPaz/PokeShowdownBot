@@ -4,8 +4,8 @@ import type { GroupChatDataSource } from "../../../domain/datasource/groupChat.d
 import type { PokemonDataSource } from "../../../domain/datasource/pokemon.datasource.js";
 import type { UserDataSource } from "../../../domain/datasource/user.datasource.js";
 import type { UserEntity } from "../../../domain/entities/users.entity.js";
-import type { ArenaService } from "../../../features/arena/arena.service.js";
 import { serializeRoom } from "../../../features/arena/arena.serializer.js";
+import type { ArenaService } from "../../../features/arena/arena.service.js";
 import { isAllowedDeveloperUsername } from "../../../features/common/stringHelper.js";
 import type { TournamentService } from "../../../features/tournament/tournament.service.js";
 import type { MetricsService } from "../../services/metrics.service.js";

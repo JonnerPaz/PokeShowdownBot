@@ -1,8 +1,9 @@
 import type { Request, RequestHandler, Response } from "express";
 
-import { isBattleFormat } from "../../features/arena/arena.service.js";
 import type { BattleFormat } from "../../domain/battle/types.js";
+import { isBattleFormat } from "../../features/arena/arena.service.js";
 import { ArenaError } from "../../features/arena/arena.types.js";
+
 import { sendApiError } from "./errors.js";
 import type { AuthenticatedLocals } from "./middleware/auth.js";
 import { StreamTicketError } from "./streamTicket.js";

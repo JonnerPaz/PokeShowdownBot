@@ -1,17 +1,17 @@
 import { createHmac } from "node:crypto";
-import type { AddressInfo } from "node:net";
 import type { Server as HttpServer } from "node:http";
+import type { AddressInfo } from "node:net";
 
 import express from "express";
 import { Bot } from "grammy";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import type { AppContext } from "../../../src/presentation/data/types.js";
 import { createAppDeps } from "../../../src/presentation/deps.js";
-import { createServer, type AppServer } from "../../../src/presentation/server.js";
+import { type AppServer, createServer } from "../../../src/presentation/server.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
-import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
   InMemoryPokemonDataSource,
   InMemoryUserDataSource,

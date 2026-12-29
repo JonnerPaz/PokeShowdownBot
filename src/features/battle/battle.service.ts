@@ -1,5 +1,5 @@
 import { createEmptyStages } from "../../domain/battle/battleEngine.js";
-import { hasAnyBallReward, type BallRewardDelta } from "../../domain/battle/battleRewards.js";
+import { type BallRewardDelta, hasAnyBallReward } from "../../domain/battle/battleRewards.js";
 import { recommendHeldItem } from "../../domain/battle/heldItems.js";
 import { buildMovesetForPokemon } from "../../domain/battle/moveCatalog.js";
 import { computeCombatStats } from "../../domain/battle/statDerivation.js";

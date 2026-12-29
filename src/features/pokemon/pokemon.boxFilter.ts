@@ -1,8 +1,9 @@
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { PokemonReleaseMetadata } from "../../presentation/services/pokeapi.service.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import { formatBallRewardParts, getReleaseReward } from "./pokemon.release.js";
 
 export const KNOWN_POKEMON_TYPES = new Set([

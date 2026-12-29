@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
+import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";
 
 describe("Pokedex Feature Integration (/pokedex)", () => {
   it("displays pokedex entry directly when query argument is provided", async () => {

@@ -1,5 +1,6 @@
 import { getAllCommands } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
+
 import { EN_ADMIN_MESSAGES, ES_ADMIN_MESSAGES } from "./i18n/admin.js";
 import { EN_BATTLE_MESSAGES, ES_BATTLE_MESSAGES } from "./i18n/battle.js";
 import { EN_CORE_MESSAGES, ES_CORE_MESSAGES } from "./i18n/core.js";

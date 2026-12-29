@@ -1,4 +1,5 @@
 import type { AppContext } from "../../presentation/data/types.js";
+
 import { t } from "./i18n.js";
 
 export async function displayCommandError<T extends AppContext>(e: Error, ctx: T, msg?: string) {

@@ -1,7 +1,7 @@
 import {
   DEFAULT_GROUP_SETTINGS,
-  sanitizeGroupSettingsPatch,
   type GroupSettings,
+  sanitizeGroupSettingsPatch,
 } from "./groupSettings.js";
 
 export interface GroupChatEntity extends GroupSettings {

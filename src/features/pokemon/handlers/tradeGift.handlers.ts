@@ -1,4 +1,4 @@
-import { InlineKeyboard, type Composer } from "grammy";
+import { type Composer, InlineKeyboard } from "grammy";
 
 import { MAX_USER_POKEMONS } from "../../../domain/data/constants.js";
 import type { PokemonEntity } from "../../../domain/entities/pokemon.entity.js";
@@ -26,6 +26,7 @@ import {
   parsePartnerAndPokemonArgs,
   TRADE_GIFT_PAGE_SIZE,
 } from "../tradeGift.service.js";
+
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
 export function registerTradeGiftHandlers(

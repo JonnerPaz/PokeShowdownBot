@@ -8,8 +8,7 @@ de Node.js, los mismos servicios de dominio y la misma base de datos PostgreSQL:
 
 1. **Un bot de Telegram** construido con [grammY](https://grammy.dev/).
 2. **Una Telegram Mini App** (Arena de Combate + Panel Web de Administración)
-   construida con TypeScript puro y Vite, servida por el mismo servidor
-   Express 5.
+   construida con TypeScript puro y Vite, servida por el mismo servidor Express 5.
 
 **La capa web es opcional.** Solo se activa cuando `WEBAPP_URL` apunta a un
 origen `https://` válido. Sin ella, el bot sigue ejecutando con normalidad las

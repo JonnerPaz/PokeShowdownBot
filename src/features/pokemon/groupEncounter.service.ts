@@ -1,20 +1,23 @@
 import { randomUUID } from "node:crypto";
+
 import type { Api } from "grammy";
-import type { AppContext } from "../../presentation/data/types.js";
-import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
-import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
-import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
-import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
-import { type BallType, BALL_CONFIGS } from "../../domain/items/ballTypes.js";
+
 import { MAX_PKMN_PARTY } from "../../domain/data/constants.js";
+import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasource.js";
+import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
+import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import { BALL_CONFIGS, type BallType } from "../../domain/items/ballTypes.js";
+import type { AppContext } from "../../presentation/data/types.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
+import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
+import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import { MEMORY_PRUNE_INTERVAL } from "../../presentation/services/slidingWindowStore.js";
-import { resolveLocale, t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, resolveLocale, t } from "../common/i18n.js";
 import { logInfo } from "../common/logger.js";
 import { escapeHtml } from "../common/stringHelper.js";
-import { executeCatchAttempt, getPokemonFrontSprite } from "./pokemon.service.js";
+
 import { createGroupCatchKeyboard } from "./pokemon.keyboards.js";
+import { executeCatchAttempt, getPokemonFrontSprite } from "./pokemon.service.js";
 
 export type GroupEncounterSource = "message" | "scheduled" | "incense";
 

@@ -8,6 +8,7 @@ import "./styles.css";
 import type { BattleAction, BattleFormat } from "../../../domain/battle/types.js";
 import type { ArenaRoomDto } from "../../../features/arena/arena.serializer.js";
 import type { SpectatorReaction } from "../../../features/arena/arena.types.js";
+
 import { ApiError, ArenaApi } from "./api.js";
 import { createTranslator, detectLanguage, translateError } from "./i18n.js";
 import {

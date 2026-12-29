@@ -1,11 +1,12 @@
-import { InlineKeyboard, type Composer } from "grammy";
+import { type Composer, InlineKeyboard } from "grammy";
 
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import { maxTeamSizeForFormat } from "../arena/arena.service.js";
 import { isGroupChat } from "../common/chatHelper.js";
-import { resolveLocale, t, type BotLocale, type MessageKey } from "../common/i18n.js";
+import { type BotLocale, type MessageKey, resolveLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import type { TournamentFeatureDeps } from "./tournament.feature.js";
 import { formatDmCustomTeamPrompt, formatDmTeamDeclarationPrompt } from "./tournament.format.js";
 import { createDmCustomTeamKeyboard, createDmTeamPickerKeyboard } from "./tournament.keyboards.js";

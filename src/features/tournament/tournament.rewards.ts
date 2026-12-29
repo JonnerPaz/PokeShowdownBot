@@ -1,4 +1,5 @@
 import type { GroupTournamentRewardTier } from "../../domain/entities/groupSettings.js";
+
 import type { TournamentSize } from "./tournament.types.js";
 
 export interface TournamentRewardConfig {

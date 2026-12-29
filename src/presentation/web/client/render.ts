@@ -17,12 +17,13 @@ import type {
 } from "../../../features/arena/arena.serializer.js";
 import type { ArenaFinishReason } from "../../../features/arena/arena.types.js";
 import type { SerializedBattleMatch, SerializedPokemon, SerializedProfile } from "../serialize.js";
+
 import { escapeHtml, initialOf, spriteImg, stripBattleMarkdown, typeChips } from "./dom.js";
 import type { TranslationKey, Translator } from "./i18n.js";
 import { moveCategoryIcon, pokeballIcon, uiIcon } from "./icons.js";
 import { formatBattleEventCaption, type TrainerDisplayOverride } from "./playback.js";
 import type { AppState } from "./types.js";
-import { renderStageVfx, type BattleSide, type StageVfxCue, typeHexColor } from "./vfx.js";
+import { type BattleSide, renderStageVfx, type StageVfxCue, typeHexColor } from "./vfx.js";
 
 const REASON_KEYS: Record<ArenaFinishReason, TranslationKey> = {
   knockout: "reasonKnockout",

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createMockPokemon } from "../../harness/testHarness.js";
+
 import {
   buildPokemonSummaryCaption,
   getPokemonLevel,
 } from "../../../src/features/pokemon/pokemon.service.js";
+import { createMockPokemon } from "../../harness/testHarness.js";
 
 const BASE_STATS = {
   hp: 35,

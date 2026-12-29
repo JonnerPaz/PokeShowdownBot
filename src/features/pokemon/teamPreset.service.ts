@@ -2,7 +2,7 @@ import {
   MAX_PRESET_NAME_LENGTH,
   type TeamPresetEntity,
 } from "../../domain/entities/teamPreset.entity.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
 
 export type ParsedTeamCommand =
   | { action: "hub" }

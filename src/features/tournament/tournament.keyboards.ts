@@ -2,7 +2,8 @@ import { InlineKeyboard } from "grammy";
 
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { TeamPresetEntity } from "../../domain/entities/teamPreset.entity.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
+
 import type { Tournament, TournamentMatch } from "./tournament.types.js";
 
 export function createTournamentSetupKeyboard(

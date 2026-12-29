@@ -1,10 +1,10 @@
-import { InputMediaBuilder, type Composer } from "grammy";
+import { type Composer, InputMediaBuilder } from "grammy";
 
 import { MAX_PKMN_PARTY } from "../../../domain/data/constants.js";
 import type { UserEntity } from "../../../domain/entities/users.entity.js";
 import type { AppContext } from "../../../presentation/data/types.js";
 import { registerFeatureCommand } from "../../common/commandHelper.js";
-import { resolveLocale, t, type BotLocale } from "../../common/i18n.js";
+import { type BotLocale, resolveLocale, t } from "../../common/i18n.js";
 import {
   formatPartyRosterText,
   formatPokemonCarouselCard,
@@ -16,6 +16,7 @@ import {
   createPokemonCarouselKeyboard,
   createSwapPartyKeyboard,
 } from "../pokemon.keyboards.js";
+
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
 /**

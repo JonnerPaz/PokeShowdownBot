@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "grammy";
 import type { Update } from "grammy/types";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { GroupEncounterService } from "../../../src/features/pokemon/groupEncounter.service.js";

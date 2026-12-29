@@ -1,10 +1,11 @@
 import type { BattleEvent, BattleMove, TrainerBattleProfile } from "../types.js";
+
 import {
   applyStageChange,
   canInflictStatus,
   getActivePokemon,
-  sideHazardsFor,
   type MutableBattleField,
+  sideHazardsFor,
 } from "./helpers.js";
 
 /**

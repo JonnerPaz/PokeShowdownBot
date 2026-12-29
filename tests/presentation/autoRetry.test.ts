@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { Bot } from "grammy";
 import { autoRetry } from "@grammyjs/auto-retry";
+import { Bot } from "grammy";
+import { describe, expect, it, vi } from "vitest";
 
 describe("Auto-Retry Plugin Integration", () => {
   it("automatically retries on 429 Too Many Requests and succeeds on second attempt", async () => {

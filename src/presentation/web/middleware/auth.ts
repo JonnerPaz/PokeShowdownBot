@@ -1,8 +1,9 @@
 import type { RequestHandler } from "express";
+
 import type { UserDataSource } from "../../../domain/datasource/user.datasource.js";
 import type { UserEntity } from "../../../domain/entities/users.entity.js";
-import { InitDataError, deriveInitDataSecret, validateInitData } from "../initData.js";
 import { sendApiError } from "../errors.js";
+import { deriveInitDataSecret, InitDataError, validateInitData } from "../initData.js";
 
 export const INIT_DATA_HEADER = "x-telegram-init-data";
 

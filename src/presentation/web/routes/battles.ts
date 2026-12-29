@@ -1,11 +1,11 @@
-import { Router } from "express";
 import type { Request, RequestHandler } from "express";
+import { Router } from "express";
 
 import { serializeRoom } from "../../../features/arena/arena.serializer.js";
 import type { ArenaService } from "../../../features/arena/arena.service.js";
 import type { RoomAuditService } from "../../services/roomAudit.service.js";
 import { sendApiError } from "../errors.js";
-import { asyncRoute as route, bodyOf, localsOf, parseBattleFormatOrReject } from "../http.js";
+import { bodyOf, localsOf, parseBattleFormatOrReject, asyncRoute as route } from "../http.js";
 import { createWebRateLimiter } from "../middleware/rateLimit.js";
 import { issueStreamTicket, verifyStreamTicket } from "../streamTicket.js";
 

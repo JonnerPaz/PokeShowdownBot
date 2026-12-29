@@ -1,6 +1,7 @@
 import type { BattleFormat, BattlePokemonStats } from "../../domain/battle/types.js";
 import type { GroupTournamentRewardTier } from "../../domain/entities/groupSettings.js";
 import type { BotLocale } from "../common/i18n.js";
+
 import type { TournamentRewardConfig } from "./tournament.rewards.js";
 
 export type TournamentSize = 4 | 8;

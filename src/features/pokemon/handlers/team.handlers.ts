@@ -26,6 +26,7 @@ import {
   type TeamDraftStore,
 } from "../teamBuilder.service.js";
 import { parseTeamCommand, resolvePresetTarget } from "../teamPreset.service.js";
+
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
 export function registerTeamHandlers(

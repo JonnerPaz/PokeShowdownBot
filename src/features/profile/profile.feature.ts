@@ -1,11 +1,13 @@
-import { Composer } from "grammy";
 import { CommandGroup } from "@grammyjs/commands";
-import type { AppContext } from "../../presentation/data/types.js";
+import { Composer } from "grammy";
+
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
+import type { AppContext } from "../../presentation/data/types.js";
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import {
   findPokemonForBuddy,
   formatLeaderboard,

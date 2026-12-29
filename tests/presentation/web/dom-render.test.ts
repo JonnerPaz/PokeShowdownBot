@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createTranslator } from "../../../src/presentation/web/client/i18n.js";
 import {
   escapeHtml,
   initialOf,
   stripBattleMarkdown,
   typeChips,
 } from "../../../src/presentation/web/client/dom.js";
+import { createTranslator } from "../../../src/presentation/web/client/i18n.js";
 import { renderScreen } from "../../../src/presentation/web/client/render.js";
 import type { AppState } from "../../../src/presentation/web/client/types.js";
 

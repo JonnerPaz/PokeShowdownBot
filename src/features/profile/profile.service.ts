@@ -1,7 +1,7 @@
-import type { UserEntity } from "../../domain/entities/users.entity.js";
-import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { MAX_USER_POKEMONS } from "../../domain/data/constants.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import type { UserEntity } from "../../domain/entities/users.entity.js";
+import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 
 export function getTrainerRankTitle(wins: number, locale: BotLocale = "en"): string {

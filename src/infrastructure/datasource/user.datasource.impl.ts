@@ -8,14 +8,15 @@ import type {
   UserDataSource,
   UserItemField,
 } from "../../domain/datasource/user.datasource.js";
-import { UserEntity } from "../../domain/entities/users.entity.js";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+import { UserEntity } from "../../domain/entities/users.entity.js";
 import {
-  getBallUserField,
   type BallType,
   type BallUserField,
+  getBallUserField,
 } from "../../domain/items/ballTypes.js";
 import { normalizeTelegramUsername } from "../../features/common/stringHelper.js";
+
 import { hydratePokemonRow, type PrismaPokemonRow } from "./mappers.js";
 
 interface PrismaUserRow {

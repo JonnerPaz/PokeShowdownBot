@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import express, { Router } from "express";
 import type { ErrorRequestHandler } from "express";
+import express, { Router } from "express";
+
 import type { ArenaService } from "../../features/arena/arena.service.js";
-import type { AppDeps } from "../deps.js";
 import { logError } from "../../features/common/logger.js";
+import type { AppDeps } from "../deps.js";
+
 import { sendApiError } from "./errors.js";
 import { requireTelegramUser } from "./middleware/auth.js";
 import { createWebRateLimiter } from "./middleware/rateLimit.js";

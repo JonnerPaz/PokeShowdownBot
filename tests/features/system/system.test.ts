@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { createTestBot } from "../../harness/testHarness.js";
 

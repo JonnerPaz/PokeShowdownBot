@@ -5,8 +5,9 @@ import type { TeamPresetDataSource } from "../domain/datasource/teamPreset.datas
 import type { UserDataSource } from "../domain/datasource/user.datasource.js";
 import { ArenaService } from "../features/arena/arena.service.js";
 import type { ArenaRoom } from "../features/arena/arena.types.js";
-import { createBattleService, type BattleService } from "../features/battle/battle.service.js";
-import { resolveDonationConfig, type DonationConfig } from "../features/donate/donate.config.js";
+import { type BattleService, createBattleService } from "../features/battle/battle.service.js";
+import { normalizeTelegramUsername } from "../features/common/stringHelper.js";
+import { type DonationConfig, resolveDonationConfig } from "../features/donate/donate.config.js";
 import { GroupEncounterService } from "../features/pokemon/groupEncounter.service.js";
 import { GroupSettingsService } from "../features/settings/groupSettings.service.js";
 import { TournamentService } from "../features/tournament/tournament.service.js";
@@ -15,7 +16,7 @@ import { groupChatDataSource as defaultGroupChatDataSource } from "../infrastruc
 import { pokemonDataSource as defaultPokemonDataSource } from "../infrastructure/datasource/pokemon.datasource.impl.js";
 import { teamPresetDataSource as defaultTeamPresetDataSource } from "../infrastructure/datasource/teamPreset.datasource.impl.js";
 import { userDataSource as defaultUserDataSource } from "../infrastructure/datasource/user.datasource.impl.js";
-import { normalizeTelegramUsername } from "../features/common/stringHelper.js";
+
 import { MetricsService } from "./services/metrics.service.js";
 import { PokeApiService } from "./services/pokeapi.service.js";
 import { RateLimiterService } from "./services/rateLimiter.service.js";

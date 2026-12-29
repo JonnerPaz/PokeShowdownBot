@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import {
+  createMockPokemon,
   createTestBot,
   type TestBotContext,
-  createMockPokemon,
 } from "../../harness/testHarness.js";
-import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 
 describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
   let bot: TestBotContext;
@@ -565,10 +566,12 @@ describe("PC Storage Box Feature (/box, deposit, withdraw, swap)", () => {
 
   it("enforces the 100-Pokemon cap for new species while allowing duplicate stacking", async () => {
     const { MAX_USER_POKEMONS } = await import("../../../src/domain/data/constants.js");
-    const { PokemonStorageFullError } =
-      await import("../../../src/domain/errors/storageLimit.error.js");
-    const { executeCatchAttempt } =
-      await import("../../../src/features/pokemon/pokemon.service.js");
+    const { PokemonStorageFullError } = await import(
+      "../../../src/domain/errors/storageLimit.error.js"
+    );
+    const { executeCatchAttempt } = await import(
+      "../../../src/features/pokemon/pokemon.service.js"
+    );
 
     const userId = 950;
     const fullCollection = Array.from({ length: MAX_USER_POKEMONS }, (_, idx) =>

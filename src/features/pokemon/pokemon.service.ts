@@ -8,8 +8,9 @@
  * - `pokemon.boxFilter.ts` — PC Box filters, token encoding, batch release plans
  * - `pokemon.upgrade.ts`   — evolve/shiny eligibility, matching, menu formatting
  */
+
+export * from "./pokemon.boxFilter.js";
 export * from "./pokemon.carousel.js";
 export * from "./pokemon.catch.js";
 export * from "./pokemon.release.js";
-export * from "./pokemon.boxFilter.js";
 export * from "./pokemon.upgrade.js";

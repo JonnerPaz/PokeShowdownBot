@@ -2,6 +2,7 @@
 
 import type { ArenaRoomDto } from "../../../features/arena/arena.serializer.js";
 import type { SpectatorReaction } from "../../../features/arena/arena.types.js";
+
 import type { ArenaApi } from "./api.js";
 
 export type RoomStreamStatus = "connecting" | "live" | "reconnecting";

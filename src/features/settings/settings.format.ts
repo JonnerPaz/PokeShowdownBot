@@ -4,7 +4,7 @@ import type {
   GroupMessageSpawnRate,
   GroupTournamentRewardTier,
 } from "../../domain/entities/groupSettings.js";
-import { t, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 
 export type SettingsTab =

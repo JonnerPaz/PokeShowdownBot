@@ -1,15 +1,16 @@
 import { InlineKeyboard } from "grammy";
 
 import type { AppContext } from "../../presentation/data/types.js";
-import { resolveLocale, type BotLocale } from "../common/i18n.js";
+import { type BotLocale, resolveLocale } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
+
 import {
   buildStarsPayload,
+  type DonationConfig,
   hasAnyDonationMethod,
   MAX_STAR_AMOUNT,
   MIN_STAR_AMOUNT,
   STAR_PRESET_AMOUNTS,
-  type DonationConfig,
 } from "./donate.config.js";
 
 export type DonateLocale = BotLocale;

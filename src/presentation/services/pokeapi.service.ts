@@ -1,9 +1,10 @@
 import { SHINY_ODDS, TOTAL_OF_POKEMON } from "../../domain/data/constants.js";
 import { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
+
 import {
-  PokenodeClientAdapter,
   type PokeApiClientPort,
   type PokenodeAdapterOptions,
+  PokenodeClientAdapter,
   type RawEvolutionChainLink,
   type RawPokemonData,
   type RawPokemonSpeciesData,

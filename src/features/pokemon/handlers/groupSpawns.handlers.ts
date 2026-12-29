@@ -11,6 +11,7 @@ import { exitActiveConversations, registerFeatureCommand } from "../../common/co
 import { isGroupAdmin } from "../../common/guards.js";
 import { resolveLocale, t } from "../../common/i18n.js";
 import { isAllowedDeveloperUsername } from "../../common/stringHelper.js";
+
 import type { PokemonFeatureRuntime } from "./runtime.js";
 
 const GROUP_SYNC_THROTTLE_MS = 5 * 60 * 1000;

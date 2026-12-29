@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { extractSprites, hydratePokemonRow } from "../../src/infrastructure/datasource/mappers.js";
 
 describe("datasource mappers", () => {

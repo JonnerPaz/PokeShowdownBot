@@ -1,9 +1,10 @@
 import type { MiddlewareFn } from "grammy";
 
-import type { AppContext } from "./data/types.js";
-import type { AppDeps } from "./deps.js";
 import { resolveLocale, t } from "../features/common/i18n.js";
 import { logError } from "../features/common/logger.js";
+
+import type { AppContext } from "./data/types.js";
+import type { AppDeps } from "./deps.js";
 
 const MEMBER_TOUCH_THROTTLE_MS = 5 * 60 * 1000;
 const MAX_MEMBER_TOUCH_ENTRIES = 5_000;

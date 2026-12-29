@@ -8,14 +8,15 @@ import type { MetricsService } from "../../presentation/services/metrics.service
 import { isGroupChat } from "../common/chatHelper.js";
 import { registerFeatureCommand } from "../common/commandHelper.js";
 import { logInfo, logWarn } from "../common/logger.js";
+
 import {
   DONATE_PAYLOAD_PREFIX,
+  type DonationConfig,
   hasAnyDonationMethod,
   isValidStarsPayload,
   MAX_STAR_AMOUNT,
   MIN_STAR_AMOUNT,
   parseStarAmount,
-  type DonationConfig,
 } from "./donate.config.js";
 import { customStarsDonationConversation } from "./donate.conversations.js";
 import {

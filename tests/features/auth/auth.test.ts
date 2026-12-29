@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTestBot } from "../../harness/testHarness.js";
+
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
+import { createTestBot } from "../../harness/testHarness.js";
 
 function getCallbackButtonData(replyMarkup: unknown, buttonIndex: number): string | undefined {
   const markup = replyMarkup as
-    { inline_keyboard?: Array<Array<{ callback_data?: string }>> } | undefined;
+    | { inline_keyboard?: Array<Array<{ callback_data?: string }>> }
+    | undefined;
   return markup?.inline_keyboard?.flat()[buttonIndex]?.callback_data;
 }
 

@@ -1,4 +1,5 @@
 import type { PokemonType, StatusCondition } from "../../../domain/battle/types.js";
+
 import { escapeHtml } from "./dom.js";
 
 export type BattleSide = "mine" | "rival";

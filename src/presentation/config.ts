@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { normalizeTelegramUsername } from "../features/common/stringHelper.js";
 import { parsePublicHttpsUrl } from "../features/common/urlHelper.js";
-import { resolveDonationConfig, type DonationConfig } from "../features/donate/donate.config.js";
+import { type DonationConfig, resolveDonationConfig } from "../features/donate/donate.config.js";
 
 const DEFAULT_PORT = 5000;
 

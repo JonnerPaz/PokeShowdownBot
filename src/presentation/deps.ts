@@ -5,7 +5,7 @@ import type { TeamPresetDataSource } from "../domain/datasource/teamPreset.datas
 import type { UserDataSource } from "../domain/datasource/user.datasource.js";
 import { ArenaService } from "../features/arena/arena.service.js";
 import type { ArenaRoom } from "../features/arena/arena.types.js";
-import { BattleService } from "../features/battle/battle.service.js";
+import { createBattleService, type BattleService } from "../features/battle/battle.service.js";
 import { resolveDonationConfig, type DonationConfig } from "../features/donate/donate.config.js";
 import { GroupEncounterService } from "../features/pokemon/groupEncounter.service.js";
 import { GroupSettingsService } from "../features/settings/groupSettings.service.js";
@@ -78,7 +78,7 @@ export function createAppDeps(overrides: AppDepsOverrides = {}): AppDeps {
   const pokeApi = overrides.pokeApi ?? new PokeApiService();
   const rateLimiter = overrides.rateLimiter ?? new RateLimiterService();
   const battleService =
-    overrides.battleService ?? new BattleService(pokeApi, userDataSource, pokemonDataSource);
+    overrides.battleService ?? createBattleService({ userDataSource, pokemonDataSource });
   const groupEncounterService = overrides.groupEncounterService ?? new GroupEncounterService();
   const groupSettingsService =
     overrides.groupSettingsService ?? new GroupSettingsService(groupChatDataSource);

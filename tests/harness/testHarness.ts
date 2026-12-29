@@ -9,7 +9,10 @@ import {
   InMemoryUserDataSource,
 } from "./inMemoryDatasources.js";
 import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
-import { BattleService } from "../../src/features/battle/battle.service.js";
+import {
+  createBattleService,
+  type BattleService,
+} from "../../src/features/battle/battle.service.js";
 import type { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
 import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
 
@@ -198,7 +201,7 @@ export async function createTestBot(options?: {
   } as unknown as PokeApiService;
 
   const rateLimiter = new RateLimiterService();
-  const battleService = new BattleService(mockPokeApi, userDataSource, pokemonDataSource);
+  const battleService = createBattleService({ userDataSource, pokemonDataSource });
 
   const botInfo = {
     id: 123456789,

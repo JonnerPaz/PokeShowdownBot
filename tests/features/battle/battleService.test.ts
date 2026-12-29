@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { BattleService } from "../../../src/features/battle/battle.service.js";
+import {
+  createBattleService,
+  resolveBattlePokemon,
+} from "../../../src/features/battle/battle.service.js";
 import { PokemonEntity } from "../../../src/domain/entities/pokemon.entity.js";
-import type { PokeApiService } from "../../../src/presentation/services/pokeapi.service.js";
 import type { UserDataSource } from "../../../src/domain/datasource/user.datasource.js";
 import type { PokemonDataSource } from "../../../src/domain/datasource/pokemon.datasource.js";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
@@ -25,18 +27,9 @@ const makePokemon = (overrides: Partial<PokemonEntity> = {}): PokemonEntity =>
 
 describe("BattleService", () => {
   it("resolves battle pokemon stats and moves strictly from DB data with zero PokeAPI calls", () => {
-    const mockPokeApi = {
-      getPokemonBaseStats: vi.fn(),
-    } as unknown as PokeApiService;
-
-    const mockUserDataSource = {} as unknown as UserDataSource;
-    const mockPokemonDataSource = {} as unknown as PokemonDataSource;
-    const battleService = new BattleService(mockPokeApi, mockUserDataSource, mockPokemonDataSource);
-
     const pokemon = makePokemon({ timesCaught: 2, nickname: "Ignis" });
-    const battlePokemon = battleService.resolveBattlePokemon(pokemon);
+    const battlePokemon = resolveBattlePokemon(pokemon);
 
-    expect(mockPokeApi.getPokemonBaseStats).not.toHaveBeenCalled();
     expect(battlePokemon.name).toBe("Ignis");
     expect(battlePokemon.primaryType).toBe("fire");
     expect(battlePokemon.ability).toBe("blaze");
@@ -50,20 +43,9 @@ describe("BattleService", () => {
   });
 
   it("escapes HTML characters in the battle display name", () => {
-    const mockPokeApi = {
-      getPokemonBaseStats: vi.fn(),
-    } as unknown as PokeApiService;
-
-    const battleService = new BattleService(
-      mockPokeApi,
-      {} as unknown as UserDataSource,
-      {} as unknown as PokemonDataSource,
-    );
-
     const pokemon = makePokemon({ nickname: "Mr_Mime <3 & *" });
-    const battlePokemon = battleService.resolveBattlePokemon(pokemon);
+    const battlePokemon = resolveBattlePokemon(pokemon);
 
-    expect(mockPokeApi.getPokemonBaseStats).not.toHaveBeenCalled();
     expect(battlePokemon.name).toBe("Mr_Mime &lt;3 &amp; *");
   });
 
@@ -92,11 +74,10 @@ describe("BattleService", () => {
       updatePokemon: mockUpdatePokemon,
     } as unknown as PokemonDataSource;
 
-    const battleService = new BattleService(
-      {} as PokeApiService,
-      mockUserDataSource,
-      mockPokemonDataSource,
-    );
+    const battleService = createBattleService({
+      userDataSource: mockUserDataSource,
+      pokemonDataSource: mockPokemonDataSource,
+    });
 
     const outcome = await battleService.recordBattleOutcome(99999n, 88888n, 42);
 
@@ -147,11 +128,10 @@ describe("BattleService", () => {
       ),
     } as unknown as PokemonDataSource;
 
-    const battleService = new BattleService(
-      {} as PokeApiService,
-      mockUserDataSource,
-      mockPokemonDataSource,
-    );
+    const battleService = createBattleService({
+      userDataSource: mockUserDataSource,
+      pokemonDataSource: mockPokemonDataSource,
+    });
 
     const outcome = await battleService.recordBattleOutcome(100n, 200n, 10);
     expect(outcome.winner?.wins).toBe(4);
@@ -164,11 +144,10 @@ describe("BattleService", () => {
       findUserByTelegramId: vi.fn().mockResolvedValue(null),
     } as unknown as UserDataSource;
 
-    const battleService = new BattleService(
-      {} as PokeApiService,
-      mockUserDataSource,
-      {} as unknown as PokemonDataSource,
-    );
+    const battleService = createBattleService({
+      userDataSource: mockUserDataSource,
+      pokemonDataSource: {} as unknown as PokemonDataSource,
+    });
 
     const outcome = await battleService.recordBattleOutcome(12345n, 54321n, 99);
     expect(outcome.winner).toBeNull();
@@ -182,11 +161,10 @@ describe("BattleService", () => {
       addBalls: mockAddBalls,
     } as unknown as UserDataSource;
 
-    const battleService = new BattleService(
-      {} as PokeApiService,
-      mockUserDataSource,
-      {} as unknown as PokemonDataSource,
-    );
+    const battleService = createBattleService({
+      userDataSource: mockUserDataSource,
+      pokemonDataSource: {} as unknown as PokemonDataSource,
+    });
 
     const skipped = await battleService.awardBattleBalls(100n, {
       pokeballs: 0,

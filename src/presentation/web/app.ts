@@ -6,7 +6,7 @@ import express, { Router } from "express";
 
 import type { ArenaService } from "../../features/arena/arena.service.js";
 import { logError } from "../../features/common/logger.js";
-import type { AppContainer } from "../deps.js";
+import type { AppDataSources, AppFeatureConfig, AppServices } from "../deps.js";
 
 import { sendApiError } from "./errors.js";
 import { requireTelegramUser } from "./middleware/auth.js";
@@ -19,8 +19,21 @@ import { deriveStreamTicketKey } from "./streamTicket.js";
 /** Built by `pnpm run build:web`; also present in the production image. */
 export const DEFAULT_WEB_ROOT = path.resolve(process.cwd(), "dist", "web");
 
+/**
+ * Minimal slice of the application container required by the Mini App & Admin
+ * HTTP routers. `AppContainer` satisfies this interface structurally so the web
+ * layer stays decoupled from Telegram-only services (`pokeApi`, `rateLimiter`,
+ * `groupEncounter`, `groupSettings`).
+ */
+export interface WebAppDeps {
+  data: AppDataSources;
+  services: Pick<AppServices, "metrics" | "roomAudit" | "tournament">;
+  config: Pick<AppFeatureConfig, "generateAllowedUsername">;
+}
+
+/** Options accepted by `createWebApp` to mount Mini App API, SSE, and `/admin`. */
 export interface WebAppOptions {
-  deps: AppContainer;
+  deps: WebAppDeps;
   botToken: string;
   botUsername?: string | undefined;
   maxAgeSeconds?: number | undefined;

@@ -8,11 +8,12 @@ import { resolveLocale, t } from "../common/i18n.js";
 
 import { registerBoxHandlers } from "./handlers/box.handlers.js";
 import { registerCarouselHandlers } from "./handlers/carousel.handlers.js";
+import { registerGiftHandlers } from "./handlers/gift.handlers.js";
 import { registerGroupSpawnsHandlers } from "./handlers/groupSpawns.handlers.js";
 import { registerReleaseHandlers } from "./handlers/release.handlers.js";
 import { createPokemonFeatureRuntime } from "./handlers/runtime.js";
 import { registerTeamHandlers } from "./handlers/team.handlers.js";
-import { registerTradeGiftHandlers } from "./handlers/tradeGift.handlers.js";
+import { registerTradeHandlers } from "./handlers/trade.handlers.js";
 import { registerUpgradeHandlers } from "./handlers/upgrade.handlers.js";
 import {
   generatePokemonConversation,
@@ -22,7 +23,7 @@ import {
 } from "./pokemon.conversations.js";
 
 /**
- * Orchestrates the Pokémon vertical slice by composing its 7 focused domain
+ * Orchestrates the Pokémon vertical slice by composing its 8 focused domain
  * handler modules (`handlers/*.handlers.ts`), parallel conversations, and
  * orphaned callback fallbacks.
  */
@@ -79,9 +80,10 @@ export function createPokemonFeature(deps: PokemonConversationDeps): Composer<Ap
     await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard() }).catch(() => {});
   });
 
-  // 4. Stateless Upgrade (/evolve & /shiny), Trade/Gift, and DM Team Builder flows
+  // 4. Stateless Upgrade (/evolve & /shiny), Trade, Gift, and DM Team Builder flows
   registerUpgradeHandlers(feature, runtime);
-  registerTradeGiftHandlers(feature, runtime);
+  registerTradeHandlers(feature, runtime);
+  registerGiftHandlers(feature, runtime);
   registerTeamHandlers(feature, runtime);
 
   feature.use(commandGroup.middleware());

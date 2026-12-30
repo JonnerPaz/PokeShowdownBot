@@ -2,7 +2,7 @@ import { CommandGroup } from "@grammyjs/commands";
 import { createConversation } from "@grammyjs/conversations";
 import { Composer } from "grammy";
 
-import type { TeamPresetDataSource, UserDataSource } from "../../domain/datasource/index.js";
+import type { UserDataSource } from "../../domain/datasource/index.js";
 import { getAllCommands } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
@@ -13,18 +13,6 @@ import {
   resolveLocale,
   t,
 } from "../common/index.js";
-import {
-  type DonationConfig,
-  hasAnyDonationMethod,
-  resolveDonationConfig,
-} from "../donate/donate.config.js";
-import { createDonateMainKeyboard, formatDonateMainMessage } from "../donate/donate.service.js";
-import {
-  DAILY_COOLDOWN_MS,
-  formatBagMessage,
-  processDailyClaim,
-} from "../inventory/inventory.service.js";
-import { createTeamHubKeyboard, formatTeamHubMessage } from "../pokemon/teamBuilder.service.js";
 
 import { deleteAccountConversation, registerConversation } from "./auth.conversations.js";
 import {
@@ -37,16 +25,18 @@ import {
 
 export interface AuthFeatureDeps {
   userDataSource: UserDataSource;
-  teamPresetDataSource?: TeamPresetDataSource | undefined;
   pokeApi: PokeApiService;
   webAppUrl?: string | undefined;
-  donationConfig?: DonationConfig | undefined;
+  showDonate?: boolean | undefined;
 }
+
+/** Deep-link payloads owned by downstream feature composers (`/start <arg>`). */
+const DELEGATED_START_ARGS = new Set(["donate", "team"]);
 
 export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
   const feature = new Composer<AppContext>();
   const commandGroup = new CommandGroup<AppContext>();
-  const donationConfig = deps.donationConfig ?? resolveDonationConfig({});
+  const showDonate = deps.showDonate ?? true;
 
   // Mount conversations
   feature.use(
@@ -63,7 +53,7 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
   );
 
   // Mount /start (/comenzar) quick-start command
-  registerFeatureCommand(commandGroup, "START", async (ctx) => {
+  registerFeatureCommand(commandGroup, "START", async (ctx, next) => {
     const locale = resolveStartLocale(ctx);
 
     if (isGroupChat(ctx)) {
@@ -75,30 +65,8 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
     }
 
     const startArg = ctx.message?.text?.trim().split(/\s+/).slice(1)[0]?.toLowerCase();
-    if (startArg === "donate") {
-      await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
-        parse_mode: "HTML",
-        reply_markup: createDonateMainKeyboard(locale, donationConfig),
-      });
-      return;
-    }
-
-    if (startArg === "team") {
-      const userId = ctx.from?.id;
-      const user = userId ? await deps.userDataSource.findUserByTelegramId(userId) : null;
-      if (!user || user.id === null) {
-        await ctx.reply(t(locale, "pokemon.notRegisteredJourney"));
-        return;
-      }
-      if (!deps.teamPresetDataSource) {
-        await ctx.reply(t(locale, "team.notConfigured"));
-        return;
-      }
-      const presets = await deps.teamPresetDataSource.findByUserId(user.id);
-      await ctx.reply(formatTeamHubMessage(user, presets, undefined, locale), {
-        parse_mode: "HTML",
-        reply_markup: createTeamHubKeyboard(user, presets, locale),
-      });
+    if (startArg && DELEGATED_START_ARGS.has(startArg)) {
+      await next();
       return;
     }
 
@@ -109,90 +77,15 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
       reply_markup: createPrivateStartKeyboard(locale, {
         isRegistered: Boolean(user),
         webAppUrl: deps.webAppUrl,
-        showDonate: hasAnyDonationMethod(donationConfig),
+        showDonate,
       }),
     });
   });
 
-  // Quick-start inline button handlers
+  // Quick-start inline button handlers owned by auth
   feature.callbackQuery("start:register", async (ctx) => {
     await ctx.answerCallbackQuery();
     await ctx.conversation.enter("register");
-  });
-
-  feature.callbackQuery("start:bag", async (ctx) => {
-    const userId = ctx.from?.id;
-    if (!userId) return;
-    const locale = resolveLocale(ctx);
-    const user = await deps.userDataSource.findUserByTelegramId(userId);
-    if (!user) {
-      await ctx.answerCallbackQuery({
-        text: t(locale, "common.notRegistered"),
-        show_alert: true,
-      });
-      return;
-    }
-    await ctx.answerCallbackQuery();
-    await ctx.reply(formatBagMessage(user, new Date(), locale), { parse_mode: "HTML" });
-  });
-
-  feature.callbackQuery("start:daily", async (ctx) => {
-    const userId = ctx.from?.id;
-    if (!userId) return;
-    const locale = resolveLocale(ctx);
-    const user = await deps.userDataSource.findUserByTelegramId(userId);
-    if (!user) {
-      await ctx.answerCallbackQuery({
-        text: t(locale, "common.notRegistered"),
-        show_alert: true,
-      });
-      return;
-    }
-
-    const now = new Date();
-    const result = processDailyClaim(user, now);
-    if (!result.claimed) {
-      await ctx.answerCallbackQuery({
-        text: t(locale, "inventory.dailyCooldownAlert", { remaining: result.formattedRemaining }),
-        show_alert: true,
-      });
-      return;
-    }
-
-    const claimed = await deps.userDataSource.claimDaily(userId, {
-      now,
-      cooldownMs: DAILY_COOLDOWN_MS,
-      newStreak: result.newStreak,
-      rewards: result.rewards,
-    });
-    if (!claimed) {
-      await ctx.answerCallbackQuery({
-        text: t(locale, "inventory.dailyAlreadyClaimedAlert"),
-        show_alert: true,
-      });
-      return;
-    }
-
-    await ctx.answerCallbackQuery({ text: t(locale, "inventory.dailyClaimedAlert") });
-    const { rewards, newStreak } = result;
-    const bonusLines: string[] = [];
-    if (rewards.ultraballs > 0) {
-      bonusLines.push(t(locale, "inventory.dailyUltraBonus", { count: rewards.ultraballs }));
-    }
-    if (rewards.masterballs > 0) {
-      bonusLines.push(t(locale, "inventory.dailyMasterBonus", { count: rewards.masterballs }));
-    }
-    const bonusText = bonusLines.length > 0 ? `\n${bonusLines.join("\n")}` : "";
-
-    await ctx.reply(
-      t(locale, "inventory.dailyClaimedMessage", {
-        streak: newStreak,
-        pokeballs: rewards.pokeballs,
-        greatballs: rewards.greatballs,
-        bonusText,
-      }),
-      { parse_mode: "HTML" },
-    );
   });
 
   feature.callbackQuery("start:help", async (ctx) => {
@@ -202,15 +95,6 @@ export function createAuthFeature(deps: AuthFeatureDeps): Composer<AppContext> {
     const header = t(locale, "auth.startAvailableCommands", { botUsername: ctx.me.username });
     const list = cmds.map((c) => `/${c.command} - ${c.description}`).join("\n");
     await ctx.reply(`${header}\n\n${list}`);
-  });
-
-  feature.callbackQuery("start:donate", async (ctx) => {
-    await ctx.answerCallbackQuery();
-    const locale = resolveStartLocale(ctx);
-    await ctx.reply(formatDonateMainMessage(locale, donationConfig), {
-      parse_mode: "HTML",
-      reply_markup: createDonateMainKeyboard(locale, donationConfig),
-    });
   });
 
   // Mount conversation commands

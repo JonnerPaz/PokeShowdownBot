@@ -68,6 +68,30 @@ export function registerTeamHandlers(
     });
   }
 
+  // Handle `/start team` deep link delegated from auth in private chats
+  feature.hears(/^\/(?:start|comenzar)(?:@\w+)?\s+team(?:\s|$)/i, async (ctx, next) => {
+    if (isGroupChat(ctx)) {
+      await next();
+      return;
+    }
+    const locale = resolveLocale(ctx);
+    const userId = ctx.from?.id;
+    const user = userId ? await deps.userDataSource.findUserByTelegramId(userId) : null;
+    if (!user || user.id === null) {
+      await ctx.reply(t(locale, "pokemon.notRegisteredJourney"));
+      return;
+    }
+    if (!deps.teamPresetDataSource) {
+      await ctx.reply(t(locale, "team.notConfigured"));
+      return;
+    }
+    const presets = await deps.teamPresetDataSource.findByUserId(user.id);
+    await ctx.reply(teamBuilder.formatTeamHubMessage(user, presets, undefined, locale), {
+      parse_mode: "HTML",
+      reply_markup: teamBuilder.createTeamHubKeyboard(user, presets, locale),
+    });
+  });
+
   // Mount /team (/equipo) Interactive DM Team Builder command
   registerFeatureCommand(commandGroup, "TEAM", async (ctx) => {
     const userId = ctx.from?.id;

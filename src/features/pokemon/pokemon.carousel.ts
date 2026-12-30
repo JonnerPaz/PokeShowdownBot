@@ -1,31 +1,21 @@
 import { EVOLVE_CAP } from "../../domain/data/constants.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
+import { getPokemonFrontSprite, getPokemonLevel } from "../../domain/pokemon/helpers.js";
 import type { BasePokemonStats } from "../../presentation/services/pokeapi.service.js";
 import { type BotLocale, t } from "../common/i18n.js";
-import { formatTypeBadges, renderStat, TYPE_BADGES } from "../common/pokemonFormat.js";
+import {
+  formatTypeBadges,
+  getPokemonTypeDisplay,
+  renderStat,
+  TYPE_BADGES,
+} from "../common/pokemonFormat.js";
 import { escapeHtml } from "../common/stringHelper.js";
 
 /** @deprecated Alias kept for backward compatibility; prefer `TYPE_BADGES` from `pokemonFormat.ts`. */
 export const TYPE_EMOJIS: Record<string, string> = TYPE_BADGES;
 
-export function getPokemonTypeDisplay(types: string[]): string {
-  return types
-    .map((type) => {
-      const lower = type.toLowerCase();
-      return TYPE_BADGES[lower] ?? `🏷️ ${type.charAt(0).toUpperCase() + type.slice(1)}`;
-    })
-    .join(" / ");
-}
-
-export function getPokemonFrontSprite(pokemon: PokemonEntity): string {
-  return pokemon.isShiny ? pokemon.sprites.frontShiny : pokemon.sprites.frontDefault;
-}
-
-/** Battle level derived from how many times the pokemon has been caught. */
-export function getPokemonLevel(timesCaught: number): number {
-  return Math.min(100, 20 + timesCaught * 5);
-}
+export { getPokemonFrontSprite, getPokemonLevel, getPokemonTypeDisplay };
 
 export function formatPokemonCarouselCard(
   pokemon: PokemonEntity,

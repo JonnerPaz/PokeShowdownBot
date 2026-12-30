@@ -26,6 +26,7 @@ export { dismissMenuMessage, MenuAutoDeleteManager } from "./menuLifecycle.js";
 export {
   formatPokemonDisplayName,
   formatTypeBadges,
+  getPokemonTypeDisplay,
   renderStat,
   TYPE_BADGES,
 } from "./pokemonFormat.js";

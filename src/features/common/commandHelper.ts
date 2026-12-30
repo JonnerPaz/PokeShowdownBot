@@ -1,4 +1,5 @@
 import { type Command, type CommandGroup, LanguageCodes } from "@grammyjs/commands";
+import type { NextFunction } from "grammy";
 
 import { type CommandKeys, getCommandInfo } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
@@ -11,7 +12,7 @@ export const CONVERSATION_TIMEOUT_MS = 60_000;
 export function registerFeatureCommand<T extends AppContext>(
   group: CommandGroup<T>,
   cmdName: CommandKeys,
-  handler: (ctx: T) => Promise<void>,
+  handler: (ctx: T, next: NextFunction) => Promise<void>,
 ): Command<T> {
   const { command, description } = getCommandInfo(cmdName);
   const { command: commandSpa, description: descriptionSpa } = getCommandInfo(

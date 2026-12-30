@@ -5,6 +5,7 @@ import { EVOLVE_CAP } from "../../domain/data/constants.js";
 import type { PokemonDataSource, UserDataSource } from "../../domain/datasource/index.js";
 import type { PokemonEntity, UserEntity } from "../../domain/entities/index.js";
 import { BALL_CONFIGS } from "../../domain/items/ballTypes.js";
+import { getPokemonLevel } from "../../domain/pokemon/helpers.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import {
@@ -18,7 +19,6 @@ import {
   t,
 } from "../common/index.js";
 import type { GroupEncounterService } from "../pokemon/groupEncounter.service.js";
-import { getPokemonLevel } from "../pokemon/pokemon.service.js";
 
 import * as inventory from "./inventory.service.js";
 import {
@@ -188,6 +188,82 @@ export function createInventoryFeature(deps: InventoryFeatureDeps): Composer<App
     } finally {
       dailyInFlight.delete(userId);
     }
+  });
+
+  // Quick-start buttons owned by inventory (`/start` → Bag / Daily)
+  feature.callbackQuery("start:bag", async (ctx) => {
+    const userId = ctx.from?.id;
+    if (!userId) return;
+    const locale = resolveLocale(ctx);
+    const user = await deps.userDataSource.findUserByTelegramId(userId);
+    if (!user) {
+      await ctx.answerCallbackQuery({
+        text: t(locale, "common.notRegistered"),
+        show_alert: true,
+      });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    await ctx.reply(inventory.formatBagMessage(user, new Date(), locale), { parse_mode: "HTML" });
+  });
+
+  feature.callbackQuery("start:daily", async (ctx) => {
+    const userId = ctx.from?.id;
+    if (!userId) return;
+    const locale = resolveLocale(ctx);
+    const user = await deps.userDataSource.findUserByTelegramId(userId);
+    if (!user) {
+      await ctx.answerCallbackQuery({
+        text: t(locale, "common.notRegistered"),
+        show_alert: true,
+      });
+      return;
+    }
+
+    const now = new Date();
+    const result = inventory.processDailyClaim(user, now);
+    if (!result.claimed) {
+      await ctx.answerCallbackQuery({
+        text: t(locale, "inventory.dailyCooldownAlert", { remaining: result.formattedRemaining }),
+        show_alert: true,
+      });
+      return;
+    }
+
+    const claimed = await deps.userDataSource.claimDaily(userId, {
+      now,
+      cooldownMs: inventory.DAILY_COOLDOWN_MS,
+      newStreak: result.newStreak,
+      rewards: result.rewards,
+    });
+    if (!claimed) {
+      await ctx.answerCallbackQuery({
+        text: t(locale, "inventory.dailyAlreadyClaimedAlert"),
+        show_alert: true,
+      });
+      return;
+    }
+
+    await ctx.answerCallbackQuery({ text: t(locale, "inventory.dailyClaimedAlert") });
+    const { rewards, newStreak } = result;
+    const bonusLines: string[] = [];
+    if (rewards.ultraballs > 0) {
+      bonusLines.push(t(locale, "inventory.dailyUltraBonus", { count: rewards.ultraballs }));
+    }
+    if (rewards.masterballs > 0) {
+      bonusLines.push(t(locale, "inventory.dailyMasterBonus", { count: rewards.masterballs }));
+    }
+    const bonusText = bonusLines.length > 0 ? `\n${bonusLines.join("\n")}` : "";
+
+    await ctx.reply(
+      t(locale, "inventory.dailyClaimedMessage", {
+        streak: newStreak,
+        pokeballs: rewards.pokeballs,
+        greatballs: rewards.greatballs,
+        bonusText,
+      }),
+      { parse_mode: "HTML" },
+    );
   });
 
   registerFeatureCommand(commandGroup, "SHOP", async (ctx) => {

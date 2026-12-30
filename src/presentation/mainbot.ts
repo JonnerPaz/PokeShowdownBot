@@ -93,10 +93,9 @@ export class MainBot {
     this.bot.use(
       createAuthFeature({
         userDataSource: data.user,
-        teamPresetDataSource: data.teamPreset,
         pokeApi: services.pokeApi,
         webAppUrl: config.webAppUrl,
-        donationConfig: config.donation,
+        showDonate: config.donation.starsEnabled,
       }),
     );
     this.bot.use(

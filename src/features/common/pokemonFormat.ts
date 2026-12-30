@@ -24,6 +24,16 @@ export function formatTypeBadges(types: string[]): string {
   return types.map((type) => TYPE_BADGES[type.toLowerCase()] ?? type).join(" / ");
 }
 
+/** Renders a list of type names with decorated badges, falling back to a tagged capitalized label. */
+export function getPokemonTypeDisplay(types: string[]): string {
+  return types
+    .map((type) => {
+      const lower = type.toLowerCase();
+      return TYPE_BADGES[lower] ?? `🏷️ ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+    })
+    .join(" / ");
+}
+
 /**
  * Formats a Pokémon's display label as `"Nickname (species)"` when nicknamed,
  * or just `"species"` otherwise.

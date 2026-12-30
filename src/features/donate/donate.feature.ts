@@ -107,6 +107,28 @@ export function createDonateFeature(deps: DonateFeatureDeps): Composer<AppContex
     });
   });
 
+  // Handle `/start donate` deep link delegated from auth in private chats
+  feature.hears(/^\/(?:start|comenzar)(?:@\w+)?\s+donate(?:\s|$)/i, async (ctx, next) => {
+    if (isGroupChat(ctx)) {
+      await next();
+      return;
+    }
+    const locale = donate.resolveDonateLocale(ctx);
+    await ctx.reply(donate.formatDonateMainMessage(locale, donationConfig), {
+      parse_mode: "HTML",
+      reply_markup: donate.createDonateMainKeyboard(locale, donationConfig),
+    });
+  });
+
+  feature.callbackQuery("start:donate", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const locale = donate.resolveDonateLocale(ctx);
+    await ctx.reply(donate.formatDonateMainMessage(locale, donationConfig), {
+      parse_mode: "HTML",
+      reply_markup: donate.createDonateMainKeyboard(locale, donationConfig),
+    });
+  });
+
   feature.callbackQuery("donate:menu", async (ctx) => {
     const locale = donate.resolveDonateLocale(ctx);
     await ctx.answerCallbackQuery();

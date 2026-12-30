@@ -23,6 +23,8 @@ export function formatPrivateStartMessage(
       return (
         `🎮 <b>¡Bienvenido a PokeBotShowdown!</b> ⚡\n` +
         `Captura, entrena, intercambia y combate con tus Pokémon en Telegram.\n\n` +
+        `⚠️ <b>Requisito importante</b>\n` +
+        `<blockquote>Para que el bot funcione correctamente, debes <b>añadirlo a un grupo de Telegram</b> y otorgarle <b>permisos de administrador</b> en ese grupo (necesarios para detectar actividad y generar apariciones salvajes).</blockquote>\n\n` +
         `✨ <b>Características</b>\n` +
         `<blockquote expandable>` +
         `🌿 <b>Capturas en grupos:</b> Atrapa Pokémon salvajes con Pokéballs, Great, Ultra y Master Balls.\n` +
@@ -35,7 +37,7 @@ export function formatPrivateStartMessage(
         `<blockquote>` +
         `1️⃣ Pulsa <b>Registrarme</b> (o /register) para elegir tu inicial y recibir <b>10 🔴 + 2 🔵</b>.\n` +
         `2️⃣ Reclama tus suministros con /daily.\n` +
-        `3️⃣ Añádeme a un grupo para capturar, intercambiar o combatir (/battle).` +
+        `3️⃣ Añádeme a un grupo <b>con permisos de administrador</b> para capturar, intercambiar o combatir (/battle).` +
         `</blockquote>\n\n` +
         `💖 <i>¿Te gusta el proyecto? Apoya los servidores con /donar.</i>`
       );
@@ -44,6 +46,8 @@ export function formatPrivateStartMessage(
     return (
       `🎮 <b>Welcome to PokeBotShowdown!</b> ⚡\n` +
       `Catch, train, trade, and battle Pokémon right inside Telegram.\n\n` +
+      `⚠️ <b>Important Requirement</b>\n` +
+      `<blockquote>To work properly, this bot must be <b>added to a Telegram group</b> with <b>Administrator permissions</b> (required to track group activity and trigger wild spawns).</blockquote>\n\n` +
       `✨ <b>Core Features</b>\n` +
       `<blockquote expandable>` +
       `🌿 <b>Wild Group Spawns:</b> Catch wild Pokémon in groups with Pokéballs, Great, Ultra, and Master Balls.\n` +
@@ -56,7 +60,7 @@ export function formatPrivateStartMessage(
       `<blockquote>` +
       `1️⃣ Tap <b>Register &amp; Pick Starter</b> (or /register) to get <b>10 🔴 + 2 🔵</b>.\n` +
       `2️⃣ Claim your daily supplies with /daily.\n` +
-      `3️⃣ Add me to a group to catch wild spawns, trade, or battle (/battle).` +
+      `3️⃣ Add me to a group <b>with Administrator permissions</b> to catch wild spawns, trade, or battle (/battle).` +
       `</blockquote>\n\n` +
       `💖 <i>Enjoying the bot? Voluntarily support hosting with /donate.</i>`
     );
@@ -77,6 +81,7 @@ export function formatPrivateStartMessage(
       `/pokemons y /box — Equipo, /team y Caja\n` +
       `/battle — Sala <code>3v3</code> / <code>6v6</code> en la Arena\n` +
       `/pokedex <code>&lt;nombre&gt;</code> — Stats y lore</blockquote>\n\n` +
+      `⚠️ <i>Recuerda: el bot requiere estar en un grupo con permisos de administrador para funcionar.</i>\n` +
       `<i>Usa los botones de abajo, /help o /donar.</i>`
     );
   }
@@ -91,6 +96,7 @@ export function formatPrivateStartMessage(
     `/pokemons &amp; /box — Party, /team &amp; PC Box\n` +
     `/battle — Open a <code>3v3</code> / <code>6v6</code> Arena room\n` +
     `/pokedex <code>&lt;name&gt;</code> — Base stats &amp; lore</blockquote>\n\n` +
+    `⚠️ <i>Reminder: the bot must be in a group with Administrator permissions to work properly.</i>\n` +
     `<i>Use the buttons below, /help, or /donate.</i>`
   );
 }
@@ -100,7 +106,8 @@ export function formatGroupStartMessage(locale: StartLocale): string {
     return (
       `🎮 <b>¡PokeBotShowdown está listo en este grupo!</b> ⚡\n\n` +
       `<blockquote>🌿 Aparecerán Pokémon salvajes mientras conversan.\n` +
-      `⚔️ Reta con /battle, organiza torneos con /tournament o intercambia con /trade.</blockquote>\n\n` +
+      `⚔️ Reta con /battle, organiza torneos con /tournament o intercambia con /trade.\n` +
+      `⚠️ <b>Importante:</b> Asegúrate de que el bot tenga <b>permisos de administrador</b> en este grupo para funcionar correctamente.</blockquote>\n\n` +
       `👉 <i>¿Nuevo? Abre el chat privado abajo y usa /register.</i>`
     );
   }
@@ -108,7 +115,8 @@ export function formatGroupStartMessage(locale: StartLocale): string {
   return (
     `🎮 <b>PokeBotShowdown is ready in this group!</b> ⚡\n\n` +
     `<blockquote>🌿 Wild Pokémon spawn as trainers chat here.\n` +
-    `⚔️ Challenge with /battle, host brackets with /tournament, or trade with /trade.</blockquote>\n\n` +
+    `⚔️ Challenge with /battle, host brackets with /tournament, or trade with /trade.\n` +
+    `⚠️ <b>Important:</b> Make sure the bot has <b>Administrator permissions</b> in this group to work properly.</blockquote>\n\n` +
     `👉 <i>New trainer? Open a private chat below and send /register!</i>`
   );
 }

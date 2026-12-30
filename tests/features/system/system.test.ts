@@ -24,6 +24,8 @@ describe("System Commands Integration (/start, /help)", () => {
     expect(messagesAfterStart.length).toBeGreaterThanOrEqual(1);
     expect(messagesAfterStart[0]?.text).toContain("Welcome to PokeBotShowdown!");
     expect(messagesAfterStart[0]?.text).toContain("Quick Start");
+    expect(messagesAfterStart[0]?.text).toContain("added to a Telegram group");
+    expect(messagesAfterStart[0]?.text).toContain("Administrator permissions");
     const startButtons = getInlineButtons(messagesAfterStart[0]?.reply_markup);
     expect(startButtons.some((b) => b.callback_data === "start:register")).toBe(true);
     expect(startButtons.some((b) => b.callback_data === "start:help")).toBe(true);
@@ -36,6 +38,8 @@ describe("System Commands Integration (/start, /help)", () => {
     expect(messagesAfterComenzar.length).toBeGreaterThanOrEqual(1);
     expect(messagesAfterComenzar[0]?.text).toContain("¡Bienvenido a PokeBotShowdown!");
     expect(messagesAfterComenzar[0]?.text).toContain("Guía Rápida");
+    expect(messagesAfterComenzar[0]?.text).toContain("añadirlo a un grupo de Telegram");
+    expect(messagesAfterComenzar[0]?.text).toContain("permisos de administrador");
   });
 
   it("shows personalized trainer snapshot and Arena button for registered private /start", async () => {
@@ -59,6 +63,7 @@ describe("System Commands Integration (/start, /help)", () => {
     expect(messages.length).toBeGreaterThanOrEqual(1);
     expect(messages[0]?.text).toContain("Welcome back, @misty");
     expect(messages[0]?.text).toContain("<b>Party:</b>");
+    expect(messages[0]?.text).toContain("Administrator permissions");
 
     const buttons = getInlineButtons(messages[0]?.reply_markup);
     expect(buttons.some((b) => b.callback_data === "start:daily")).toBe(true);
@@ -81,10 +86,22 @@ describe("System Commands Integration (/start, /help)", () => {
     const messages = client.getSentMessages();
     expect(messages.length).toBeGreaterThanOrEqual(1);
     expect(messages[0]?.text).toContain("PokeBotShowdown is ready in this group!");
+    expect(messages[0]?.text).toContain("Administrator permissions");
     const buttons = getInlineButtons(messages[0]?.reply_markup);
     expect(buttons.some((b) => b.url === "https://t.me/pokeshowdown_bot?start=quickstart")).toBe(
       true,
     );
+
+    client.clear();
+    await dispatchCommand("/comenzar", {
+      fromId: 302,
+      username: "misty_es",
+      chatId: -100124,
+      isGroup: true,
+    });
+    const esGroupMessages = client.getSentMessages();
+    expect(esGroupMessages[0]?.text).toContain("¡PokeBotShowdown está listo en este grupo!");
+    expect(esGroupMessages[0]?.text).toContain("permisos de administrador");
   });
 
   it("handles start:bag, start:daily, and start:register inline callbacks", async () => {

@@ -278,7 +278,7 @@ describe("Group Settings Panel (/settings · /configuracion) Integration", () =>
       webAppUrl: "https://arena.example.com",
     });
     uds2.seedUser(seedTrainer(402, 4002, "misty"));
-    await bot2.deps.groupSettingsService.updateSettings(BigInt(chatId), {
+    await bot2.deps.services.groupSettings.updateSettings(BigInt(chatId), {
       battlesEnabled: true,
       battleRewardsEnabled: false,
       language: "es",

@@ -258,6 +258,6 @@ describe("Donations Integration (/donate, /donar, Telegram Stars)", () => {
     expect(adminAlert?.text).toContain("New Telegram Stars Donation");
     expect(adminAlert?.text).toContain("@cynthia");
     expect(adminAlert?.text).toContain("150 XTR");
-    expect(mainBot.deps.metrics.getSnapshot().events["donation.completed"]).toBe(1);
+    expect(mainBot.deps.services.metrics.getSnapshot().events["donation.completed"]).toBe(1);
   });
 });

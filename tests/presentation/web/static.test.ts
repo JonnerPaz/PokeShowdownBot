@@ -7,7 +7,7 @@ import path from "node:path";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createAppDeps } from "../../../src/presentation/deps.js";
+import { createAppContainer } from "../../../src/presentation/deps.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
 import {
@@ -51,7 +51,9 @@ describe("mini app static shell", () => {
 
     const userDataSource = new InMemoryUserDataSource();
     const pokemonDataSource = new InMemoryPokemonDataSource(userDataSource);
-    const deps = createAppDeps({ userDataSource, pokemonDataSource });
+    const deps = createAppContainer({
+      data: { user: userDataSource, pokemon: pokemonDataSource },
+    });
     const staticDirOverride = options.relativeStaticDir
       ? path.relative(process.cwd(), staticDir)
       : staticDir;

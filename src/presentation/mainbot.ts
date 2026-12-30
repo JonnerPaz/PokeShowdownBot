@@ -3,17 +3,7 @@ import { commands, LanguageCodes } from "@grammyjs/commands";
 import { conversations } from "@grammyjs/conversations";
 import { Bot, type BotConfig } from "grammy";
 
-import type {
-  BattleMatchDataSource,
-  GroupChatDataSource,
-  PokemonDataSource,
-  TeamPresetDataSource,
-  UserDataSource,
-} from "../domain/datasource/index.js";
-import type { ArenaService } from "../features/arena/arena.service.js";
-import type { BattleService } from "../features/battle/battle.service.js";
 import { logError, logInfo, logWarn, t } from "../features/common/index.js";
-import type { DonationConfig } from "../features/donate/donate.config.js";
 import {
   createAdminFeature,
   createAuthFeature,
@@ -27,43 +17,23 @@ import {
   createSettingsFeature,
   createSystemFeature,
   createTournamentFeature,
-  formatArenaBattleResult,
 } from "../features/index.js";
-import type { GroupEncounterService } from "../features/pokemon/groupEncounter.service.js";
-import type { TournamentService } from "../features/tournament/tournament.service.js";
 
 import { createGroupHydrationMiddleware, createRateLimitMiddleware } from "./botMiddleware.js";
 import { getCommandRegistrations } from "./controllers/commands.js";
 import type { AppContext } from "./data/types.js";
-import { type AppDeps, createAppDeps } from "./deps.js";
-import type { MetricsService } from "./services/metrics.service.js";
-import type { PokeApiService } from "./services/pokeapi.service.js";
-import type { RateLimiterService } from "./services/rateLimiter.service.js";
-import { wireTournamentCallbacks } from "./tournamentWiring.js";
+import { type AppContainer, createAppContainer } from "./deps.js";
+import { wireArenaCallbacks, wireTournamentCallbacks } from "./tournamentWiring.js";
 
+/** Configuration accepted by `MainBot` (grammY bot config + injected container). */
 export interface MainBotOptions {
   botConfig?: BotConfig<AppContext> | undefined;
-  userDatasource?: UserDataSource | undefined;
-  pokemonDatasource?: PokemonDataSource | undefined;
-  groupChatDatasource?: GroupChatDataSource | undefined;
-  battleMatchDatasource?: BattleMatchDataSource | undefined;
-  teamPresetDatasource?: TeamPresetDataSource | undefined;
-  pokeApi?: PokeApiService | undefined;
-  rateLimiter?: RateLimiterService | undefined;
-  battleService?: BattleService | undefined;
-  groupEncounterService?: GroupEncounterService | undefined;
-  metrics?: MetricsService | undefined;
-  arena?: ArenaService | null | undefined;
-  tournamentService?: TournamentService | null | undefined;
-  webAppUrl?: string | undefined;
-  turnTimeoutMs?: number | undefined;
-  generateAllowedUsername?: string | null | undefined;
-  donationConfig?: DonationConfig | undefined;
+  deps?: AppContainer | undefined;
 }
 
 export class MainBot {
   public readonly bot: Bot<AppContext>;
-  public readonly deps: AppDeps;
+  public readonly deps: AppContainer;
 
   constructor(apiKey: string = process.env.API_KEY as string, options: MainBotOptions = {}) {
     this.bot = new Bot<AppContext>(apiKey, options.botConfig);
@@ -75,141 +45,111 @@ export class MainBot {
     );
     this.setupErrorHandler();
 
-    const deps = createAppDeps({
-      userDataSource: options.userDatasource,
-      pokemonDataSource: options.pokemonDatasource,
-      groupChatDataSource: options.groupChatDatasource,
-      battleMatchDataSource: options.battleMatchDatasource,
-      teamPresetDataSource: options.teamPresetDatasource,
-      pokeApi: options.pokeApi,
-      rateLimiter: options.rateLimiter,
-      battleService: options.battleService,
-      groupEncounterService: options.groupEncounterService,
-      metrics: options.metrics,
-      arena: options.arena,
-      tournamentService: options.tournamentService,
-      webAppUrl: options.webAppUrl,
-      turnTimeoutMs: options.turnTimeoutMs,
-      generateAllowedUsername: options.generateAllowedUsername,
-      donationConfig: options.donationConfig,
-      onBattleStarted: (room) => {
-        if (room.tournamentId) {
-          deps.tournamentService?.handleArenaBattleStarted(room);
-        }
-      },
-      onBattleFinished: async (room) => {
-        deps.metrics.recordEvent("battle.finished");
-        if (room.tournamentId) {
-          await deps.tournamentService?.handleArenaRoomFinished(room);
-          return;
-        }
-        if (room.chatId === null) return;
-        const groupSettings = await deps.groupSettingsService
-          .getSettings(BigInt(room.chatId))
-          .catch(() => null);
-        if (groupSettings && !groupSettings.announceBattleResults) {
-          return;
-        }
-        const resultLocale =
-          groupSettings?.language === "es" || groupSettings?.language === "en"
-            ? groupSettings.language
-            : (room.locale ?? "en");
-        const text = formatArenaBattleResult(room, resultLocale);
-        if (!text) return;
-        await this.bot.api.sendMessage(room.chatId, text, { parse_mode: "HTML" });
-      },
-    });
+    const deps = options.deps ?? createAppContainer();
     this.deps = deps;
 
-    const hydrateGroupSettings = createGroupHydrationMiddleware(deps);
-    this.bot.use(hydrateGroupSettings);
-    this.bot.use(createRateLimitMiddleware(deps));
+    const { data, services, config } = deps;
 
-    // Setup core services
+    if (services.arena) {
+      wireArenaCallbacks(this.bot, services.arena, {
+        tournament: services.tournament,
+        metrics: services.metrics,
+        groupSettings: services.groupSettings,
+      });
+    }
+    if (services.tournament) {
+      wireTournamentCallbacks(this.bot, services.tournament);
+    }
+
+    const hydrateGroupSettings = createGroupHydrationMiddleware({
+      groupSettingsService: services.groupSettings,
+      userDataSource: data.user,
+    });
+    this.bot.use(hydrateGroupSettings);
+    this.bot.use(
+      createRateLimitMiddleware({
+        rateLimiter: services.rateLimiter,
+        metrics: services.metrics,
+      }),
+    );
+
+    // Setup core plugins
     this.bot.use(commands());
     this.bot.use(conversations({ plugins: [hydrateGroupSettings] }));
 
-    if (deps.tournamentService) {
-      wireTournamentCallbacks(this.bot, deps.tournamentService);
-    }
-
     this.setupObservabilityMiddleware();
 
-    // Setup features
-    this.bot.use(createSystemFeature({ generateAllowedUsername: deps.generateAllowedUsername }));
-    this.bot.use(createSettingsFeature({ groupSettingsService: deps.groupSettingsService }));
+    // Setup feature composers
+    this.bot.use(createSystemFeature({ generateAllowedUsername: config.generateAllowedUsername }));
+    this.bot.use(createSettingsFeature({ groupSettingsService: services.groupSettings }));
     this.bot.use(
       createTournamentFeature({
-        userDataSource: deps.userDataSource,
-        teamPresetDataSource: deps.teamPresetDataSource,
-        tournamentService: deps.tournamentService,
-        webAppUrl: deps.webAppUrl,
+        userDataSource: data.user,
+        teamPresetDataSource: data.teamPreset,
+        tournamentService: services.tournament,
+        webAppUrl: config.webAppUrl,
       }),
     );
     this.bot.use(
       createAuthFeature({
-        userDataSource: deps.userDataSource,
-        teamPresetDataSource: deps.teamPresetDataSource,
-        pokeApi: deps.pokeApi,
-        webAppUrl: deps.webAppUrl,
-        donationConfig: deps.donationConfig,
+        userDataSource: data.user,
+        teamPresetDataSource: data.teamPreset,
+        pokeApi: services.pokeApi,
+        webAppUrl: config.webAppUrl,
+        donationConfig: config.donation,
       }),
     );
     this.bot.use(
       createDonateFeature({
-        donationConfig: deps.donationConfig,
-        userDataSource: deps.userDataSource,
-        metrics: deps.metrics,
-        generateAllowedUsername: deps.generateAllowedUsername,
+        donationConfig: config.donation,
+        userDataSource: data.user,
+        metrics: services.metrics,
+        generateAllowedUsername: config.generateAllowedUsername,
       }),
     );
     this.bot.use(
       createBattleFeature({
-        userDataSource: deps.userDataSource,
-        arena: deps.arena,
-        webAppUrl: deps.webAppUrl,
+        userDataSource: data.user,
+        arena: services.arena,
+        webAppUrl: config.webAppUrl,
       }),
     );
     this.bot.use(
       createPokemonFeature({
-        userDataSource: deps.userDataSource,
-        pokemonDataSource: deps.pokemonDataSource,
-        groupChatDataSource: deps.groupChatDataSource,
-        teamPresetDataSource: deps.teamPresetDataSource,
-        pokeApi: deps.pokeApi,
-        rateLimiter: deps.rateLimiter,
-        metrics: deps.metrics,
-        groupEncounterService: deps.groupEncounterService,
-        groupSettingsService: deps.groupSettingsService,
-        generateAllowedUsername: deps.generateAllowedUsername,
+        userDataSource: data.user,
+        pokemonDataSource: data.pokemon,
+        groupChatDataSource: data.groupChat,
+        teamPresetDataSource: data.teamPreset,
+        pokeApi: services.pokeApi,
+        rateLimiter: services.rateLimiter,
+        metrics: services.metrics,
+        groupEncounterService: services.groupEncounter,
+        groupSettingsService: services.groupSettings,
+        generateAllowedUsername: config.generateAllowedUsername,
       }),
     );
-    this.bot.use(
-      createPokedexFeature({ pokeApi: deps.pokeApi, userDataSource: deps.userDataSource }),
-    );
+    this.bot.use(createPokedexFeature({ pokeApi: services.pokeApi, userDataSource: data.user }));
     this.bot.use(
       createInventoryFeature({
-        userDataSource: deps.userDataSource,
-        pokemonDataSource: deps.pokemonDataSource,
-        pokeApi: deps.pokeApi,
-        groupEncounterService: deps.groupEncounterService,
+        userDataSource: data.user,
+        pokemonDataSource: data.pokemon,
+        pokeApi: services.pokeApi,
+        groupEncounterService: services.groupEncounter,
       }),
     );
-    this.bot.use(createProfileFeature({ userDataSource: deps.userDataSource }));
-    this.bot.use(
-      createInlineFeature({ pokeApi: deps.pokeApi, userDataSource: deps.userDataSource }),
-    );
+    this.bot.use(createProfileFeature({ userDataSource: data.user }));
+    this.bot.use(createInlineFeature({ pokeApi: services.pokeApi, userDataSource: data.user }));
     this.bot.use(
       createAdminFeature({
-        userDataSource: deps.userDataSource,
-        pokemonDataSource: deps.pokemonDataSource,
-        groupChatDataSource: deps.groupChatDataSource,
-        pokeApi: deps.pokeApi,
-        groupEncounterService: deps.groupEncounterService,
-        metrics: deps.metrics,
-        arena: deps.arena,
-        webAppUrl: deps.webAppUrl,
-        generateAllowedUsername: deps.generateAllowedUsername,
+        userDataSource: data.user,
+        pokemonDataSource: data.pokemon,
+        groupChatDataSource: data.groupChat,
+        pokeApi: services.pokeApi,
+        groupEncounterService: services.groupEncounter,
+        metrics: services.metrics,
+        arena: services.arena,
+        webAppUrl: config.webAppUrl,
+        generateAllowedUsername: config.generateAllowedUsername,
       }),
     );
   }
@@ -239,7 +179,7 @@ export class MainBot {
       } finally {
         const durationMs = Date.now() - start;
         if (commandName) {
-          this.deps.metrics.recordCommand(commandName, ok, durationMs);
+          this.deps.services.metrics.recordCommand(commandName, ok, durationMs);
           logInfo("bot.command", {
             command: commandName.split("@")[0],
             chatType: ctx.chat?.type ?? "unknown",
@@ -247,7 +187,7 @@ export class MainBot {
             ok,
           });
         } else if (isInline) {
-          this.deps.metrics.recordEvent("inline.query");
+          this.deps.services.metrics.recordEvent("inline.query");
           logInfo("bot.inline", { durationMs, ok });
         }
       }
@@ -259,7 +199,7 @@ export class MainBot {
       try {
         await next();
       } catch (err) {
-        this.deps.metrics.recordError();
+        this.deps.services.metrics.recordError();
         const username = ctx.from?.username ?? ctx.chat?.id?.toString() ?? "unknown";
         logError("bot.middleware.error", { username, chatType: ctx.chat?.type, error: err });
         if (ctx.chat) {
@@ -271,7 +211,7 @@ export class MainBot {
     });
 
     this.bot.catch(({ error, ctx }) => {
-      this.deps.metrics.recordError();
+      this.deps.services.metrics.recordError();
       const username = ctx.from?.username ?? ctx.chat?.id?.toString() ?? "unknown";
       logError("bot.catch.error", { username, chatType: ctx.chat?.type, error });
 
@@ -303,9 +243,9 @@ export class MainBot {
     }
 
     let developerChatId: number | null = null;
-    if (this.deps.generateAllowedUsername) {
-      const devUser = await this.deps.userDataSource
-        .findUserByUsername(this.deps.generateAllowedUsername)
+    if (this.deps.config.generateAllowedUsername) {
+      const devUser = await this.deps.data.user
+        .findUserByUsername(this.deps.config.generateAllowedUsername)
         .catch(() => null);
       if (devUser?.telegramId !== null && devUser?.telegramId !== undefined) {
         const numericId = Number(devUser.telegramId);

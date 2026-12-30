@@ -9,7 +9,7 @@ import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { createAppDeps } from "../../../src/presentation/deps.js";
+import { createAppContainer } from "../../../src/presentation/deps.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import type { SerializedTeamPreset } from "../../../src/presentation/web/serialize.js";
 import { createTestArena } from "../../harness/arena.js";
@@ -76,12 +76,14 @@ describe("Web API /api/me/presets", () => {
     );
 
     const arena = createTestArena({ battleMatchDataSource });
-    const deps = createAppDeps({
-      userDataSource,
-      pokemonDataSource,
-      battleMatchDataSource,
-      teamPresetDataSource,
-      arena,
+    const deps = createAppContainer({
+      data: {
+        user: userDataSource,
+        pokemon: pokemonDataSource,
+        battleMatch: battleMatchDataSource,
+        teamPreset: teamPresetDataSource,
+      },
+      services: { arena },
     });
 
     const app = express();

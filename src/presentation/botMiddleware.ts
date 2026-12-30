@@ -1,10 +1,12 @@
 import type { MiddlewareFn } from "grammy";
 
-import { resolveLocale, t } from "../features/common/i18n.js";
-import { logError } from "../features/common/logger.js";
+import type { UserDataSource } from "../domain/datasource/index.js";
+import { logError, resolveLocale, t } from "../features/common/index.js";
+import type { GroupSettingsService } from "../features/settings/groupSettings.service.js";
 
 import type { AppContext } from "./data/types.js";
-import type { AppDeps } from "./deps.js";
+import type { MetricsService } from "./services/metrics.service.js";
+import type { RateLimiterService } from "./services/rateLimiter.service.js";
 
 const MEMBER_TOUCH_THROTTLE_MS = 5 * 60 * 1000;
 const MAX_MEMBER_TOUCH_ENTRIES = 5_000;
@@ -26,9 +28,10 @@ const HEAVY_COMMANDS = new Set([
  * updates and grammY conversation replays, and opportunistically records
  * active group members for group leaderboards.
  */
-export function createGroupHydrationMiddleware(
-  deps: Pick<AppDeps, "groupSettingsService" | "userDataSource">,
-): MiddlewareFn<AppContext> {
+export function createGroupHydrationMiddleware(deps: {
+  groupSettingsService: GroupSettingsService;
+  userDataSource: UserDataSource;
+}): MiddlewareFn<AppContext> {
   const memberSeenAt = new Map<string, number>();
 
   return async (ctx, next) => {
@@ -67,9 +70,10 @@ export function createGroupHydrationMiddleware(
  * callbacks to protect Postgres, PokeAPI, and Telegram API throughput from
  * flood/spam bursts.
  */
-export function createRateLimitMiddleware(
-  deps: Pick<AppDeps, "rateLimiter" | "metrics">,
-): MiddlewareFn<AppContext> {
+export function createRateLimitMiddleware(deps: {
+  rateLimiter: RateLimiterService;
+  metrics: MetricsService;
+}): MiddlewareFn<AppContext> {
   return async (ctx, next) => {
     const userId = ctx.from?.id;
     if (!userId) {

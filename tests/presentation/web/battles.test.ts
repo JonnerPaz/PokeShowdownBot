@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import type { ArenaRoomDto } from "../../../src/features/arena/arena.serializer.js";
-import { createAppDeps } from "../../../src/presentation/deps.js";
+import { createAppContainer } from "../../../src/presentation/deps.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
 import {
@@ -117,7 +117,9 @@ describe("battles api (BattleEngine v2)", () => {
   async function startWebLayer(): Promise<void> {
     userDataSource = new InMemoryUserDataSource();
     const pokemonDataSource = new InMemoryPokemonDataSource(userDataSource);
-    const deps = createAppDeps({ userDataSource, pokemonDataSource });
+    const deps = createAppContainer({
+      data: { user: userDataSource, pokemon: pokemonDataSource },
+    });
     const arena = createTestArena({ rng: () => 0.5 });
 
     const app = express();

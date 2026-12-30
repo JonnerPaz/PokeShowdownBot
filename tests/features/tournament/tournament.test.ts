@@ -65,7 +65,7 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
       true,
     );
 
-    const active = bot.mainBot.deps.tournamentService?.getActiveForChat(groupId);
+    const active = bot.mainBot.deps.services.tournament?.getActiveForChat(groupId);
     expect(active).not.toBeNull();
     expect(active?.maxPlayers).toBe(4);
     expect(active?.format).toBe("3v3");
@@ -82,7 +82,7 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
     const t4 = seedTrainer(bot, 4, "brock");
 
     // Save a /team preset for trainer 2
-    const preset = await bot.mainBot.deps.teamPresetDataSource.savePreset({
+    const preset = await bot.mainBot.deps.data.teamPreset.savePreset({
       userId: t2.id!,
       name: "Kanto Core",
       format: "3v3",
@@ -95,7 +95,7 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
       chatId: groupId,
       isGroup: true,
     });
-    const tournament = bot.mainBot.deps.tournamentService!.getActiveForChat(groupId)!;
+    const tournament = bot.mainBot.deps.services.tournament!.getActiveForChat(groupId)!;
 
     // 4 trainers join in group -> each gets a DM prompt
     for (const u of [t1, t2, t3, t4]) {
@@ -170,7 +170,7 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
       chatId: groupId,
       isGroup: true,
     });
-    const tournament = bot.mainBot.deps.tournamentService!.getActiveForChat(groupId)!;
+    const tournament = bot.mainBot.deps.services.tournament!.getActiveForChat(groupId)!;
     bot.client.clear();
 
     await bot.dispatchCommand(`/start tourney_${tournament.id}`, {
@@ -207,7 +207,7 @@ describe("Group Tournaments Bot Integration (/tournament)", () => {
       chatId: groupId,
       isGroup: true,
     });
-    const tournament = bot.mainBot.deps.tournamentService!.getActiveForChat(groupId)!;
+    const tournament = bot.mainBot.deps.services.tournament!.getActiveForChat(groupId)!;
 
     // Player 1 joins and uses custom team picker in DM
     await bot.dispatchCallback(`tny:join:${tournament.id}`, {

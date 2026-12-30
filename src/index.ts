@@ -5,6 +5,7 @@ import { prisma } from "./data/postgres/index.js";
 import { ScheduledGroupSpawnService } from "./features/pokemon/scheduledSpawn.service.js";
 import { loadRuntimeConfig, type RuntimeConfig } from "./presentation/config.js";
 import type { AppContext } from "./presentation/data/types.js";
+import { type AppContainer, createAppContainer } from "./presentation/deps.js";
 import { MainBot } from "./presentation/mainbot.js";
 import { type AppServer, createServer } from "./presentation/server.js";
 import { createWebApp } from "./presentation/web/app.js";
@@ -21,26 +22,26 @@ async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promi
   }
 }
 
-async function setupBot(config: RuntimeConfig): Promise<MainBot> {
-  const botInstance = new MainBot(config.apiKey, {
-    webAppUrl: config.webAppUrl,
-    generateAllowedUsername: config.generateAllowedUsername,
-    donationConfig: config.donationConfig,
-  });
+async function setupBot(apiKey: string, deps: AppContainer): Promise<MainBot> {
+  const botInstance = new MainBot(apiKey, { deps });
   await botInstance.registerControllers();
   return botInstance;
 }
 
-async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise<AppServer> {
+async function startServer(
+  bot: Bot<AppContext>,
+  deps: AppContainer,
+  config: RuntimeConfig,
+): Promise<AppServer> {
   const { webhookUrl, webhookSecret, apiKey, port, mode } = config;
+  const arena = deps.services.arena;
 
-  const arena = botInstance.deps.arena;
   let webApp: ReturnType<typeof createWebApp> | null = null;
   if (config.webAppUrl && arena) {
     webApp = createWebApp({
-      deps: botInstance.deps,
+      deps,
       botToken: apiKey,
-      botUsername: botInstance.bot.botInfo.username,
+      botUsername: bot.botInfo.username,
       arena,
     });
   }
@@ -49,9 +50,9 @@ async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise
   const webhookProps = mode === "webhook" ? { webhookUrl, webhookSecret } : {};
 
   const server = createServer({
-    port: port,
-    bot: botInstance.bot,
-    mode: mode,
+    port,
+    bot,
+    mode,
     ...webAppProps,
     ...webhookProps,
   });
@@ -61,7 +62,7 @@ async function startServer(botInstance: MainBot, config: RuntimeConfig): Promise
 }
 
 /**
- *  Start the bot transport (polling or webhook) based on the runtime configuration.
+ * Start the bot transport (polling or webhook) based on the runtime configuration.
  */
 async function startBotTransport(bot: Bot<AppContext>, config: RuntimeConfig): Promise<void> {
   if (config.webAppUrl) {
@@ -85,12 +86,15 @@ async function startBotTransport(bot: Bot<AppContext>, config: RuntimeConfig): P
     });
 }
 
-function startScheduledSpawns(botInstance: MainBot): ScheduledGroupSpawnService {
+function startScheduledSpawns(
+  bot: Bot<AppContext>,
+  deps: AppContainer,
+): ScheduledGroupSpawnService {
   const scheduledSpawns = new ScheduledGroupSpawnService({
-    api: botInstance.bot.api,
-    groupChatDataSource: botInstance.deps.groupChatDataSource,
-    groupEncounterService: botInstance.deps.groupEncounterService,
-    pokeApi: botInstance.deps.pokeApi,
+    api: bot.api,
+    groupChatDataSource: deps.data.groupChat,
+    groupEncounterService: deps.services.groupEncounter,
+    pokeApi: deps.services.pokeApi,
   });
   scheduledSpawns.start();
   return scheduledSpawns;
@@ -98,11 +102,12 @@ function startScheduledSpawns(botInstance: MainBot): ScheduledGroupSpawnService 
 
 function registerGracefulShutdown(params: {
   mode: RuntimeConfig["mode"];
-  botInstance: MainBot;
+  bot: Bot<AppContext>;
+  deps: AppContainer;
   server: AppServer;
   scheduledSpawns: ScheduledGroupSpawnService;
 }): void {
-  const { mode, botInstance, server, scheduledSpawns } = params;
+  const { mode, bot, deps, server, scheduledSpawns } = params;
 
   // Guard against duplicate SIGINT/SIGTERM deliveries (e.g. container stop +
   // terminal Ctrl-C) and tear down timers, active encounters, polling, SSE
@@ -114,12 +119,12 @@ function registerGracefulShutdown(params: {
     console.log(`\nReceived ${signal}. Shutting down gracefully...`);
     try {
       scheduledSpawns.stop();
-      botInstance.deps.groupEncounterService.clearActiveEncounters();
-      botInstance.deps.tournamentService?.destroy();
+      deps.services.groupEncounter.clearActiveEncounters();
+      deps.services.tournament?.destroy();
       if (mode === "polling") {
-        await botInstance.bot.stop();
+        await bot.stop();
       }
-      botInstance.deps.arena?.destroy();
+      deps.services.arena?.destroy();
       await server.close();
       await prisma.$disconnect();
       console.log("Cleanup complete. Process exiting.");
@@ -136,14 +141,23 @@ function registerGracefulShutdown(params: {
 
 async function startup(): Promise<void> {
   const config = loadRuntimeConfig(process.env);
-  const botInstance = await setupBot(config);
-  const server = await startServer(botInstance, config);
+  const deps = createAppContainer({
+    config: {
+      webAppUrl: config.webAppUrl,
+      generateAllowedUsername: config.generateAllowedUsername,
+      donation: config.donationConfig,
+    },
+  });
+
+  const botInstance = await setupBot(config.apiKey, deps);
+  const server = await startServer(botInstance.bot, deps, config);
   await startBotTransport(botInstance.bot, config);
-  const scheduledSpawns = startScheduledSpawns(botInstance);
+  const scheduledSpawns = startScheduledSpawns(botInstance.bot, deps);
 
   registerGracefulShutdown({
     mode: config.mode,
-    botInstance,
+    bot: botInstance.bot,
+    deps,
     server,
     scheduledSpawns,
   });

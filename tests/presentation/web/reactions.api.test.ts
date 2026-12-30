@@ -9,7 +9,7 @@ import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { createAppDeps } from "../../../src/presentation/deps.js";
+import { createAppContainer } from "../../../src/presentation/deps.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
 import {
@@ -74,11 +74,13 @@ describe("Web API POST /api/battles/:code/reactions & SSE broadcast", () => {
     }
 
     const arena = createTestArena({ battleMatchDataSource });
-    const deps = createAppDeps({
-      userDataSource,
-      pokemonDataSource,
-      battleMatchDataSource,
-      arena,
+    const deps = createAppContainer({
+      data: {
+        user: userDataSource,
+        pokemon: pokemonDataSource,
+        battleMatch: battleMatchDataSource,
+      },
+      services: { arena },
     });
 
     const app = express();

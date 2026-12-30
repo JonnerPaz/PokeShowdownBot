@@ -6,7 +6,7 @@ import express, { Router } from "express";
 
 import type { ArenaService } from "../../features/arena/arena.service.js";
 import { logError } from "../../features/common/logger.js";
-import type { AppDeps } from "../deps.js";
+import type { AppContainer } from "../deps.js";
 
 import { sendApiError } from "./errors.js";
 import { requireTelegramUser } from "./middleware/auth.js";
@@ -20,7 +20,7 @@ import { deriveStreamTicketKey } from "./streamTicket.js";
 export const DEFAULT_WEB_ROOT = path.resolve(process.cwd(), "dist", "web");
 
 export interface WebAppOptions {
-  deps: AppDeps;
+  deps: AppContainer;
   botToken: string;
   botUsername?: string | undefined;
   maxAgeSeconds?: number | undefined;
@@ -70,7 +70,8 @@ export function createWebApp(options: WebAppOptions): Router {
     createWebRateLimiter({
       windowMs: apiWindowMs,
       max: apiMax * 2,
-      onLimit: (key, req) => options.deps.roomAudit.recordRateLimitHit(key, req.originalUrl),
+      onLimit: (key, req) =>
+        options.deps.services.roomAudit.recordRateLimitHit(key, req.originalUrl),
     }),
   );
 
@@ -100,7 +101,7 @@ export function createWebApp(options: WebAppOptions): Router {
     "/api",
     requireTelegramUser({
       botToken: options.botToken,
-      userDataSource: options.deps.userDataSource,
+      userDataSource: options.deps.data.user,
       maxAgeSeconds: options.maxAgeSeconds,
     }),
   );
@@ -110,21 +111,22 @@ export function createWebApp(options: WebAppOptions): Router {
     createWebRateLimiter({
       windowMs: apiWindowMs,
       max: apiMax,
-      onLimit: (key, req) => options.deps.roomAudit.recordRateLimitHit(key, req.originalUrl),
+      onLimit: (key, req) =>
+        options.deps.services.roomAudit.recordRateLimitHit(key, req.originalUrl),
     }),
   );
 
   router.use(
     "/api/admin",
     createAdminRouter({
-      userDataSource: options.deps.userDataSource,
-      pokemonDataSource: options.deps.pokemonDataSource,
-      groupChatDataSource: options.deps.groupChatDataSource,
-      metrics: options.deps.metrics,
-      roomAudit: options.deps.roomAudit,
+      userDataSource: options.deps.data.user,
+      pokemonDataSource: options.deps.data.pokemon,
+      groupChatDataSource: options.deps.data.groupChat,
+      metrics: options.deps.services.metrics,
+      roomAudit: options.deps.services.roomAudit,
       arena: options.arena,
-      tournamentService: options.deps.tournamentService,
-      generateAllowedUsername: options.deps.generateAllowedUsername,
+      tournamentService: options.deps.services.tournament,
+      generateAllowedUsername: options.deps.config.generateAllowedUsername,
     }),
   );
 
@@ -132,14 +134,18 @@ export function createWebApp(options: WebAppOptions): Router {
     "/api",
     createMeRouter({
       botUsername: options.botUsername,
-      battleMatchDataSource: options.deps.battleMatchDataSource,
-      teamPresetDataSource: options.deps.teamPresetDataSource,
+      battleMatchDataSource: options.deps.data.battleMatch,
+      teamPresetDataSource: options.deps.data.teamPreset,
     }),
   );
 
   router.use(
     "/api/battles",
-    createBattlesRouter({ arena: options.arena, ticketKey, roomAudit: options.deps.roomAudit }),
+    createBattlesRouter({
+      arena: options.arena,
+      ticketKey,
+      roomAudit: options.deps.services.roomAudit,
+    }),
   );
 
   router.use("/api", (_req, res) => {

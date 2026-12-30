@@ -5,6 +5,7 @@ import {
   type BattleService,
   createBattleService,
 } from "../../src/features/battle/battle.service.js";
+import { createAppContainer } from "../../src/presentation/deps.js";
 import { MainBot } from "../../src/presentation/mainbot.js";
 import type { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
 import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
@@ -221,6 +222,28 @@ export async function createTestBot(options?: {
     supports_join_request_queries: false,
   } as UserFromGetMe;
 
+  const deps = createAppContainer({
+    data: {
+      user: userDataSource,
+      pokemon: pokemonDataSource,
+      groupChat: groupChatDataSource,
+      battleMatch: battleMatchDataSource,
+      teamPreset: teamPresetDataSource,
+    },
+    services: {
+      pokeApi: mockPokeApi,
+      rateLimiter,
+      battle: battleService,
+      groupEncounter: options?.groupEncounterService,
+      arena: options?.arena,
+    },
+    config: {
+      webAppUrl: options?.webAppUrl,
+      generateAllowedUsername: options?.generateAllowedUsername,
+      donation: options?.donationConfig,
+    },
+  });
+
   const mainBot = new MainBot("123456:FAKE_TELEGRAM_TOKEN_FOR_TESTS", {
     botConfig: {
       client: {
@@ -228,19 +251,7 @@ export async function createTestBot(options?: {
       },
       botInfo,
     },
-    userDatasource: userDataSource,
-    pokemonDatasource: pokemonDataSource,
-    groupChatDatasource: groupChatDataSource,
-    battleMatchDatasource: battleMatchDataSource,
-    teamPresetDatasource: teamPresetDataSource,
-    pokeApi: mockPokeApi,
-    rateLimiter,
-    battleService,
-    groupEncounterService: options?.groupEncounterService,
-    arena: options?.arena,
-    webAppUrl: options?.webAppUrl,
-    generateAllowedUsername: options?.generateAllowedUsername,
-    donationConfig: options?.donationConfig,
+    deps,
   });
 
   await mainBot.registerControllers();

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import type { AppContext } from "../../../src/presentation/data/types.js";
-import { createAppDeps } from "../../../src/presentation/deps.js";
+import { createAppContainer } from "../../../src/presentation/deps.js";
 import { type AppServer, createServer } from "../../../src/presentation/server.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
@@ -47,7 +47,9 @@ function signInitData(fields: InitDataFields = {}, token: string = BOT_TOKEN): s
 function buildDeps() {
   const userDataSource = new InMemoryUserDataSource();
   const pokemonDataSource = new InMemoryPokemonDataSource(userDataSource);
-  const deps = createAppDeps({ userDataSource, pokemonDataSource });
+  const deps = createAppContainer({
+    data: { user: userDataSource, pokemon: pokemonDataSource },
+  });
   const arena = createTestArena();
   return { deps, userDataSource, arena };
 }

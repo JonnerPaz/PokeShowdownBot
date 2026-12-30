@@ -9,7 +9,7 @@ import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
-import { createAppDeps } from "../../../src/presentation/deps.js";
+import { createAppContainer } from "../../../src/presentation/deps.js";
 import { RoomAuditService } from "../../../src/presentation/services/roomAudit.service.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
 import { createTestArena } from "../../harness/arena.js";
@@ -114,14 +114,20 @@ describe("Web API Rate Limit & Admin Panel", () => {
     await groupChatDataSource.upsertGroup(BigInt(-100555), { title: "Pallet Group" });
 
     const arena = createTestArena({ battleMatchDataSource });
-    const deps = createAppDeps({
-      userDataSource,
-      pokemonDataSource,
-      groupChatDataSource,
-      battleMatchDataSource,
-      roomAudit,
-      arena,
-      generateAllowedUsername: "admin_oak",
+    const deps = createAppContainer({
+      data: {
+        user: userDataSource,
+        pokemon: pokemonDataSource,
+        groupChat: groupChatDataSource,
+        battleMatch: battleMatchDataSource,
+      },
+      services: {
+        roomAudit,
+        arena,
+      },
+      config: {
+        generateAllowedUsername: "admin_oak",
+      },
     });
 
     const app = express();

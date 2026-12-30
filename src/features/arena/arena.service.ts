@@ -1,28 +1,13 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import {
-  getActivePokemon,
-  getAvailableSwitchIndices,
-  getDefaultAction,
-  initBattle,
-  resolveForcedSwitches,
-  resolveRound,
-} from "../../domain/battle/battleEngine.js";
+import { getActivePokemon } from "../../domain/battle/battleEngine.js";
 import type { BallRewardDelta } from "../../domain/battle/battleRewards.js";
 import {
   buildCpuTeam,
   CPU_TRAINER_TELEGRAM_ID,
   CPU_TRAINER_USERNAME,
-  chooseCpuAction,
 } from "../../domain/battle/cpu.js";
-import type {
-  BattleAction,
-  BattleEvent,
-  BattleFormat,
-  BattlePokemonStats,
-  RoundResolution,
-  TrainerBattleProfile,
-} from "../../domain/battle/types.js";
+import type { BattleEvent, BattleFormat, BattlePokemonStats } from "../../domain/battle/types.js";
 import type { BattleMatchDataSource } from "../../domain/datasource/index.js";
 import type { PokemonEntity, UserEntity } from "../../domain/entities/index.js";
 
@@ -30,13 +15,18 @@ import { QuickMatchQueue } from "./arena.matchmaking.js";
 import { ArenaSettlementService } from "./arena.settlement.js";
 import { ArenaRoomStore } from "./arena.store.js";
 import {
+  type ArenaLogMeta,
+  type ArenaTurnLoop,
+  createArenaTurnLoop,
+  trainerProfileOf,
+} from "./arena.turnLoop.js";
+import {
   ArenaError,
   type ArenaEvent,
   type ArenaFinishReason,
   type ArenaListener,
   type ArenaLockedTeam,
   type ArenaLogAction,
-  type ArenaLogEventKey,
   type ArenaParticipant,
   type ArenaRoom,
   type ArenaRoomMode,
@@ -69,18 +59,6 @@ export function isBattleFormat(value: unknown): value is BattleFormat {
 
 export function maxTeamSizeForFormat(format: BattleFormat): number {
   return format === "6v6" ? 6 : 3;
-}
-
-function isBattleAction(value: unknown): value is BattleAction {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  if (candidate.type === "move") {
-    return typeof candidate.moveIndex === "number" && Number.isInteger(candidate.moveIndex);
-  }
-  if (candidate.type === "switch") {
-    return typeof candidate.targetIndex === "number" && Number.isInteger(candidate.targetIndex);
-  }
-  return false;
 }
 
 export interface ArenaBattlePort {
@@ -122,6 +100,7 @@ export class ArenaService {
   private readonly listeners = new Map<string, Set<ArenaListener>>();
   private readonly quickMatch: QuickMatchQueue;
   private readonly settlement: ArenaSettlementService;
+  private readonly turnLoop: ArenaTurnLoop;
   private readonly spectatorReactionCooldowns = new Map<string, number>();
   private readonly battleService: ArenaBattlePort;
   private readonly rng: () => number;
@@ -162,7 +141,7 @@ export class ArenaService {
     const room = this.store.get(code);
     if (!room) return null;
 
-    this.clearTurnTimer(room);
+    this.turnLoop.clearTurnTimer(room);
     for (const participant of room.participants) {
       this.store.release(participant.telegramId, room.code);
     }
@@ -190,6 +169,26 @@ export class ArenaService {
       battleMatchDataSource: options.battleMatchDataSource,
       now: this.now,
       logger: this.logger,
+    });
+    this.turnLoop = createArenaTurnLoop({
+      rng: this.rng,
+      now: this.now,
+      turnTimeoutMs: this.turnTimeoutMs,
+      maxTurns: ARENA_MAX_TURNS,
+      logger: this.logger,
+      getRoom: (code) => this.store.get(code),
+      touch: (room) => this.touch(room),
+      appendLog: (room, action, telegramId, message, meta) =>
+        this.appendLog(room, action, telegramId, message, meta),
+      emit: (event) => this.emit(event),
+      onBattleStarted: (room) => {
+        if (!this.onBattleStarted) return;
+        Promise.resolve(this.onBattleStarted(room)).catch((error: unknown) => {
+          this.logger.error("arena onBattleStarted callback failed", { error, code: room.code });
+        });
+      },
+      finishBattle: (room, reason, winnerTelegramId, ranked) =>
+        this.finishBattle(room, reason, winnerTelegramId, ranked),
     });
 
     const sweepIntervalMs = options.sweepIntervalMs ?? ARENA_SWEEP_INTERVAL_MS;
@@ -435,7 +434,7 @@ export class ArenaService {
       room.participants.length === 2 &&
       room.participants.every((candidate) => candidate.team !== null && candidate.team.length > 0)
     ) {
-      this.beginBattle(room);
+      this.turnLoop.beginBattle(room);
     }
 
     this.emit({ type: "room", room });
@@ -524,7 +523,7 @@ export class ArenaService {
       room.participants.length === 2 &&
       room.participants.every((candidate) => candidate.team !== null && candidate.team.length > 0)
     ) {
-      this.beginBattle(room);
+      this.turnLoop.beginBattle(room);
     }
     this.emit({ type: "room", room });
     return room;
@@ -620,48 +619,8 @@ export class ArenaService {
   }
 
   // ---------------------------------------------------------------------------
-  // Battle (simultaneous singles rounds + forced switches)
+  // Battle (simultaneous singles rounds + forced switches delegated to turnLoop)
   // ---------------------------------------------------------------------------
-
-  private beginBattle(room: ArenaRoom): void {
-    const [first, second] = room.participants;
-    if (!first || !second) return;
-
-    room.state = initBattle(
-      room.code,
-      this.toBattleProfile(first),
-      this.toBattleProfile(second),
-      room.format,
-      this.rng,
-    );
-    room.status = "battle";
-    room.pendingActions.clear();
-
-    const leadA = getActivePokemon(room.state.trainerA);
-    const leadB = getActivePokemon(room.state.trainerB);
-    this.appendLog(
-      room,
-      "system",
-      null,
-      `Battle started (${room.format}): ${first.username} (${leadA.name}) vs ${second.username} (${leadB.name}).`,
-      {
-        eventKey: "battle_started",
-        params: {
-          format: room.format,
-          trainerA: first.username,
-          pokemonA: leadA.name,
-          trainerB: second.username,
-          pokemonB: leadB.name,
-        },
-      },
-    );
-    this.armTurnTimer(room);
-    if (this.onBattleStarted) {
-      Promise.resolve(this.onBattleStarted(room)).catch((error: unknown) => {
-        this.logger.error("arena onBattleStarted callback failed", { error, code: room.code });
-      });
-    }
-  }
 
   public async submitAction(
     code: string,
@@ -670,160 +629,7 @@ export class ArenaService {
   ): Promise<{ room: ArenaRoom; resolved: boolean; events: BattleEvent[] }> {
     const room = this.findRoom(code);
     const participant = this.requireParticipant(room, this.requireTelegramId(user));
-
-    if (room.status !== "battle" || !room.state) {
-      throw new ArenaError("invalid_state", 409, "This room is not in battle");
-    }
-    if (!isBattleAction(rawAction)) {
-      throw new ArenaError(
-        "invalid_action",
-        400,
-        "Action must be { type: 'move', moveIndex } or { type: 'switch', targetIndex }",
-      );
-    }
-
-    const state = room.state;
-    const trainer = this.trainerProfileOf(state, participant.telegramId);
-    if (!trainer) {
-      throw new ArenaError("not_participant", 403, "You are not part of this battle");
-    }
-
-    const isForcedSwitchPhase = state.pendingSwitches.length > 0;
-
-    if (isForcedSwitchPhase) {
-      const mustSwitch = state.pendingSwitches.some((id) => Number(id) === participant.telegramId);
-      if (!mustSwitch) {
-        throw new ArenaError("not_your_turn", 403, "Waiting for your rival to send out a Pokemon");
-      }
-      if (rawAction.type !== "switch") {
-        throw new ArenaError("invalid_switch", 400, "You must switch to a healthy Pokemon");
-      }
-      const validIndices = getAvailableSwitchIndices(trainer);
-      if (!validIndices.includes(rawAction.targetIndex)) {
-        throw new ArenaError("invalid_switch", 400, "Selected Pokemon cannot be switched in");
-      }
-    } else {
-      this.validateRoundAction(trainer, rawAction);
-    }
-
-    if (room.pendingActions.has(participant.telegramId)) {
-      throw new ArenaError(
-        "already_submitted",
-        409,
-        "You already locked in your action this round",
-      );
-    }
-
-    participant.consecutiveMisses = 0;
-    room.pendingActions.set(participant.telegramId, rawAction);
-
-    // In CPU practice mode, immediately compute the AI's action for this phase.
-    if (room.mode === "cpu" && !room.pendingActions.has(CPU_TRAINER_TELEGRAM_ID)) {
-      const cpuMustAct =
-        !isForcedSwitchPhase ||
-        state.pendingSwitches.some((id) => Number(id) === CPU_TRAINER_TELEGRAM_ID);
-      if (cpuMustAct) {
-        room.pendingActions.set(
-          CPU_TRAINER_TELEGRAM_ID,
-          chooseCpuAction(state, CPU_TRAINER_TELEGRAM_ID, this.rng),
-        );
-      }
-    }
-
-    const requiredIds = isForcedSwitchPhase
-      ? state.pendingSwitches.map(Number)
-      : room.participants.map((p) => p.telegramId);
-
-    const allReady = requiredIds.every((id) => room.pendingActions.has(id));
-    if (!allReady) {
-      this.touch(room);
-      this.emit({ type: "room", room });
-      return { room, resolved: false, events: [] };
-    }
-
-    const events = await this.resolvePendingPhase(room, isForcedSwitchPhase);
-    const cpuSwitchEvents = await this.resolveCpuForcedSwitches(room);
-    events.push(...cpuSwitchEvents);
-
-    return { room, resolved: true, events };
-  }
-
-  /**
-   * Loops until the CPU has no pending forced switch (e.g. if a switch-in
-   * faints immediately to Stealth Rock/Spikes), preventing 90s soft-locks.
-   */
-  private async resolveCpuForcedSwitches(room: ArenaRoom): Promise<BattleEvent[]> {
-    const switchEvents: BattleEvent[] = [];
-    while (
-      room.mode === "cpu" &&
-      room.status === "battle" &&
-      room.state &&
-      room.state.pendingSwitches.length === 1 &&
-      Number(room.state.pendingSwitches[0]) === CPU_TRAINER_TELEGRAM_ID
-    ) {
-      room.pendingActions.set(
-        CPU_TRAINER_TELEGRAM_ID,
-        chooseCpuAction(room.state, CPU_TRAINER_TELEGRAM_ID, this.rng),
-      );
-      const nextEvents = await this.resolvePendingPhase(room, true);
-      switchEvents.push(...nextEvents);
-    }
-    return switchEvents;
-  }
-
-  private validateRoundAction(trainer: TrainerBattleProfile, action: BattleAction): void {
-    if (action.type === "switch") {
-      const validIndices = getAvailableSwitchIndices(trainer);
-      if (!validIndices.includes(action.targetIndex)) {
-        throw new ArenaError("invalid_switch", 400, "Selected Pokemon cannot be switched in");
-      }
-      return;
-    }
-
-    const active = getActivePokemon(trainer);
-    if (action.moveIndex < 0 || action.moveIndex >= active.moves.length) {
-      throw new ArenaError("invalid_action", 400, "Invalid move index");
-    }
-  }
-
-  private async resolvePendingPhase(
-    room: ArenaRoom,
-    isForcedSwitchPhase: boolean,
-  ): Promise<BattleEvent[]> {
-    const state = room.state!;
-    let resolution: RoundResolution;
-
-    if (isForcedSwitchPhase) {
-      const switches = state.pendingSwitches.map((id) => {
-        const action = room.pendingActions.get(Number(id));
-        if (action?.type !== "switch") {
-          throw new ArenaError("invalid_switch", 400, "Missing switch target");
-        }
-        return { trainerId: id, targetIndex: action.targetIndex };
-      });
-      resolution = resolveForcedSwitches(state, switches, this.rng);
-    } else {
-      const idA = Number(state.trainerA.telegramId ?? state.trainerA.id);
-      const idB = Number(state.trainerB.telegramId ?? state.trainerB.id);
-      const actionA = room.pendingActions.get(idA)!;
-      const actionB = room.pendingActions.get(idB)!;
-      resolution = resolveRound(state, actionA, actionB, this.rng);
-    }
-
-    room.pendingActions.clear();
-    room.state = resolution.state;
-    this.clearTurnTimer(room);
-    room.turnDeadline = null;
-    this.touch(room);
-
-    const logKind: ArenaLogAction = isForcedSwitchPhase ? "switch" : "round";
-    resolution.logMessages.forEach((msg, index) => {
-      const ev = resolution.events[index];
-      this.appendLog(room, logKind, null, msg, ev ? { event: ev } : undefined);
-    });
-
-    await this.afterPhase(room, resolution.events);
-    return resolution.events;
+    return this.turnLoop.submitAction(room, participant, rawAction);
   }
 
   private async forfeit(room: ArenaRoom, participant: ArenaParticipant): Promise<ArenaRoom> {
@@ -926,7 +732,7 @@ export class ArenaService {
       this.sweepTimer = null;
     }
     for (const room of this.store.values()) {
-      this.clearTurnTimer(room);
+      this.turnLoop.clearTurnTimer(room);
     }
     this.listeners.clear();
     this.quickMatch.clear();
@@ -936,126 +742,8 @@ export class ArenaService {
   }
 
   // ---------------------------------------------------------------------------
-  // Phase resolution & timeouts
+  // Battle finish & settlement
   // ---------------------------------------------------------------------------
-
-  private async afterPhase(room: ArenaRoom, events: BattleEvent[]): Promise<void> {
-    if (!room.state) return;
-
-    const battleEnded = room.state.isFinished || room.state.turnCount > ARENA_MAX_TURNS;
-    if (!battleEnded) {
-      this.armTurnTimer(room);
-    }
-    this.emit({ type: "turn", room, events });
-
-    if (room.state.isFinished) {
-      const winnerId =
-        room.state.winnerTrainerId !== undefined ? Number(room.state.winnerTrainerId) : null;
-      await this.finishBattle(
-        room,
-        "knockout",
-        winnerId !== null && Number.isFinite(winnerId) ? winnerId : null,
-        winnerId !== null && Number.isFinite(winnerId),
-      );
-      return;
-    }
-
-    if (room.state.turnCount > ARENA_MAX_TURNS) {
-      await this.finishBattle(room, "turn_limit", null, false);
-    }
-  }
-
-  private async handleTurnTimeout(code: string, deadline: number): Promise<void> {
-    const room = this.store.get(code);
-    if (room?.status !== "battle" || !room.state || room.turnDeadline !== deadline) return;
-
-    const state = room.state;
-    const isForcedSwitchPhase = state.pendingSwitches.length > 0;
-    const requiredIds = isForcedSwitchPhase
-      ? state.pendingSwitches.map(Number)
-      : room.participants.map((p) => p.telegramId);
-
-    const missingParticipants = requiredIds
-      .filter((id) => !room.pendingActions.has(id))
-      .map((id) => room.participants.find((p) => p.telegramId === id))
-      .filter((p): p is ArenaParticipant => p !== undefined);
-
-    // Never penalize the CPU trainer for timeouts; its action is computed lazily.
-    const humanMissing = missingParticipants.filter(
-      (p) => p.telegramId !== CPU_TRAINER_TELEGRAM_ID,
-    );
-    for (const missing of humanMissing) {
-      missing.consecutiveMisses += 1;
-    }
-    room.updatedAt = this.now();
-
-    const abandoned = humanMissing.filter((p) => p.consecutiveMisses >= 2);
-    if (abandoned.length > 0) {
-      const presentWinner =
-        abandoned.length === 1
-          ? (() => {
-              const opp = this.opponentOf(room, abandoned[0]!.telegramId);
-              return opp && opp.consecutiveMisses === 0 ? opp : null;
-            })()
-          : null;
-
-      this.touch(room);
-      this.appendLog(
-        room,
-        "system",
-        null,
-        presentWinner
-          ? `${abandoned[0]!.username} missed two turns in a row. ${presentWinner.username} wins by abandonment.`
-          : `Both trainers timed out. No contest.`,
-        presentWinner
-          ? {
-              eventKey: "abandoned_win",
-              params: { loser: abandoned[0]!.username, winner: presentWinner.username },
-            }
-          : { eventKey: "abandoned_draw" },
-      );
-      await this.finishBattle(
-        room,
-        "abandoned",
-        presentWinner?.telegramId ?? null,
-        presentWinner !== null,
-      );
-      return;
-    }
-
-    // Fill actions for timed-out human(s) and compute the CPU's action if needed.
-    for (const missing of missingParticipants) {
-      if (missing.telegramId === CPU_TRAINER_TELEGRAM_ID) {
-        room.pendingActions.set(
-          CPU_TRAINER_TELEGRAM_ID,
-          chooseCpuAction(state, CPU_TRAINER_TELEGRAM_ID, this.rng),
-        );
-        continue;
-      }
-
-      const trainer = this.trainerProfileOf(state, missing.telegramId);
-      if (!trainer) continue;
-
-      if (isForcedSwitchPhase) {
-        const nextIdx = getAvailableSwitchIndices(trainer)[0];
-        if (nextIdx !== undefined) {
-          room.pendingActions.set(missing.telegramId, { type: "switch", targetIndex: nextIdx });
-        }
-      } else {
-        room.pendingActions.set(missing.telegramId, getDefaultAction(trainer));
-      }
-      this.appendLog(
-        room,
-        "timeout",
-        missing.telegramId,
-        `${missing.username} timed out and acted automatically.`,
-        { eventKey: "timeout_auto", params: { trainer: missing.username } },
-      );
-    }
-
-    await this.resolvePendingPhase(room, isForcedSwitchPhase);
-    await this.resolveCpuForcedSwitches(room);
-  }
 
   private async finishBattle(
     room: ArenaRoom,
@@ -1082,9 +770,7 @@ export class ArenaService {
     let mvpPokemonName: string | undefined;
 
     if (shouldRank && winner && loser) {
-      const winningTrainer = room.state
-        ? this.trainerProfileOf(room.state, winner.telegramId)
-        : null;
+      const winningTrainer = room.state ? trainerProfileOf(room.state, winner.telegramId) : null;
       const activePokemon = winningTrainer ? getActivePokemon(winningTrainer) : null;
       const activePokemonId = activePokemon?.id ?? winner.pokemonIds[0];
 
@@ -1133,7 +819,7 @@ export class ArenaService {
     reason: ArenaFinishReason,
     winnerTelegramId: number | null,
   ): void {
-    this.clearTurnTimer(room);
+    this.turnLoop.clearTurnTimer(room);
     room.pendingActions.clear();
     room.status = "finished";
     room.finishReason = reason;
@@ -1153,30 +839,8 @@ export class ArenaService {
   }
 
   // ---------------------------------------------------------------------------
-  // Timers and cleanup
+  // Sweeper
   // ---------------------------------------------------------------------------
-
-  private armTurnTimer(room: ArenaRoom): void {
-    this.clearTurnTimer(room);
-    const deadline = this.now() + this.turnTimeoutMs;
-    room.turnDeadline = deadline;
-
-    const timer = setTimeout(() => {
-      void this.handleTurnTimeout(room.code, deadline).catch((error: unknown) => {
-        this.logger.error("arena turn timeout failed", { error, code: room.code });
-      });
-    }, this.turnTimeoutMs);
-
-    timer.unref?.();
-    room.turnTimer = timer;
-  }
-
-  private clearTurnTimer(room: ArenaRoom): void {
-    if (room.turnTimer) {
-      clearTimeout(room.turnTimer);
-      room.turnTimer = null;
-    }
-  }
 
   private sweep(): void {
     const now = this.now();
@@ -1238,19 +902,6 @@ export class ArenaService {
     return room.participants.find((entry) => entry.telegramId !== telegramId) ?? null;
   }
 
-  private trainerProfileOf(
-    state: NonNullable<ArenaRoom["state"]>,
-    telegramId: number,
-  ): TrainerBattleProfile | null {
-    if (Number(state.trainerA.telegramId ?? state.trainerA.id) === telegramId) {
-      return state.trainerA;
-    }
-    if (Number(state.trainerB.telegramId ?? state.trainerB.id) === telegramId) {
-      return state.trainerB;
-    }
-    return null;
-  }
-
   private toParticipant(user: UserEntity, now: number): ArenaParticipant {
     return {
       telegramId: this.requireTelegramId(user),
@@ -1260,19 +911,6 @@ export class ArenaService {
       pokemonIds: [],
       team: null,
       consecutiveMisses: 0,
-    };
-  }
-
-  private toBattleProfile(participant: ArenaParticipant): TrainerBattleProfile {
-    if (!participant.team || participant.team.length === 0) {
-      throw new ArenaError("not_ready", 409, "Trainer has no battle team");
-    }
-    return {
-      id: participant.telegramId,
-      telegramId: participant.telegramId,
-      name: participant.username,
-      team: participant.team.map((mon) => ({ ...mon })),
-      activeIndex: 0,
     };
   }
 
@@ -1297,11 +935,7 @@ export class ArenaService {
     action: ArenaLogAction,
     telegramId: number | null,
     message: string,
-    meta?: {
-      event?: BattleEvent | undefined;
-      eventKey?: ArenaLogEventKey | undefined;
-      params?: Record<string, string | number> | undefined;
-    },
+    meta?: ArenaLogMeta,
   ): void {
     room.log.push({
       revision: room.revision,

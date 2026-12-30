@@ -15,7 +15,7 @@ import {
   type BallUserField,
   getBallUserField,
 } from "../../domain/items/ballTypes.js";
-import { normalizeTelegramUsername } from "../../features/common/stringHelper.js";
+import { normalizeTelegramUsername } from "../../domain/utils/username.js";
 
 import { hydratePokemonRow, type PrismaPokemonRow } from "./mappers.js";
 

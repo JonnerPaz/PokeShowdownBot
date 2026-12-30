@@ -12,7 +12,7 @@ import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.
 import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { getAdminCommands } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import type { MetricsService } from "../../presentation/services/metrics.service.js";
+import type { MetricsService } from "../../shared/metrics.service.js";
 import type { ArenaService } from "../arena/arena.service.js";
 import {
   displayCommandError,

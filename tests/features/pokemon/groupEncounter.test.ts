@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { GroupEncounterService } from "../../../src/features/pokemon/groupEncounter.service.js";
 import { createGroupCatchKeyboard } from "../../../src/features/pokemon/pokemon.keyboards.js";
-import { MEMORY_PRUNE_INTERVAL } from "../../../src/presentation/services/slidingWindowStore.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../../src/shared/slidingWindowStore.js";
 import { createMockPokemon, createTestBot } from "../../harness/testHarness.js";
 
 describe("GroupEncounterService Unit Tests", () => {

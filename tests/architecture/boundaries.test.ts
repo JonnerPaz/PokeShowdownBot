@@ -166,7 +166,7 @@ describe("Architecture boundaries", () => {
     expect(violations).toEqual([]);
   });
 
-  it("prevents src/features/ from importing Postgres client or datasource implementations directly", () => {
+  it("prevents src/features/ from importing Postgres, datasource impls, or presentation/services/", () => {
     const violations: string[] = [];
 
     for (const [file, imports] of graph) {
@@ -176,9 +176,29 @@ describe("Architecture boundaries", () => {
         if (!target) continue;
         if (
           target.startsWith("data/postgres/") ||
-          target.startsWith("infrastructure/datasource/")
+          target.startsWith("infrastructure/datasource/") ||
+          target.startsWith("presentation/services/")
         ) {
           violations.push(`${file} -> ${target}`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps src/shared/ independent of features/, infrastructure/, presentation/, and data/", () => {
+    const forbiddenPrefixes = ["infrastructure/", "features/", "presentation/", "data/"];
+    const violations: string[] = [];
+
+    for (const [file, imports] of graph) {
+      if (!file.startsWith("shared/")) continue;
+      for (const imp of imports) {
+        if (
+          imp.resolvedRelPath &&
+          forbiddenPrefixes.some((prefix) => imp.resolvedRelPath!.startsWith(prefix))
+        ) {
+          violations.push(`${file} -> ${imp.resolvedRelPath}`);
         }
       }
     }

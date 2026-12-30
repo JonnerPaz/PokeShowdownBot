@@ -8,8 +8,8 @@ import { serializeRoom } from "../../../features/arena/arena.serializer.js";
 import type { ArenaService } from "../../../features/arena/arena.service.js";
 import { isAllowedDeveloperUsername } from "../../../features/common/stringHelper.js";
 import type { TournamentService } from "../../../features/tournament/tournament.service.js";
-import type { MetricsService } from "../../services/metrics.service.js";
-import type { RoomAuditService } from "../../services/roomAudit.service.js";
+import type { MetricsService } from "../../../shared/metrics.service.js";
+import type { RoomAuditService } from "../../../shared/roomAudit.service.js";
 import { sendApiError } from "../errors.js";
 import { asyncRoute, localsOf } from "../http.js";
 

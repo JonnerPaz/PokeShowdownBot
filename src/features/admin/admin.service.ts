@@ -3,7 +3,7 @@ import type { UserDataSource } from "../../domain/datasource/user.datasource.js"
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { BALL_CONFIGS, type BallType } from "../../domain/items/ballTypes.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import type { MetricsSnapshot } from "../../presentation/services/metrics.service.js";
+import type { MetricsSnapshot } from "../../shared/metrics.service.js";
 import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 

@@ -17,8 +17,8 @@ import {
 } from "../../domain/items/ballTypes.js";
 import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import type { AppContext, AppConversation } from "../../presentation/data/types.js";
-import type { MetricsService } from "../../presentation/services/metrics.service.js";
-import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
+import type { MetricsService } from "../../shared/metrics.service.js";
+import type { RateLimiterService } from "../../shared/rateLimiter.service.js";
 import {
   type BotLocale,
   CONVERSATION_TIMEOUT_MS,

@@ -3,10 +3,10 @@ import type { MiddlewareFn } from "grammy";
 import type { UserDataSource } from "../domain/datasource/index.js";
 import { logError, resolveLocale, t } from "../features/common/index.js";
 import type { GroupSettingsService } from "../features/settings/groupSettings.service.js";
+import type { MetricsService } from "../shared/metrics.service.js";
+import type { RateLimiterService } from "../shared/rateLimiter.service.js";
 
 import type { AppContext } from "./data/types.js";
-import type { MetricsService } from "./services/metrics.service.js";
-import type { RateLimiterService } from "./services/rateLimiter.service.js";
 
 const MEMBER_TOUCH_THROTTLE_MS = 5 * 60 * 1000;
 const MAX_MEMBER_TOUCH_ENTRIES = 5_000;

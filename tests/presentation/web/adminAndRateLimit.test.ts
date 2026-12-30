@@ -10,8 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UserEntity } from "../../../src/domain/entities/users.entity.js";
 import { createAppContainer } from "../../../src/presentation/deps.js";
-import { RoomAuditService } from "../../../src/presentation/services/roomAudit.service.js";
 import { createWebApp } from "../../../src/presentation/web/app.js";
+import { RoomAuditService } from "../../../src/shared/roomAudit.service.js";
 import { createTestArena } from "../../harness/arena.js";
 import {
   InMemoryBattleMatchDataSource,

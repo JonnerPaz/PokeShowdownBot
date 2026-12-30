@@ -1,5 +1,4 @@
-import { logWarn } from "../../features/common/logger.js";
-
+import { logWarn } from "./logger.js";
 import { SlidingWindowStore } from "./slidingWindowStore.js";
 
 export type RoomAuditEventType =

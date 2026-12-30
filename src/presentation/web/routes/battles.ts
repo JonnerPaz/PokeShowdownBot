@@ -3,7 +3,7 @@ import { Router } from "express";
 
 import { serializeRoom } from "../../../features/arena/arena.serializer.js";
 import type { ArenaService } from "../../../features/arena/arena.service.js";
-import type { RoomAuditService } from "../../services/roomAudit.service.js";
+import type { RoomAuditService } from "../../../shared/roomAudit.service.js";
 import { sendApiError } from "../errors.js";
 import { bodyOf, localsOf, parseBattleFormatOrReject, asyncRoute as route } from "../http.js";
 import { createWebRateLimiter } from "../middleware/rateLimit.js";

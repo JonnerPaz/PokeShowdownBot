@@ -17,9 +17,9 @@ import {
   createMatchReadyKeyboard,
 } from "../features/tournament/tournament.keyboards.js";
 import type { TournamentService } from "../features/tournament/tournament.service.js";
+import type { MetricsService } from "../shared/metrics.service.js";
 
 import type { AppContext } from "./data/types.js";
-import type { MetricsService } from "./services/metrics.service.js";
 
 /**
  * Connects `ArenaService` lifecycle events to tournament progression, metrics,

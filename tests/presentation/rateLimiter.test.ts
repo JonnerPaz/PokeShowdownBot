@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  RATE_LIMITS,
-  RateLimiterService,
-} from "../../src/presentation/services/rateLimiter.service.js";
-import { MEMORY_PRUNE_INTERVAL } from "../../src/presentation/services/slidingWindowStore.js";
+import { RATE_LIMITS, RateLimiterService } from "../../src/shared/rateLimiter.service.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../src/shared/slidingWindowStore.js";
 import { createTestBot } from "../harness/testHarness.js";
 
 describe("RateLimiterService", () => {

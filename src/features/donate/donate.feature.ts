@@ -4,7 +4,7 @@ import { Composer } from "grammy";
 
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import type { MetricsService } from "../../presentation/services/metrics.service.js";
+import type { MetricsService } from "../../shared/metrics.service.js";
 import { isGroupChat, logInfo, logWarn, registerFeatureCommand } from "../common/index.js";
 
 import {

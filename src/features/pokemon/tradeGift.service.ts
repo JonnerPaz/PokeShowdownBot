@@ -4,7 +4,7 @@ import { InlineKeyboard } from "grammy";
 
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
-import { MEMORY_PRUNE_INTERVAL } from "../../presentation/services/slidingWindowStore.js";
+import { MEMORY_PRUNE_INTERVAL } from "../../shared/slidingWindowStore.js";
 import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 

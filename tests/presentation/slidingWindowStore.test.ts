@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SlidingWindowStore } from "../../src/presentation/services/slidingWindowStore.js";
+import { SlidingWindowStore } from "../../src/shared/slidingWindowStore.js";
 
 describe("SlidingWindowStore", () => {
   it("counts only events inside the sliding window and prunes expired keys", () => {

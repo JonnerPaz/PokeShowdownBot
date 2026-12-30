@@ -8,7 +8,7 @@ import {
 import type { PokeApiService } from "../../src/infrastructure/pokeapi/pokeapi.service.js";
 import { createAppContainer } from "../../src/presentation/deps.js";
 import { MainBot } from "../../src/presentation/mainbot.js";
-import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
+import { RateLimiterService } from "../../src/shared/rateLimiter.service.js";
 
 import {
   InMemoryBattleMatchDataSource,

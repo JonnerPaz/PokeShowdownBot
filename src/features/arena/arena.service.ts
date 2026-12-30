@@ -128,9 +128,21 @@ export class ArenaService {
   private readonly now: () => number;
   private readonly turnTimeoutMs: number;
   private readonly logger: Pick<Console, "error" | "warn">;
-  private readonly onBattleStarted?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
-  private readonly onFinished?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
+  private onBattleStarted?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
+  private onFinished?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
   private sweepTimer: NodeJS.Timeout | null = null;
+
+  /**
+   * Registers lifecycle hooks after construction so the bot/tournament layer
+   * can wire announcements without circular construction-time closures.
+   */
+  public setCallbacks(callbacks: {
+    onBattleStarted?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
+    onFinished?: ((room: ArenaRoom) => Promise<void> | void) | undefined;
+  }): void {
+    this.onBattleStarted = callbacks.onBattleStarted;
+    this.onFinished = callbacks.onFinished;
+  }
 
   public getRoomCount(): number {
     return this.store.size;

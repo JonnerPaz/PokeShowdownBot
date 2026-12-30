@@ -1,6 +1,9 @@
 import type { Bot } from "grammy";
 
+import type { ArenaService } from "../features/arena/arena.service.js";
+import { formatArenaBattleResult } from "../features/battle/battle.feature.js";
 import { t } from "../features/common/i18n.js";
+import type { GroupSettingsService } from "../features/settings/groupSettings.service.js";
 import {
   formatChampionAnnouncement,
   formatMatchFinishedGroup,
@@ -16,6 +19,50 @@ import {
 import type { TournamentService } from "../features/tournament/tournament.service.js";
 
 import type { AppContext } from "./data/types.js";
+import type { MetricsService } from "./services/metrics.service.js";
+
+/**
+ * Connects `ArenaService` lifecycle events to tournament progression, metrics,
+ * and optional group-chat battle result announcements.
+ */
+export function wireArenaCallbacks(
+  bot: Bot<AppContext>,
+  arena: ArenaService,
+  deps: {
+    tournament: TournamentService | null;
+    metrics: MetricsService;
+    groupSettings: GroupSettingsService;
+  },
+): void {
+  arena.setCallbacks({
+    onBattleStarted: (room) => {
+      if (room.tournamentId) {
+        deps.tournament?.handleArenaBattleStarted(room);
+      }
+    },
+    onFinished: async (room) => {
+      deps.metrics.recordEvent("battle.finished");
+      if (room.tournamentId) {
+        await deps.tournament?.handleArenaRoomFinished(room);
+        return;
+      }
+      if (room.chatId === null) return;
+      const groupSettings = await deps.groupSettings
+        .getSettings(BigInt(room.chatId))
+        .catch(() => null);
+      if (groupSettings && !groupSettings.announceBattleResults) {
+        return;
+      }
+      const resultLocale =
+        groupSettings?.language === "es" || groupSettings?.language === "en"
+          ? groupSettings.language
+          : (room.locale ?? "en");
+      const text = formatArenaBattleResult(room, resultLocale);
+      if (!text) return;
+      await bot.api.sendMessage(room.chatId, text, { parse_mode: "HTML" });
+    },
+  });
+}
 
 /**
  * Connects `TournamentService` lifecycle events to Telegram group/DM

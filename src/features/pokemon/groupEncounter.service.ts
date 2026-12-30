@@ -7,9 +7,9 @@ import type { PokemonDataSource } from "../../domain/datasource/pokemon.datasour
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import { BALL_CONFIGS, type BallType } from "../../domain/items/ballTypes.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 import { MEMORY_PRUNE_INTERVAL } from "../../presentation/services/slidingWindowStore.js";
 import { type BotLocale, resolveLocale, t } from "../common/i18n.js";

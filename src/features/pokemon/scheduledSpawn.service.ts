@@ -7,7 +7,7 @@ import {
   GROUP_SCHEDULED_MAX_MISSED,
   MIN_GROUP_SPAWN_INTERVAL_HOURS,
 } from "../../domain/entities/groupSettings.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { logWarn } from "../common/logger.js";
 
 import type { GroupEncounterService } from "./groupEncounter.service.js";

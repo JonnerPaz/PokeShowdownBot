@@ -12,8 +12,8 @@ import {
   rollCatchAttempt,
   rollFlee,
 } from "../../domain/items/ballTypes.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import type { RateLimiterService } from "../../presentation/services/rateLimiter.service.js";
 
 export async function evolvePokemonOperation(

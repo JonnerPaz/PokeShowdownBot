@@ -9,10 +9,10 @@ import type {
 } from "../../domain/datasource/index.js";
 import type { PokemonEntity } from "../../domain/entities/index.js";
 import { PokemonStorageFullError } from "../../domain/errors/storageLimit.error.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { getAdminCommands } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
 import type { MetricsService } from "../../presentation/services/metrics.service.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import type { ArenaService } from "../arena/arena.service.js";
 import {
   displayCommandError,

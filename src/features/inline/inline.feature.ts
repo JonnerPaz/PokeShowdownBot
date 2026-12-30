@@ -2,8 +2,8 @@ import { Composer, InlineQueryResultBuilder } from "grammy";
 
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import { getPokemonFrontSprite, getPokemonLevel } from "../../domain/pokemon/helpers.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { escapeHtml, resolveLocale, t } from "../common/index.js";
 
 import {

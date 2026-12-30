@@ -2,7 +2,7 @@ import { EVOLVE_CAP } from "../../domain/data/constants.js";
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { getPokemonFrontSprite, getPokemonLevel } from "../../domain/pokemon/helpers.js";
-import type { BasePokemonStats } from "../../presentation/services/pokeapi.service.js";
+import type { BasePokemonStats } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { type BotLocale, t } from "../common/i18n.js";
 import {
   formatTypeBadges,

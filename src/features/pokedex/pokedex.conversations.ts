@@ -1,6 +1,6 @@
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import type { AppContext, AppConversation } from "../../presentation/data/types.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
 import { formatTypeBadges, renderStat } from "../common/pokemonFormat.js";

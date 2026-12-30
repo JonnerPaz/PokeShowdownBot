@@ -19,9 +19,9 @@ import {
   teamPresetDataSource,
   userDataSource,
 } from "../infrastructure/datasource/index.js";
+import { PokeApiService } from "../infrastructure/pokeapi/pokeapi.service.js";
 
 import { MetricsService } from "./services/metrics.service.js";
-import { PokeApiService } from "./services/pokeapi.service.js";
 import { RateLimiterService } from "./services/rateLimiter.service.js";
 import { RoomAuditService } from "./services/roomAudit.service.js";
 

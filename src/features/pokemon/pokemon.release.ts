@@ -1,5 +1,5 @@
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
-import type { PokemonReleaseMetadata } from "../../presentation/services/pokeapi.service.js";
+import type { PokemonReleaseMetadata } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { type BotLocale, t } from "../common/i18n.js";
 import { escapeHtml } from "../common/stringHelper.js";
 

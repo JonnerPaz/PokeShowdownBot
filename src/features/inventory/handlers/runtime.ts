@@ -1,8 +1,8 @@
 import type { CommandGroup } from "@grammyjs/commands";
 
 import type { PokemonDataSource, UserDataSource } from "../../../domain/datasource/index.js";
+import type { PokeApiService } from "../../../infrastructure/pokeapi/pokeapi.service.js";
 import type { AppContext } from "../../../presentation/data/types.js";
-import type { PokeApiService } from "../../../presentation/services/pokeapi.service.js";
 import { MenuAutoDeleteManager } from "../../common/index.js";
 import type { GroupEncounterService } from "../../pokemon/groupEncounter.service.js";
 import { SHOP_MENU_TIMEOUT_MS } from "../shop.config.js";

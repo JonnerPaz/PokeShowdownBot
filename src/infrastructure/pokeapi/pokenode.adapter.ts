@@ -7,7 +7,7 @@ import {
   PokenodeError,
 } from "pokenode-ts";
 
-import { logWarn } from "../../features/common/logger.js";
+import { logWarn } from "../../shared/logger.js";
 
 /**
  * Minimal, SDK-agnostic PokéAPI payload contracts consumed by `PokeApiService`.

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { PokemonEntity } from "../../src/domain/entities/pokemon.entity.js";
-import { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
+import { PokeApiService } from "../../src/infrastructure/pokeapi/pokeapi.service.js";
 import {
   type PokeApiClientPort,
   PokenodeClientAdapter,
   type RawPokemonData,
   type RawPokemonSpeciesData,
-} from "../../src/presentation/services/pokenode.adapter.js";
+} from "../../src/infrastructure/pokeapi/pokenode.adapter.js";
 
 class MockNotFoundError extends Error {
   public readonly status = 404;

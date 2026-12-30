@@ -3,9 +3,9 @@ import { createConversation } from "@grammyjs/conversations";
 import { Composer } from "grammy";
 
 import type { UserDataSource } from "../../domain/datasource/index.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { getAllCommands } from "../../presentation/controllers/commands.js";
 import type { AppContext } from "../../presentation/data/types.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import {
   isGroupChat,
   registerFeatureCommand,

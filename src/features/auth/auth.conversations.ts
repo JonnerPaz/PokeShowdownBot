@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import type { UserDataSource } from "../../domain/datasource/user.datasource.js";
 import { UserEntity } from "../../domain/entities/users.entity.js";
+import type { PokeApiService } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import type { AppContext, AppConversation } from "../../presentation/data/types.js";
-import type { PokeApiService } from "../../presentation/services/pokeapi.service.js";
 import { CONVERSATION_TIMEOUT_MS } from "../common/commandHelper.js";
 import { resolveLocale, t } from "../common/i18n.js";
 

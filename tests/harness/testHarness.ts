@@ -5,9 +5,9 @@ import {
   type BattleService,
   createBattleService,
 } from "../../src/features/battle/battle.service.js";
+import type { PokeApiService } from "../../src/infrastructure/pokeapi/pokeapi.service.js";
 import { createAppContainer } from "../../src/presentation/deps.js";
 import { MainBot } from "../../src/presentation/mainbot.js";
-import type { PokeApiService } from "../../src/presentation/services/pokeapi.service.js";
 import { RateLimiterService } from "../../src/presentation/services/rateLimiter.service.js";
 
 import {

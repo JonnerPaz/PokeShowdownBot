@@ -1,7 +1,7 @@
 import type { PokemonEntity } from "../../domain/entities/pokemon.entity.js";
 import type { UserEntity } from "../../domain/entities/users.entity.js";
 import { getPokemonLevel } from "../../domain/pokemon/helpers.js";
-import type { PokedexEntryData } from "../../presentation/services/pokeapi.service.js";
+import type { PokedexEntryData } from "../../infrastructure/pokeapi/pokeapi.service.js";
 import { type BotLocale, escapeHtml, getPokemonTypeDisplay, t } from "../common/index.js";
 
 export function formatInlinePokedexCard(entry: PokedexEntryData, locale: BotLocale = "en"): string {

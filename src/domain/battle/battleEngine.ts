@@ -1,6 +1,7 @@
 import {
   checkContactAbility,
   checkDefenseAbility,
+  type DefenseAbilityCheck,
   getAttackAbilityMultiplier,
   hasSturdySurvival,
 } from "./abilities.js";
@@ -13,6 +14,7 @@ import type {
   BattleAction,
   BattleEvent,
   BattleFormat,
+  BattleMove,
   BattlePokemonStats,
   BattleState,
   RoundResolution,
@@ -494,18 +496,17 @@ function performSwitch(
   }
 }
 
-function performMove(
+/**
+ * Stage 1 of `performMove`: checks flinch, sleep/freeze/paralysis, and confusion.
+ * Returns `false` if the attacker's turn ends before using its move.
+ */
+function canAttackerExecuteMove(
   actorTrainer: TrainerBattleProfile,
-  defenderTrainer: TrainerBattleProfile,
-  moveIndex: number,
-  field: engineHelpers.MutableBattleField,
+  attacker: BattlePokemonStats,
   rng: () => number,
   events: BattleEvent[],
-): void {
-  const attacker = getActivePokemon(actorTrainer);
-  const defender = getActivePokemon(defenderTrainer);
-
-  // 0. Flinch check (blocks slower Pokemon after a flinching hit earlier this turn).
+): boolean {
+  // Flinch check (blocks slower Pokemon after a flinching hit earlier this turn).
   if (attacker.flinched) {
     attacker.flinched = false;
     attacker.protectStreak = 0;
@@ -514,10 +515,10 @@ function performMove(
       trainerId: actorTrainer.id,
       pokemonName: attacker.name,
     });
-    return;
+    return false;
   }
 
-  // 1. Pre-action status checks (sleep, freeze, paralysis).
+  // Pre-action status checks (sleep, freeze, paralysis).
   if (attacker.status === "sleep") {
     attacker.sleepTurns = Math.max(0, attacker.sleepTurns - 1);
     if (attacker.sleepTurns > 0) {
@@ -528,7 +529,7 @@ function performMove(
         pokemonName: attacker.name,
         status: "sleep",
       });
-      return;
+      return false;
     }
     attacker.status = null;
     events.push({
@@ -546,7 +547,7 @@ function performMove(
         pokemonName: attacker.name,
         status: "freeze",
       });
-      return;
+      return false;
     }
     attacker.status = null;
     events.push({
@@ -563,10 +564,10 @@ function performMove(
       pokemonName: attacker.name,
       status: "paralysis",
     });
-    return;
+    return false;
   }
 
-  // 1b. Confusion check (1-4 active turns, 33% self-hit chance).
+  // Confusion check (1-4 active turns, 33% self-hit chance).
   if ((attacker.confusionTurns ?? 0) > 0) {
     attacker.confusionTurns = Math.max(0, (attacker.confusionTurns ?? 0) - 1);
     if (attacker.confusionTurns === 0) {
@@ -595,30 +596,28 @@ function performMove(
       if (attacker.currentHp <= 0) {
         events.push({ kind: "fainted", trainerId: actorTrainer.id, pokemonName: attacker.name });
       }
-      return;
+      return false;
     }
   }
 
-  // 2. Resolve move, apply Choice lock, & deduct PP.
-  const { move, isStruggle } = engineHelpers.getSelectedMove(attacker, moveIndex);
-  if (!isStruggle) {
-    move.pp = Math.max(0, move.pp - 1);
-    if (isChoiceItem(attacker.heldItem) && !attacker.heldItemConsumed && !attacker.lockedMoveId) {
-      attacker.lockedMoveId = move.id;
-    }
-  }
+  return true;
+}
 
-  events.push({
-    kind: "move_used",
-    trainerId: actorTrainer.id,
-    pokemonName: attacker.name,
-    moveId: move.id,
-    moveName: move.name,
-    moveType: move.type,
-    category: move.category,
-  });
+/**
+ * Stage 2 of `performMove`: handles field moves (weather, hazards), self-targeted
+ * Protect, and self-only status moves. Returns `true` if the move is fully resolved.
+ */
+function resolveFieldOrSelfMove(
+  actorTrainer: TrainerBattleProfile,
+  defenderTrainer: TrainerBattleProfile,
+  move: BattleMove,
+  field: engineHelpers.MutableBattleField,
+  rng: () => number,
+  events: BattleEvent[],
+): boolean {
+  const attacker = getActivePokemon(actorTrainer);
 
-  // 3. Field moves: Weather & Entry Hazards.
+  // Field moves: Weather & Entry Hazards.
   if (move.effect?.setWeather) {
     field.weather = {
       type: move.effect.setWeather,
@@ -630,7 +629,7 @@ function performMove(
       turns: engineHelpers.DEFAULT_WEATHER_TURNS,
       sourceName: attacker.name,
     });
-    return;
+    return true;
   }
 
   if (move.effect?.setHazard) {
@@ -667,10 +666,10 @@ function performMove(
         moveName: move.name,
       });
     }
-    return;
+    return true;
   }
 
-  // 4. Self-targeted Protect.
+  // Self-targeted Protect.
   if (move.effect?.protect) {
     const successRate = 1 / 2 ** attacker.protectStreak;
     if (rng() < successRate) {
@@ -690,10 +689,10 @@ function performMove(
         moveName: move.name,
       });
     }
-    return;
+    return true;
   }
 
-  // 5. Self-only status moves (heal or self stat boosts without hitting opponent).
+  // Self-only status moves (heal or self stat boosts without hitting opponent).
   const targetsOpponent =
     move.category !== "status" ||
     Boolean(move.effect?.inflictStatus) ||
@@ -702,93 +701,87 @@ function performMove(
 
   if (!targetsOpponent) {
     applyMoveEffects(actorTrainer, defenderTrainer, move, 0, field, rng, events);
-    return;
+    return true;
   }
 
-  if (defender.currentHp <= 0) return;
+  return false;
+}
 
-  // 6. Opponent Protect check.
-  if (defender.isProtected) {
-    events.push({
-      kind: "protected",
-      trainerId: defenderTrainer.id,
-      pokemonName: defender.name,
-    });
-    return;
-  }
-
-  // 7. Accuracy check.
-  if (move.accuracy !== null && rng() * 100 >= move.accuracy) {
-    events.push({
-      kind: "missed",
-      trainerId: actorTrainer.id,
-      pokemonName: attacker.name,
-      moveName: move.name,
-    });
-    return;
-  }
-
-  // 8. Defense ability immunity / absorption check (Levitate, Water Absorb, etc.).
+/**
+ * Stage 3 of `performMove`: checks defensive abilities that negate or absorb
+ * an incoming move (e.g., Levitate, Water Absorb, Flash Fire, Lightning Rod).
+ * Returns `"blocked"` when the move is negated, or the non-immune modifier info.
+ */
+function resolveDefenseAbilityBlock(
+  defenderTrainer: TrainerBattleProfile,
+  defender: BattlePokemonStats,
+  move: BattleMove,
+  events: BattleEvent[],
+): DefenseAbilityCheck | null | "blocked" {
   const defAbility = checkDefenseAbility(defender, move);
-  if (defAbility?.immune) {
-    events.push({
-      kind: "ability_triggered",
-      trainerId: defenderTrainer.id,
-      pokemonName: defender.name,
-      ability: defender.ability,
-      detail: defAbility.detail ?? "negated the move",
-    });
-    if (defAbility.healRatio) {
-      const heal = Math.max(1, Math.floor(defender.maxHp * defAbility.healRatio));
-      const before = defender.currentHp;
-      defender.currentHp = Math.min(defender.maxHp, defender.currentHp + heal);
-      const actual = defender.currentHp - before;
-      if (actual > 0) {
-        events.push({
-          kind: "heal",
-          trainerId: defenderTrainer.id,
-          pokemonName: defender.name,
-          amount: actual,
-          remainingHp: defender.currentHp,
-          maxHp: defender.maxHp,
-        });
-      }
-    }
-    if (defAbility.selfAttackBoost) {
-      const applied = engineHelpers.applyStageChange(
-        defender,
-        "attack",
-        defAbility.selfAttackBoost,
-      );
-      if (applied !== 0) {
-        events.push({
-          kind: "stat_change",
-          targetTrainerId: defenderTrainer.id,
-          targetName: defender.name,
-          stat: "attack",
-          stages: applied,
-        });
-      }
-    }
-    return;
+  if (!defAbility?.immune) {
+    return defAbility;
   }
 
-  // 9. Pure status move targeting opponent (Will-O-Wisp, Thunder Wave, Toxic, Hypnosis, Confuse Ray).
-  if (move.category === "status") {
-    if (move.type === "electric" && defender.types.map((t) => t.toLowerCase()).includes("ground")) {
+  events.push({
+    kind: "ability_triggered",
+    trainerId: defenderTrainer.id,
+    pokemonName: defender.name,
+    ability: defender.ability,
+    detail: defAbility.detail ?? "negated the move",
+  });
+
+  if (defAbility.healRatio) {
+    const heal = Math.max(1, Math.floor(defender.maxHp * defAbility.healRatio));
+    const before = defender.currentHp;
+    defender.currentHp = Math.min(defender.maxHp, defender.currentHp + heal);
+    const actual = defender.currentHp - before;
+    if (actual > 0) {
       events.push({
-        kind: "immune",
+        kind: "heal",
         trainerId: defenderTrainer.id,
-        targetName: defender.name,
-        moveType: move.type,
+        pokemonName: defender.name,
+        amount: actual,
+        remainingHp: defender.currentHp,
+        maxHp: defender.maxHp,
       });
-      return;
     }
-    applyMoveEffects(actorTrainer, defenderTrainer, move, 0, field, rng, events);
-    return;
   }
 
-  // 10. Offensive damage calculation (supports single-hit and multi-hit moves).
+  if (defAbility.selfAttackBoost) {
+    const applied = engineHelpers.applyStageChange(defender, "attack", defAbility.selfAttackBoost);
+    if (applied !== 0) {
+      events.push({
+        kind: "stat_change",
+        targetTrainerId: defenderTrainer.id,
+        targetName: defender.name,
+        stat: "attack",
+        stages: applied,
+      });
+    }
+  }
+
+  return "blocked";
+}
+
+/**
+ * Stage 4 of `performMove`: resolves offensive damage (single-hit and multi-hit),
+ * including type immunity, STAB, weather, crits, Sturdy/Focus Sash, and Fire thaw.
+ * Returns `null` when the defender is type-immune.
+ */
+function executeOffensiveHits(
+  actorTrainer: TrainerBattleProfile,
+  defenderTrainer: TrainerBattleProfile,
+  move: BattleMove,
+  isStruggle: boolean,
+  defAbility: DefenseAbilityCheck | null,
+  field: engineHelpers.MutableBattleField,
+  rng: () => number,
+  events: BattleEvent[],
+): { totalDamage: number; lifeOrbRecoil: boolean } | null {
+  const attacker = getActivePokemon(actorTrainer);
+  const defender = getActivePokemon(defenderTrainer);
+
   const typeMultiplier = isStruggle ? 1.0 : getTypeEffectiveness(move.type, defender.types);
   if (typeMultiplier === 0) {
     events.push({
@@ -797,7 +790,7 @@ function performMove(
       targetName: defender.name,
       moveType: move.type,
     });
-    return;
+    return null;
   }
 
   const attackAbility = getAttackAbilityMultiplier(attacker, move);
@@ -928,11 +921,28 @@ function performMove(
     });
   }
 
-  // 11. Secondary move effects (drain, recoil, status, confusion, flinch, hazards clear, stages).
-  applyMoveEffects(actorTrainer, defenderTrainer, move, totalDamage, field, rng, events);
+  return { totalDamage, lifeOrbRecoil: heldItemAttack.lifeOrbRecoil };
+}
 
-  // 12. Life Orb recoil & Rocky Helmet contact chip.
-  if (heldItemAttack.lifeOrbRecoil && totalDamage > 0 && attacker.currentHp > 0) {
+/**
+ * Stage 5 of `performMove`: applies post-attack item/contact chips (Life Orb,
+ * Rocky Helmet), defensive contact abilities (Static, Flame Body, Poison Point),
+ * and emits faint events for either battler.
+ */
+function applyPostAttackEffects(
+  actorTrainer: TrainerBattleProfile,
+  defenderTrainer: TrainerBattleProfile,
+  move: BattleMove,
+  totalDamage: number,
+  lifeOrbRecoil: boolean,
+  rng: () => number,
+  events: BattleEvent[],
+): void {
+  const attacker = getActivePokemon(actorTrainer);
+  const defender = getActivePokemon(defenderTrainer);
+
+  // Life Orb recoil & Rocky Helmet contact chip.
+  if (lifeOrbRecoil && totalDamage > 0 && attacker.currentHp > 0) {
     const orbRecoil = Math.max(1, Math.floor(attacker.maxHp / 10));
     attacker.currentHp = Math.max(0, attacker.currentHp - orbRecoil);
     events.push({
@@ -977,7 +987,7 @@ function performMove(
     });
   }
 
-  // 13. Contact defensive abilities (Static, Flame Body, Poison Point).
+  // Contact defensive abilities (Static, Flame Body, Poison Point).
   if (attacker.currentHp > 0) {
     const contact = checkContactAbility(defender, move);
     if (
@@ -1002,13 +1012,123 @@ function performMove(
     }
   }
 
-  // 14. Faint checks.
+  // Faint checks.
   if (defender.currentHp <= 0) {
     events.push({ kind: "fainted", trainerId: defenderTrainer.id, pokemonName: defender.name });
   }
   if (attacker.currentHp <= 0) {
     events.push({ kind: "fainted", trainerId: actorTrainer.id, pokemonName: attacker.name });
   }
+}
+
+function performMove(
+  actorTrainer: TrainerBattleProfile,
+  defenderTrainer: TrainerBattleProfile,
+  moveIndex: number,
+  field: engineHelpers.MutableBattleField,
+  rng: () => number,
+  events: BattleEvent[],
+): void {
+  const attacker = getActivePokemon(actorTrainer);
+  const defender = getActivePokemon(defenderTrainer);
+
+  // Stage 1: Flinch, sleep/freeze/paralysis, and confusion checks.
+  if (!canAttackerExecuteMove(actorTrainer, attacker, rng, events)) return;
+
+  // Resolve move, apply Choice lock, & deduct PP.
+  const { move, isStruggle } = engineHelpers.getSelectedMove(attacker, moveIndex);
+  if (!isStruggle) {
+    move.pp = Math.max(0, move.pp - 1);
+    if (isChoiceItem(attacker.heldItem) && !attacker.heldItemConsumed && !attacker.lockedMoveId) {
+      attacker.lockedMoveId = move.id;
+    }
+  }
+
+  events.push({
+    kind: "move_used",
+    trainerId: actorTrainer.id,
+    pokemonName: attacker.name,
+    moveId: move.id,
+    moveName: move.name,
+    moveType: move.type,
+    category: move.category,
+  });
+
+  // Stage 2: Weather, hazards, self-Protect, and self-only status moves.
+  if (resolveFieldOrSelfMove(actorTrainer, defenderTrainer, move, field, rng, events)) return;
+  if (defender.currentHp <= 0) return;
+
+  // Stage 3: Opponent Protect, accuracy, and defensive ability immunity/absorption.
+  if (defender.isProtected) {
+    events.push({
+      kind: "protected",
+      trainerId: defenderTrainer.id,
+      pokemonName: defender.name,
+    });
+    return;
+  }
+
+  if (move.accuracy !== null && rng() * 100 >= move.accuracy) {
+    events.push({
+      kind: "missed",
+      trainerId: actorTrainer.id,
+      pokemonName: attacker.name,
+      moveName: move.name,
+    });
+    return;
+  }
+
+  const defAbility = resolveDefenseAbilityBlock(defenderTrainer, defender, move, events);
+  if (defAbility === "blocked") return;
+
+  // Pure status move targeting opponent (Will-O-Wisp, Thunder Wave, Toxic, Hypnosis, Confuse Ray).
+  if (move.category === "status") {
+    if (move.type === "electric" && defender.types.map((t) => t.toLowerCase()).includes("ground")) {
+      events.push({
+        kind: "immune",
+        trainerId: defenderTrainer.id,
+        targetName: defender.name,
+        moveType: move.type,
+      });
+      return;
+    }
+    applyMoveEffects(actorTrainer, defenderTrainer, move, 0, field, rng, events);
+    return;
+  }
+
+  // Stage 4: Offensive hits (single-hit / multi-hit) and secondary move effects.
+  const attackOutcome = executeOffensiveHits(
+    actorTrainer,
+    defenderTrainer,
+    move,
+    isStruggle,
+    defAbility,
+    field,
+    rng,
+    events,
+  );
+  if (!attackOutcome) return;
+
+  applyMoveEffects(
+    actorTrainer,
+    defenderTrainer,
+    move,
+    attackOutcome.totalDamage,
+    field,
+    rng,
+    events,
+  );
+
+  // Stage 5: Post-attack item recoil/chip, contact abilities, and faint checks.
+  applyPostAttackEffects(
+    actorTrainer,
+    defenderTrainer,
+    move,
+    attackOutcome.totalDamage,
+    attackOutcome.lifeOrbRecoil,
+    rng,
+    events,
+  );
 }
 
 /**

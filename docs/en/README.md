@@ -1,5 +1,7 @@
 # PokeBotShowdown Documentation (English)
 
+![PokeBotShowdown](/docs/assets/banner.webp)
+
 > Read this in [Español](/docs/es/README.md) · [All languages](/docs/README.md)
 
 PokeBotShowdown is a Telegram bot and Telegram Mini App for catching, evolving,

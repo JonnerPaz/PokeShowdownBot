@@ -1,12 +1,19 @@
 <div align="center">
- <h1>PokeBotShowdown</h1>
+
+<img
+  src="/docs/assets/banner.webp"
+  alt="PokeBotShowdown — Competitive Pokémon inside Telegram"
+  width="100%"
+/>
+
+<h1>PokeBotShowdown</h1>
 
 [![CI](https://github.com/JonnerPaz/pokeshowdown_bot/actions/workflows/ci.yml/badge.svg)](https://github.com/JonnerPaz/pokeshowdown_bot/actions/workflows/ci.yml)
 [![Release Please](https://github.com/JonnerPaz/pokeshowdown_bot/actions/workflows/release-please.yml/badge.svg)](https://github.com/JonnerPaz/pokeshowdown_bot/actions/workflows/release-please.yml)
 ![Node.js Version](https://img.shields.io/badge/node-%3E%3D22.12.0-339933?logo=node.js&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-10.x-F69220?logo=pnpm&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-ESM-3178C6?logo=typescript&logoColor=white)
-[![code style: prettier](https://img.shields.io/badge/code_style-prettier-ff69b4.svg)](https://github.com/prettier/prettier)
+[![code style: biome](https://img.shields.io/badge/code_style-biome-60a5fa?logo=biome&logoColor=white)](https://biomejs.dev)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
 **A competitive Pokémon experience inside Telegram.**
@@ -28,6 +35,14 @@ Catch, evolve, trade, gift, and battle other trainers together in Telegram group
 - [Acknowledgements](#acknowledgements)
 
 ## What you can do
+
+<div align="center">
+  <img
+    src="/docs/assets/arena-demo.gif"
+    alt="PokeBotShowdown Mini App Battle Arena gameplay sequence: VS CPU, team selection, 3v3 battle, and victory"
+    width="480"
+  >
+</div>
 
 - **Catch and collect in groups** through activity-triggered and periodic wild
   encounters, authentic Pokéball tiers, anti-farm rules, and a 100-unique

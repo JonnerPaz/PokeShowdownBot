@@ -192,7 +192,12 @@ export class TournamentService {
     };
 
     const timer = setTimeout(() => {
-      void this.handleRegistrationTimeout(id);
+      void this.handleRegistrationTimeout(id).catch((error: unknown) => {
+        this.logger.error("tournament registration timeout handler failed", {
+          error,
+          tournamentId: id,
+        });
+      });
     }, this.registrationMs);
     timer.unref?.();
     tournament.registrationTimer = timer;
@@ -567,7 +572,13 @@ export class TournamentService {
       match.checkInDeadline = this.now() + this.checkInMs;
 
       const timer = setTimeout(() => {
-        void this.handleCheckInTimeout(tournament.id, match.id);
+        void this.handleCheckInTimeout(tournament.id, match.id).catch((error: unknown) => {
+          this.logger.error("tournament check-in timeout handler failed", {
+            error,
+            tournamentId: tournament.id,
+            matchId: match.id,
+          });
+        });
       }, this.checkInMs);
       timer.unref?.();
       match.checkInTimer = timer;

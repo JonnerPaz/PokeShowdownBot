@@ -346,7 +346,12 @@ export function createBattleEventsHandler(options: BattleEventsOptions): Request
       // SSE comment frame (`: ping`) keeps load balancers and proxies from
       // closing idle streams without triggering client-side `EventSource` events.
       heartbeat = setInterval(() => {
-        if (!res.writableEnded && !streamClosed) res.write(": ping\n\n");
+        if (res.writableEnded || streamClosed) return;
+        try {
+          res.write(": ping\n\n");
+        } catch {
+          cleanup();
+        }
       }, heartbeatMs);
       heartbeat.unref?.();
     } catch (error) {

@@ -33,11 +33,3 @@ services:
         generateValue: true
       - key: GENERATE_ALLOWED_USERNAME
         sync: false
-      - key: DONATE_PAYPAL_URL
-        sync: false
-      - key: DONATE_BINANCE_PAY_ID
-        sync: false
-      - key: DONATE_BINANCE_URL
-        sync: false
-      - key: DONATE_KOFI_URL
-        sync: false

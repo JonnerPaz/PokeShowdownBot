@@ -2,6 +2,7 @@ import "dotenv/config";
 import type { Bot } from "grammy";
 
 import { prisma } from "./data/postgres/index.js";
+import { logError } from "./features/common/logger.js";
 import { ScheduledGroupSpawnService } from "./features/pokemon/scheduledSpawn.service.js";
 import { loadRuntimeConfig, type RuntimeConfig } from "./presentation/config.js";
 import type { AppContext } from "./presentation/data/types.js";
@@ -24,7 +25,7 @@ async function registerArenaMenuButton(bot: Bot<AppContext>, url: string): Promi
 
 async function setupBot(apiKey: string, deps: AppContainer): Promise<MainBot> {
   const botInstance = new MainBot(apiKey, { deps });
-  await botInstance.registerControllers();
+  await botInstance.init();
   return botInstance;
 }
 
@@ -33,7 +34,7 @@ async function startServer(
   deps: AppContainer,
   config: RuntimeConfig,
 ): Promise<AppServer> {
-  const { webhookUrl, webhookSecret, apiKey, port, mode } = config;
+  const { webhookUrl, webhookSecret, dropPendingUpdates, apiKey, port, mode } = config;
   const arena = deps.services.arena;
 
   let webApp: ReturnType<typeof createWebApp> | null = null;
@@ -47,7 +48,7 @@ async function startServer(
   }
 
   const webAppProps = webApp ? { webApp } : {};
-  const webhookProps = mode === "webhook" ? { webhookUrl, webhookSecret } : {};
+  const webhookProps = mode === "webhook" ? { webhookUrl, webhookSecret, dropPendingUpdates } : {};
 
   const server = createServer({
     port,
@@ -140,6 +141,14 @@ function registerGracefulShutdown(params: {
 }
 
 async function startup(): Promise<void> {
+  process.on("unhandledRejection", (reason) => {
+    logError("process.unhandled_rejection", { error: reason });
+  });
+  process.on("uncaughtException", (error) => {
+    logError("process.uncaught_exception", { error });
+    process.exit(1);
+  });
+
   const config = loadRuntimeConfig(process.env);
   const deps = createAppContainer({
     config: {
@@ -151,6 +160,11 @@ async function startup(): Promise<void> {
 
   const botInstance = await setupBot(config.apiKey, deps);
   const server = await startServer(botInstance.bot, deps, config);
+  // Register localized Telegram command menus in the background so /health is
+  // already serving 200 OK even if Telegram rate-limits menu updates on boot.
+  void botInstance.registerBotMenuCommands().catch((error) => {
+    logError("bot.commands.register_failed", { error });
+  });
   await startBotTransport(botInstance.bot, config);
   const scheduledSpawns = startScheduledSpawns(botInstance.bot, deps);
 

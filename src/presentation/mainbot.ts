@@ -155,6 +155,15 @@ export class MainBot {
 
   private setupObservabilityMiddleware(): void {
     this.bot.use(async (ctx, next) => {
+      if (ctx.myChatMember && ctx.chat) {
+        logInfo("bot.group_membership", {
+          chatId: ctx.chat.id,
+          chatType: ctx.chat.type,
+          oldStatus: ctx.myChatMember.old_chat_member.status,
+          newStatus: ctx.myChatMember.new_chat_member.status,
+        });
+      }
+
       const commandEntity = ctx.message?.entities?.find((e) => e.type === "bot_command");
       const rawText = ctx.message?.text;
       const commandName =
@@ -200,10 +209,19 @@ export class MainBot {
       } catch (err) {
         this.deps.services.metrics.recordError();
         const username = ctx.from?.username ?? ctx.chat?.id?.toString() ?? "unknown";
-        logError("bot.middleware.error", { username, chatType: ctx.chat?.type, error: err });
+        logError("bot.middleware.error", {
+          username,
+          chatId: ctx.chat?.id,
+          chatType: ctx.chat?.type,
+          error: err,
+        });
         if (ctx.chat) {
           await ctx.reply(t(ctx, "common.genericError")).catch((replyError) => {
-            logError("bot.middleware.reply_failed", { username, error: replyError });
+            logError("bot.middleware.reply_failed", {
+              username,
+              chatId: ctx.chat?.id,
+              error: replyError,
+            });
           });
         }
       }
@@ -212,18 +230,31 @@ export class MainBot {
     this.bot.catch(({ error, ctx }) => {
       this.deps.services.metrics.recordError();
       const username = ctx.from?.username ?? ctx.chat?.id?.toString() ?? "unknown";
-      logError("bot.catch.error", { username, chatType: ctx.chat?.type, error });
+      logError("bot.catch.error", {
+        username,
+        chatId: ctx.chat?.id,
+        chatType: ctx.chat?.type,
+        error,
+      });
 
       if (ctx.chat) {
         ctx.reply(t(ctx, "common.genericError")).catch((replyError) => {
-          logError("bot.catch.reply_failed", { username, error: replyError });
+          logError("bot.catch.reply_failed", {
+            username,
+            chatId: ctx.chat?.id,
+            error: replyError,
+          });
         });
       }
     });
   }
 
-  public async registerControllers() {
+  public async init(): Promise<void> {
     await this.bot.init();
+  }
+
+  public async registerControllers() {
+    await this.init();
     await this.registerBotMenuCommands();
   }
 
@@ -259,18 +290,15 @@ export class MainBot {
         scope: registration.scope,
         ...(registration.language_code ? { language_code: registration.language_code } : {}),
       });
-      if (registration.scope.type === "chat") {
-        // The developer may not have opened a private chat with the bot yet;
-        // never fail bot startup over a chat-scoped menu registration.
-        await call.catch((error) => {
-          logWarn("bot.commands.dev_menu_failed", {
-            chatId: registration.scope.type === "chat" ? registration.scope.chat_id : undefined,
-            error,
-          });
+      // Command menu updates are best-effort: a transient Telegram 429 or
+      // uninitiated dev chat must never crash bot startup or trigger 502 loops.
+      await call.catch((error) => {
+        logWarn("bot.commands.menu_failed", {
+          scope: registration.scope.type,
+          ...(registration.scope.type === "chat" ? { chatId: registration.scope.chat_id } : {}),
+          error,
         });
-      } else {
-        await call;
-      }
+      });
     }
   }
 }

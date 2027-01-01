@@ -16,6 +16,7 @@ export interface ServerOptions {
   mode?: ServerMode | undefined;
   webhookUrl?: string | undefined;
   webhookSecret?: string | undefined;
+  dropPendingUpdates?: boolean | undefined;
   /** Web layer (Mini App API). Mounted before the webhook so both can coexist. */
   webApp?: RequestHandler | undefined;
 }
@@ -40,7 +41,7 @@ function logWebhookRegistrationError(error: unknown): void {
 }
 
 export function createServer(options: ServerOptions): AppServer {
-  const { port, bot, webhookUrl, webhookSecret, webApp } = options;
+  const { port, bot, webhookUrl, webhookSecret, dropPendingUpdates, webApp } = options;
   const mode: ServerMode = options.mode ?? (webhookUrl ? "webhook" : "polling");
 
   const app = express();
@@ -73,13 +74,6 @@ export function createServer(options: ServerOptions): AppServer {
           throw new Error("webhookUrl and webhookSecret are required in webhook mode");
         }
 
-        try {
-          await bot.api.setWebhook(webhookUrl, { secret_token: webhookSecret });
-        } catch (error) {
-          logWebhookRegistrationError(error);
-          throw error;
-        }
-
         let webhookPath: string;
         try {
           webhookPath = new URL(webhookUrl).pathname || "/";
@@ -97,13 +91,29 @@ export function createServer(options: ServerOptions): AppServer {
         );
       }
 
+      // Bind HTTP (/health + webhook route) on 0.0.0.0 before calling Telegram's
+      // setWebhook so PaaS health probes (Render) succeed immediately and incoming
+      // webhook deliveries are accepted the instant setWebhook completes.
       await new Promise<void>((resolve, reject) => {
-        httpServer = app.listen(port, () => {
+        httpServer = app.listen(port, "0.0.0.0", () => {
           logInfo("server.listening", { port, mode });
           resolve();
         });
         httpServer.once("error", reject);
       });
+
+      if (mode === "webhook" && webhookUrl && webhookSecret) {
+        try {
+          await bot.api.setWebhook(webhookUrl, {
+            secret_token: webhookSecret,
+            ...(dropPendingUpdates ? { drop_pending_updates: true } : {}),
+          });
+        } catch (error) {
+          logWebhookRegistrationError(error);
+          await this.close().catch(() => {});
+          throw error;
+        }
+      }
     },
 
     async close(): Promise<void> {

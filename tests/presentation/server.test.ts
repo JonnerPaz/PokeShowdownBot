@@ -113,4 +113,31 @@ describe("Server", () => {
 
     await expect(server.setup()).rejects.toThrow("webhookUrl and webhookSecret are required");
   });
+
+  it("forwards drop_pending_updates to setWebhook when configured", async () => {
+    const mockClient = new MockTelegramClient();
+    const bot = new Bot<AppContext>("mock-token", {
+      client: {
+        apiRoot: "https://api.telegram.org",
+        fetch: mockClient.createFetch(),
+      },
+    });
+
+    server = createServer({
+      port: 0,
+      bot,
+      webhookUrl: "https://example.com/webhook",
+      webhookSecret: "super-secret-token",
+      dropPendingUpdates: true,
+    });
+
+    await server.setup();
+
+    const setWebhookCall = mockClient.getCalls().find((call) => call.method === "setWebhook");
+    expect(setWebhookCall?.payload).toMatchObject({
+      url: "https://example.com/webhook",
+      secret_token: "super-secret-token",
+      drop_pending_updates: true,
+    });
+  });
 });

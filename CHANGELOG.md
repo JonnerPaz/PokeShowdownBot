@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0](https://github.com/JonnerPaz/PokeShowdownBot/compare/v2.1.0...v2.2.0) (2027-01-01)
+
+
+### ✨ Features
+
+* **auth:** clarify group and admin requirement in /start messages ([0090f81](https://github.com/JonnerPaz/PokeShowdownBot/commit/0090f81a53db1f1753b0a84577a8e5f7a75ff093))
+
+
+### 🐛 Bug Fixes
+
+* **battle:** guard SSE heartbeat writes and tournament timeout promises ([3d06c38](https://github.com/JonnerPaz/PokeShowdownBot/commit/3d06c382fa4ea17fc2e3cc720c72dd52ebf6f427))
+* **pokemon:** clean dead groups on member check and handle supergroup migrations ([48dd3ca](https://github.com/JonnerPaz/PokeShowdownBot/commit/48dd3ca16137a3a6e23930dfa71acee757b2ad0e))
+* **webhook:** forward drop_pending_updates, bind 0.0.0.0, and avoid blocking /health ([652a1dc](https://github.com/JonnerPaz/PokeShowdownBot/commit/652a1dce931d79581cf610f442fde0896be38745))
+
+
+### 📚 Documentation
+
+* **docs:** add README hero banner and real Arena battle demo GIF ([9264b3f](https://github.com/JonnerPaz/PokeShowdownBot/commit/9264b3f758b3c356703d2f22e30da62411d6a822))
+* **domain:** document all gameplay, rate-limit, and spawn constants ([a901df7](https://github.com/JonnerPaz/PokeShowdownBot/commit/a901df7246a76c183e8ce4b04374cc2376a9b6dd))
+
 ## [2.1.0](https://github.com/JonnerPaz/PokeShowdownBot/compare/v2.0.0...v2.1.0) (2026-12-29)
 
 

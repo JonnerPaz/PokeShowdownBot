@@ -47,6 +47,25 @@ export function registerGroupSpawnsHandlers(
     await next();
   });
 
+  // Immediately migrate GroupChat/GroupMember rows when a basic group upgrades to a supergroup.
+  feature.on("message:migrate_to_chat_id", async (ctx, next) => {
+    if (ctx.chat && deps.groupChatDataSource) {
+      const oldChatId = BigInt(ctx.chat.id);
+      const newChatId = BigInt(ctx.message.migrate_to_chat_id);
+      await deps.groupChatDataSource.migrateChatId(oldChatId, newChatId).catch((err) =>
+        console.error("groupChat.migrateChatId on supergroup upgrade failed", {
+          oldChatId: oldChatId.toString(),
+          newChatId: newChatId.toString(),
+          err,
+        }),
+      );
+      deps.groupSettingsService?.invalidate(oldChatId);
+      deps.groupSettingsService?.invalidate(newChatId);
+      lastGroupSyncAt.delete(ctx.chat.id);
+    }
+    await next();
+  });
+
   // Group chat spontaneous spawn tracking
   feature.on("message", async (ctx, next) => {
     if (isGroupChat(ctx) && ctx.chat) {

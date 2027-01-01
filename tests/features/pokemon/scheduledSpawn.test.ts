@@ -455,4 +455,55 @@ describe("Scheduled group wild spawns", () => {
       encounterService.clearActiveEncounters();
     }
   });
+
+  it("deletes dead groups when getChatMemberCount returns 400 chat not found", async () => {
+    const nowMs = new Date("2026-12-03T12:00:00Z").getTime();
+    const groupChatDataSource = new InMemoryGroupChatDataSource();
+    const encounterService = new GroupEncounterService({ encounterTimeoutMs: 2_000 });
+
+    const ghostGroup = BigInt(-1005924126208);
+    await groupChatDataSource.upsertGroup(ghostGroup, {
+      title: "Deleted Group",
+      now: new Date(nowMs - SIX_HOURS_MS - 1_000),
+    });
+
+    const getChatMemberCount = vi.fn(async () => {
+      throw { error_code: 400, description: "Bad Request: chat not found" };
+    });
+    const fakeApi = {
+      getChatMemberCount,
+      sendPhoto: vi.fn(),
+      sendMessage: vi.fn(),
+      editMessageCaption: vi.fn(async () => true),
+      editMessageText: vi.fn(async () => true),
+    } as unknown as Api;
+
+    const fakePokeApi = {
+      createPokemon: vi.fn(async () => createMockPokemon("eevee", "normal", { id: null })),
+      getPokemonCaptureRate: vi.fn(async () => 255),
+    };
+
+    const scheduler = new ScheduledGroupSpawnService({
+      api: fakeApi,
+      groupChatDataSource,
+      groupEncounterService: encounterService,
+      pokeApi: fakePokeApi as never,
+      intervalMs: SIX_HOURS_MS,
+      staggerMs: 0,
+      now: () => nowMs,
+    });
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await scheduler.runTick()).toBe(0);
+      expect(await groupChatDataSource.findGroupByChatId(ghostGroup)).toBeNull();
+
+      // Next tick must not query Telegram again for the deleted group.
+      expect(await scheduler.runTick()).toBe(0);
+      expect(getChatMemberCount).toHaveBeenCalledTimes(1);
+    } finally {
+      warnSpy.mockRestore();
+      encounterService.clearActiveEncounters();
+    }
+  });
 });

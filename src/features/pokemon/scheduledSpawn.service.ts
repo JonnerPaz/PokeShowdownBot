@@ -96,6 +96,7 @@ export class ScheduledGroupSpawnService {
   private readonly memberCountCache = new Map<string, { count: number; checkedAt: number }>();
 
   private timer: NodeJS.Timeout | null = null;
+  private initialTimer: NodeJS.Timeout | null = null;
   private isRunning = false;
 
   constructor(options: ScheduledGroupSpawnServiceOptions) {
@@ -138,6 +139,16 @@ export class ScheduledGroupSpawnService {
       this.memberCountCache.set(key, { count, checkedAt: currentNow });
       return count >= this.minGroupMembers;
     } catch (error) {
+      const tgError = asTelegramError(error);
+      if (
+        tgError?.parameters?.migrate_to_chat_id ||
+        (tgError && isPermanentChatGoneError(tgError))
+      ) {
+        this.memberCountCache.delete(key);
+        logWarn("scheduled_spawn.dead_group_cleaned", { chatId, error });
+        await this.handleSpawnError(chatId, error);
+        return false;
+      }
       logWarn("scheduled_spawn.member_count_failed", { chatId, error });
       return false;
     }
@@ -146,6 +157,19 @@ export class ScheduledGroupSpawnService {
   public start(): void {
     if (this.intervalMs <= 0 || this.timer) {
       return;
+    }
+
+    // Run an initial sweep shortly after boot so eligible groups don't wait a
+    // full sweep interval after a deploy or Render cold-start.
+    const initialDelayMs = Math.min(30_000, this.sweepIntervalMs);
+    this.initialTimer = setTimeout(() => {
+      this.initialTimer = null;
+      void this.runTick().catch((error) => {
+        console.error("scheduledGroupSpawn.initialTick failed", { error });
+      });
+    }, initialDelayMs);
+    if (typeof this.initialTimer.unref === "function") {
+      this.initialTimer.unref();
     }
 
     this.timer = setInterval(() => {
@@ -160,6 +184,10 @@ export class ScheduledGroupSpawnService {
   }
 
   public stop(): void {
+    if (this.initialTimer) {
+      clearTimeout(this.initialTimer);
+      this.initialTimer = null;
+    }
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
